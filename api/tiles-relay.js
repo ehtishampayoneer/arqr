@@ -20,6 +20,13 @@ const MAX = 3.2 * 1024 * 1024;
 const okCode = (c) => typeof c === 'string' && /^[a-z0-9]{10}$/.test(c);
 
 module.exports = async (req, res) => {
+  try { return await handle(req, res); } catch (e) {
+    console.log('tiles-relay failed: ' + (e && e.message));
+    return res.status(500).json({ ok: false, error: 'Relay error.', reason: String(e && e.message || e).slice(0, 200) });
+  }
+};
+
+async function handle(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   const code = req.query && req.query.code;
@@ -33,7 +40,12 @@ module.exports = async (req, res) => {
     const b64 = body && typeof body.image === 'string' ? body.image : '';
     const buf = Buffer.from(b64, 'base64');
     if (!buf.length || buf.length > MAX || buf[0] !== 0xFF || buf[1] !== 0xD8) return res.status(400).json({ ok: false, error: 'Send a JPEG photo.' });
-    await put(path, buf, { access: 'private', token, contentType: 'image/jpeg', addRandomSuffix: false, allowOverwrite: true });
+    try {
+      await put(path, buf, { access: 'private', token, contentType: 'image/jpeg', allowOverwrite: true });
+    } catch (e) {
+      console.log('tiles-relay put failed: ' + (e && e.message));
+      return res.status(502).json({ ok: false, error: 'Could not store the photo.', reason: String(e && e.message || e).slice(0, 200) });
+    }
     return res.status(200).json({ ok: true });
   }
 
@@ -50,4 +62,4 @@ module.exports = async (req, res) => {
 
   res.setHeader('Allow', 'GET, POST');
   return res.status(405).json({ ok: false, error: 'Use GET or POST.' });
-};
+}
