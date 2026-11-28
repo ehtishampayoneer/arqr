@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tile & Floor Studio for tile and flooring stores · ARQR360</title>
+<meta name="description" content="Let shoppers see your tiles, wood, vinyl, laminate and carpet on their own floor and walls: photo visualizer, patterns and grout, compare, calculator, samples, quotes and live true-size AR. One line of code on your site.">
+<link rel="canonical" href="https://arqr360.com/tiles">
+<meta property="og:title" content="Tile & Floor Studio · ARQR360">
+<meta property="og:description" content="Your floors and tiles in your customer's own room: before they buy, from your website.">
+<meta property="og:image" content="https://arqr360.com/tiles/img/k_after.webp">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+:root{--bg:#FAF7F2;--soft:#F2EEE7;--ink:#191919;--ink-soft:#6E6A64;--line:#E4DED4;--accent:#E0682A;--f-head:"Archivo","Segoe UI",sans-serif;--f-body:"Inter","Segoe UI",-apple-system,Helvetica,Arial,sans-serif;--wrap:min(1180px,calc(100% - 32px))}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--f-body);-webkit-font-smoothing:antialiased}
+a{color:inherit}h1,h2,h3{font-family:var(--f-head);letter-spacing:-.01em;margin:0;font-weight:700}
+.bar{position:sticky;top:0;z-index:20;background:rgba(250,247,242,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar-in{width:var(--wrap);margin:auto;display:flex;align-items:center;gap:18px;height:64px}
+.brand{font-family:var(--f-head);font-weight:800;font-size:20px;letter-spacing:.08em;text-decoration:none}.brand span{color:var(--accent)}
+.grow{flex:1}.nav{display:flex;gap:18px;font-weight:600;font-size:14px}.nav a{text-decoration:none;color:var(--ink-soft)}.nav a:hover{color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;text-decoration:none;border:0}
+.btn:hover{background:#C9571E}.btn.line{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.dark{background:var(--ink)}
+.hero{width:var(--wrap);margin:auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center;padding:clamp(28px,5vw,64px) 0}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+.hero h1{font-size:clamp(30px,3.4vw,46px);line-height:1.08;font-weight:800}
+.hero p{color:var(--ink-soft);font-size:16px;margin:16px 0 22px;max-width:46ch}
+.ctas{display:flex;gap:10px;flex-wrap:wrap}
+.ba{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 30px 70px -36px rgba(40,25,10,.5);aspect-ratio:3/2;background:#ddd;touch-action:pan-y}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ba .after{clip-path:inset(0 0 0 50%)}
+.ba .h{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.ba .h::after{content:"";position:absolute;top:50%;left:-19px;width:38px;height:38px;margin-top:-19px;border-radius:50%;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.ba .t{position:absolute;top:12px;font-size:12px;font-weight:600;color:#fff;background:rgba(25,25,25,.72);padding:5px 11px;border-radius:999px}
+.ba .t.l{left:12px}.ba .t.r{right:12px}
+section{padding:clamp(40px,6vw,80px) 0}
+.in{width:var(--wrap);margin:auto}
+.sh{max-width:640px;margin-bottom:26px}.sh h2{font-size:clamp(24px,2.2vw,32px);line-height:1.15}.sh p{color:var(--ink-soft);margin:10px 0 0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.step b{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--soft);align-items:center;justify-content:center;font-family:var(--f-head);color:var(--accent);margin-bottom:10px}
+.step h3{font-size:17px}.step p{color:var(--ink-soft);margin:6px 0 0;font-size:14px}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 28px}
+.feat div{padding:14px 0 14px 14px;border-left:2px solid var(--accent)}
+.feat h3{font-size:15px}.feat p{color:var(--ink-soft);margin:3px 0 0;font-size:13.5px}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gal figure{margin:0}.gal img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:12px;display:block}
+.gal figcaption{font-size:12.5px;color:var(--ink-soft);margin-top:6px}
+.dark{background:#191919;color:#FAF7F2}.dark .sh p{color:#B9B2A8}
+.store{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.store ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.store li{display:flex;gap:10px;font-size:14.5px}.store li::before{content:"";flex:none;width:8px;height:8px;margin-top:8px;border-radius:50%;background:var(--accent)}
+.code{background:#111;border:1px solid #333;border-radius:12px;padding:16px;font:13px/1.6 ui-monospace,Consolas,monospace;color:#E8E2D8;overflow:auto;white-space:pre}
+.cta{text-align:center}.cta h2{font-size:clamp(26px,2.6vw,36px)}.cta p{color:var(--ink-soft);margin:10px auto 22px;max-width:52ch}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);font-size:13px}
+@media(max-width:900px){.hero,.store{grid-template-columns:1fr}.steps,.feat{grid-template-columns:1fr 1fr}.gal{grid-template-columns:1fr 1fr}.nav{display:none}}
+@media(max-width:560px){.steps,.feat{grid-template-columns:1fr}.hero{padding-top:20px}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/">ARQR<span>360</span></a><span class="grow"></span>
+  <nav class="nav"><a href="#how">How it works</a><a href="#features">Features</a><a href="#stores">For stores</a><a href="/saleengine" target="_blank" rel="noopener">Sales Engine</a></nav>
+  <a class="btn" href="/tiles/studio">Open the Studio</a>
+</div></header>
+
+<div class="hero">
+  <div>
+    <p class="eyebrow">Tile &amp; Floor Studio</p>
+    <h1>Your floors and tiles, in your customer's own room.</h1>
+    <p>Shoppers take a photo or pick a room, then see your tiles, wood, vinyl, laminate and carpet on their floor and walls, with their own light and shadows. Then they order a sample, ask for a quote, or place it live in AR.</p>
+    <div class="ctas"><a class="btn" href="/tiles/studio">Try it now</a><a class="btn line" href="/?from=tiles#contact">Get it for your store</a></div>
+  </div>
+  <div class="ba" id="ba">
+    <img src="/tiles/img/k_before.webp" alt="A real kitchen with its original white floor" width="1400" height="933">
+    <img class="after" src="/tiles/img/k_after.webp" alt="The same kitchen with polished Nero Marquina marble tiles, reflections and shadows kept" width="1400" height="933">
+    <span class="h"></span><span class="t l">Before</span><span class="t r">Nero Marquina, polished</span>
+  </div>
+</div>
+
+<section id="how"><div class="in">
+  <div class="sh"><h2>Three steps from "maybe" to "order".</h2><p>No app. Works on any phone, tablet or computer, straight from your product pages.</p></div>
+  <div class="steps">
+    <div class="step"><b>1</b><h3>Their room, or one of ours</h3><p>Upload a photo, take one, send it from a phone with a QR code, or start in a demo room. The floor and walls are found automatically.</p></div>
+    <div class="step"><b>2</b><h3>Every product, every layout</h3><p>Tap through your range. Change the pattern, direction, grout colour and width. Compare two side by side or before and after.</p></div>
+    <div class="step"><b>3</b><h3>Sample, quote or AR</h3><p>How many boxes they need, a free sample, a quote request, or the product live at true size on their floor in AR.</p></div>
+  </div>
+</div></section>
+
+<section id="features" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="in">
+  <div class="sh"><h2>Everything a tile and flooring visualizer does. Plus live AR.</h2></div>
+  <div class="feat">
+    <div><h3>Photo visualizer</h3><p>Upload, take a photo, drag and drop, or send from a phone by QR. AI finds floor and walls in seconds.</p></div>
+    <div><h3>Demo rooms</h3><p>Real photographed kitchens, bathrooms, living rooms, dining rooms and bedrooms, filtered by room.</p></div>
+    <div><h3>Floor, walls, splashback, shower</h3><p>Tap any surface in the photo to change it. Each surface keeps its own product and pattern.</p></div>
+    <div><h3>Real light and reflections</h3><p>The room's own shadows fall on the new floor, and polished finishes reflect the room.</p></div>
+    <div><h3>Patterns</h3><p>Straight, brick, one-third offset, diagonal, vertical, herringbone, chevron, basket weave and hexagon.</p></div>
+    <div><h3>Direction and grout</h3><p>Turn the layout to any angle. Pick grout colour and width to the half millimetre.</p></div>
+    <div><h3>Compare</h3><p>A slider for before and after, or two products side by side in the same room.</p></div>
+    <div><h3>How much do I need</h3><p>Visible area measured from the photo, waste allowance by pattern, boxes and cost.</p></div>
+    <div><h3>Samples and quotes</h3><p>Free sample orders, a quote basket and questions to the store, straight to your inbox.</p></div>
+    <div><h3>Close-up view</h3><p>The real material up close, under daylight, warm lamps or evening light.</p></div>
+    <div><h3>Save, share, favourites</h3><p>Download the picture, share it, keep favourites and saved designs, email the list.</p></div>
+    <div><h3>Live AR at true size</h3><p>A true-size patch of the product on the floor or wall through the phone camera. Others stop at a photo.</p></div>
+    <div><h3>Fine-tune the area</h3><p>Paint or erase the covered area and adjust perspective with a guide grid.</p></div>
+    <div><h3>Showroom kiosk</h3><p>Full-screen mode for a showroom screen that clears itself after five minutes idle.</p></div>
+    <div><h3>Search and filters</h3><p>By category, colour, finish and price, across tiles, wood, laminate, vinyl and carpet.</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="sh"><h2>Real rooms, real materials.</h2><p>Every image below was made by the Studio from a real photograph and a real photo-scanned material.</p></div>
+  <div class="gal">
+    <figure><img src="/tiles/img/d_after.webp" alt="Dining room with Carrara marble in herringbone at 45 degrees" loading="lazy"><figcaption>Carrara Bianco, herringbone at 45°</figcaption></figure>
+    <figure><img src="/tiles/img/b_after.webp" alt="Bathroom with terrazzo floor tiles" loading="lazy"><figcaption>Terrazzo Milano, straight</figcaption></figure>
+    <figure><img src="/tiles/img/l_after.webp" alt="Bright room with travertine tiles in brick pattern" loading="lazy"><figcaption>Travertine Ivory, brick</figcaption></figure>
+    <figure><img src="/tiles/img/f_after.webp" alt="Living room with fireplace and natural oak floor" loading="lazy"><figcaption>Natural Oak planks</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="dark" id="stores"><div class="in store">
+  <div>
+    <div class="sh"><h2>For tile and flooring stores</h2><p>Your catalogue, your branding, your leads. Connected to the ARQR360 Sales Engine, so you see which products people try, in which rooms, and who is ready to buy.</p></div>
+    <ul>
+      <li>A "See it in my room" button on every product page</li>
+      <li>Your own products, prices, sizes, finishes and box coverage</li>
+      <li>Sample, quote and contact requests to your inbox or WhatsApp</li>
+      <li>Which products, patterns and rooms shoppers try, in the Sales Engine</li>
+      <li>Showroom kiosk mode and QR codes for every product</li>
+    </ul>
+    <p style="margin-top:22px"><a class="btn" href="/?from=tiles#contact">Get it for your store</a></p>
+  </div>
+  <div>
+    <p style="color:#B9B2A8;margin:0 0 8px;font-size:13px">One line on your site, one attribute per product:</p>
+    <div class="code">&lt;script src="https://arqr360.com/tiles/studio/embed.js" async&gt;&lt;/script&gt;
+
+&lt;button data-arqr-tile="carrara-bianco"&gt;
+  See it in my room
+&lt;/button&gt;</div>
+  </div>
+</div></section>
+
+<section class="cta"><div class="in">
+  <h2>See your range on real floors.</h2>
+  <p>Send us your product list and photos. We set up your Studio and you try it before you pay anything.</p>
+  <div class="ctas" style="justify-content:center"><a class="btn" href="/tiles/studio">Open the Studio</a><a class="btn line" href="/?from=tiles#contact">Talk to us</a></div>
+</div></section>
+
+<footer><div class="in">© 2026 ARQR360 · Demo room photos from Pexels · Materials photo-scanned by Poly Haven and ambientCG (CC0)</div></footer>
+<script>
+(function(){var ba=document.getElementById('ba'),a=ba.querySelector('.after'),h=ba.querySelector('.h'),drag=false;
+function set(x){var r=ba.getBoundingClientRect(),k=Math.max(0,Math.min(1,(x-r.left)/r.width));a.style.clipPath='inset(0 0 0 '+(k*100)+'%)';h.style.left=(k*100)+'%';}
+ba.addEventListener('pointerdown',function(e){drag=true;ba.setPointerCapture(e.pointerId);set(e.clientX);});
+ba.addEventListener('pointermove',function(e){if(drag)set(e.clientX);});ba.addEventListener('pointerup',function(){drag=false;});})();
+</script>
+</body>
+</html>

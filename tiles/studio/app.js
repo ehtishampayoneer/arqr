@@ -1,0 +1,760 @@
+/* ARQR360 Tile & Floor Studio: the app. */
+(function () {
+  'use strict';
+  var E = window.ARQRTileEngine;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var BASE = '/tiles/';
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var money = function (n) { return '$' + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, ''); };
+  function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('arqr.tiles.' + k) || 'null'); localStorage.setItem('arqr.tiles.' + k, JSON.stringify(v)); } catch (e) { return null; } }
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 2400); }
+  function busy(on, text, sub) { $('#busy').hidden = !on; if (text) $('#busyText').textContent = text; $('#busySub').textContent = sub || ''; }
+  function loadImg(src) { return new Promise(function (res, rej) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { res(i); }; i.onerror = rej; i.src = src; }); }
+
+  var CAT = { all: 'All', tile: 'Tiles', wood: 'Wood', laminate: 'Laminate', vinyl: 'Vinyl', carpet: 'Carpet' };
+  var LAYOUT_NAMES = { straight: 'Straight', brick: 'Brick ½', third: 'Offset ⅓', diagonal: 'Diagonal', vertical: 'Vertical', herringbone: 'Herringbone', chevron: 'Chevron', basket: 'Basket', hex: 'Hexagon', random: 'Random', laid: 'As laid' };
+  var GROUTS = ['#F4F1EA', '#E6E1D8', '#CFC8BC', '#A9A49B', '#7C7770', '#4B4844', '#2B2927', '#D9C7A7', '#B79C7A'];
+  var SURF_NAMES = { floor: 'Floor', wall: 'Wall', wall2: 'Second wall', splash: 'Splashback', shower: 'Shower wall' };
+
+  var S = {
+    products: [], byId: {}, rooms: [], room: null, sel: 'floor', looks: {}, compare: null, tool: 'persp',
+    favs: store('favs') || [], designs: store('designs') || [], quote: store('quote') || [], cat: 'all', roomCat: 'all'
+  };
+  var engine, texCache = {};
+
+  /* ================================================================ data */
+  Promise.all([fetch(BASE + 'products.json').then(function (r) { return r.json(); }), fetch(BASE + 'rooms/rooms.json').then(function (r) { return r.json(); })])
+    .then(function (d) {
+      S.products = d[0]; S.products.forEach(function (p) { S.byId[p.id] = p; });
+      S.rooms = d[1];
+      startScreen();
+      var q = new URLSearchParams(location.search);
+      if (q.get('send')) return phoneSender(q.get('send'));
+      if (q.get('room')) { var r = S.rooms.filter(function (x) { return x.id === q.get('room'); })[0]; if (r) openDemo(r, q.get('s'), q.get('p')); }
+      else if (q.get('p')) { /* opened from a product page: choose a room first, product waits */ S.pending = q.get('p'); }
+      if (q.get('kiosk')) kiosk();
+    })
+    .catch(function (e) { console.error(e); toast('Could not load. Refresh the page.'); });
+
+  /* ================================================================ start screen */
+  function startScreen() {
+    var cats = ['all'].concat(S.rooms.map(function (r) { return r.category; }).filter(function (v, i, a) { return a.indexOf(v) === i; }));
+    var names = { all: 'All', living: 'Living', dining: 'Dining', kitchen: 'Kitchen', bathroom: 'Bathroom', bedroom: 'Bedroom' };
+    $('#roomChips').innerHTML = cats.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (c === S.roomCat ? 'on' : '') + '">' + esc(names[c] || c) + ' <small>(' + (c === 'all' ? S.rooms.length : S.rooms.filter(function (r) { return r.category === c; }).length) + ')</small></button>'; }).join('');
+    $('#rooms').innerHTML = S.rooms.filter(function (r) { return S.roomCat === 'all' || r.category === S.roomCat; }).map(function (r) {
+      return '<button class="room" type="button" data-room="' + r.id + '"><img src="' + BASE + 'rooms/' + r.id + '/thumb.webp" alt="" loading="lazy"><span>' + esc(r.label) + '</span></button>';
+    }).join('');
+  }
+  $('#roomChips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.roomCat = b.dataset.c; startScreen(); });
+  $('#rooms').addEventListener('click', function (e) { var b = e.target.closest('.room'); if (!b) return; openDemo(S.rooms.filter(function (r) { return r.id === b.dataset.room; })[0]); });
+
+  var drop = $('#drop');
+  drop.addEventListener('click', function () { $('#file').click(); });
+  drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') $('#file').click(); });
+  ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { var f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) openUpload(f); });
+  $('#file').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
+  $('#camera').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
+  $('#phoneBtn').addEventListener('click', phoneReceiver);
+
+  /* ================================================================ rooms */
+  function showEditor() { $('#start').hidden = true; $('#editor').hidden = false; if (!engine) engine = new E.Engine($('#view')); }
+  $('#backBtn').addEventListener('click', function () { $('#editor').hidden = true; $('#start').hidden = false; history.replaceState(null, '', location.pathname); });
+
+  function grow(c, r) {
+    var o = document.createElement('canvas'); o.width = c.width; o.height = c.height; var g = o.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, o.width, o.height); g.globalCompositeOperation = 'lighten';
+    for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) g.drawImage(c, dx, dy);
+    return o;
+  }
+  function canvasFrom(img, w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); return c; }
+
+  function openDemo(r, sState, pid) {
+    showEditor(); busy(true, 'Opening the room…');
+    var d = BASE + 'rooms/' + r.id + '/';
+    var jobs = [loadImg(d + 'photo.webp')];
+    (r.surfaces || [{ name: 'floor', mask: 'floor.png' }]).forEach(function (s) { jobs.push(loadImg(d + (s.mask || s.name + '.png'))); });
+    Promise.all(jobs).then(function (im) {
+      var photo = im[0], W = photo.naturalWidth, H = photo.naturalHeight;
+      var surfs = (r.surfaces || [{ name: 'floor', kind: 'floor' }]).map(function (s, i) {
+        var mc = grow(canvasFrom(im[i + 1], W, H), 2), kind = s.kind || (s.name === 'floor' ? 'floor' : 'wall');
+        return { name: s.name, kind: kind, maskCanvas: mc, Hm: s.Hm || null, quad: s.Hm ? null : (s.quad || autoQuad(mc, kind)), width: s.width || 3.0, scale: 1 };
+      });
+      setRoom({ id: r.id, label: r.label, demo: true, photo: canvasFrom(photo, W, H), W: W, H: H, surfaces: surfs });
+      if (sState) applyState(sState);
+      else defaultLooks(pid || S.pending);
+      S.pending = null;
+      history.replaceState(null, '', location.pathname + '?room=' + r.id);
+      busy(false);
+    }).catch(function (e) { console.error(e); busy(false); toast('Could not open that room.'); });
+  }
+
+  function openUpload(file) {
+    showEditor(); busy(true, 'Reading your photo…');
+    var url = URL.createObjectURL(file);
+    loadImg(url).then(function (img) {
+      var k = Math.min(1, 1650 / Math.max(img.naturalWidth, img.naturalHeight));
+      var W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
+      var photo = canvasFrom(img, W, H);
+      busy(true, 'Finding your floor and walls…', 'The first time takes a few seconds while the AI loads.');
+      return segment(photo).then(function (m) {
+        var surfs = [{ name: 'floor', kind: 'floor', maskCanvas: m.floor, quad: autoQuad(m.floor, 'floor'), width: 3.0, scale: 1 }];
+        if (m.wall) surfs.push({ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 });
+        setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs });
+        defaultLooks(S.pending); S.pending = null;
+        busy(false);
+        toast(m.found ? 'Floor found. Check the area, then choose a product.' : 'Mark your floor with "Adjust area", then choose a product.');
+        if (!m.found) openEdit();
+      });
+    }).catch(function (e) { console.error(e); busy(false); toast('That photo could not be opened.'); });
+  }
+
+  /* The AI that tells floor from wall from sofa runs in the shopper's own
+     browser: the photo never leaves their phone. */
+  var segPipe = null;
+  function segment(photo) {
+    var W = photo.width, H = photo.height;
+    function fallback() {
+      var f = document.createElement('canvas'); f.width = W; f.height = H; var g = f.getContext('2d');
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, H * 0.62); g.lineTo(W, H * 0.62); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+      return { floor: f, wall: null, found: false };
+    }
+    return import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(function (T) {
+      T.env.allowLocalModels = false;
+      return (segPipe || (segPipe = T.pipeline('image-segmentation', 'Xenova/segformer-b0-finetuned-ade-512-512'))).then(function (pipe) {
+        return pipe(photo.toDataURL('image/jpeg', 0.9)).then(function (out) {
+          function maskOf(labels) {
+            var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
+            var hit = false;
+            out.forEach(function (o) {
+              if (labels.indexOf(o.label) < 0) return; hit = true;
+              var m = o.mask, mc = document.createElement('canvas'); mc.width = m.width; mc.height = m.height;
+              var id = mc.getContext('2d').createImageData(m.width, m.height);
+              for (var i = 0; i < m.data.length; i++) { var v = m.data[i * m.channels] || m.data[i]; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = 255; id.data[i * 4 + 3] = v; }
+              mc.getContext('2d').putImageData(id, 0, 0);
+              g.filter = 'blur(1px)'; g.drawImage(mc, 0, 0, W, H); g.filter = 'none';
+            });
+            if (!hit) return null;
+            // alpha -> white on black
+            var d = g.getImageData(0, 0, W, H), a = d.data;
+            for (var j = 0; j < a.length; j += 4) { var al = a[j + 3]; a[j] = a[j + 1] = a[j + 2] = al; a[j + 3] = 255; }
+            g.putImageData(d, 0, 0);
+            return c;
+          }
+          var floor = maskOf(['floor']), wall = maskOf(['wall']);
+          if (!floor) return fallback();
+          return { floor: floor, wall: wall, found: true };
+        });
+      });
+    }).catch(function (e) { console.warn('segmentation unavailable', e); return fallback(); });
+  }
+
+  /* first guess at the floor's perspective: the floor's far edge and the
+     bottom of the photo, as a trapezoid the shopper can then fine-tune */
+  function autoQuad(mask, kind) {
+    var W = mask.width, H = mask.height, d = mask.getContext('2d').getImageData(0, 0, W, H).data;
+    var minY = H, maxY = 0, minX = W, maxX = 0, sx = 0, n = 0;
+    for (var y = 0; y < H; y += 4) for (var x = 0; x < W; x += 4) if (d[(y * W + x) * 4] > 128) { if (y < minY) minY = y; if (y > maxY) maxY = y; if (x < minX) minX = x; if (x > maxX) maxX = x; sx += x; n++; }
+    if (!n) { minY = H * 0.6; maxY = H; minX = 0; maxX = W; sx = W / 2; n = 1; }
+    var cx = sx / n;
+    if (kind === 'wall') return [[minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]];
+    var top = minY + (maxY - minY) * 0.12, tw = W * 0.32;
+    return [[cx - tw, top], [cx + tw, top], [cx + W * 0.95, H * 1.05], [cx - W * 0.95, H * 1.05]];
+  }
+
+  /* ================================================================ perspective */
+  /* quad = image corners of a real rectangle: far-left, far-right, near-right,
+     near-left. Its true width/depth ratio follows from where its sides meet
+     (Zhang & He); then a homography maps metres on the surface to pixels. */
+  function rectAspect(q, W, H) {
+    var u0 = W / 2, v0 = H / 2;
+    var m1 = [q[0][0], q[0][1], 1], m2 = [q[1][0], q[1][1], 1], m3 = [q[3][0], q[3][1], 1], m4 = [q[2][0], q[2][1], 1];
+    function cr(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+    function dt(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    var k2 = dt(cr(m1, m4), m3) / dt(cr(m2, m4), m3), k3 = dt(cr(m1, m4), m2) / dt(cr(m3, m4), m2);
+    var n2 = [k2 * m2[0] - m1[0], k2 * m2[1] - m1[1], k2 * m2[2] - m1[2]], n3 = [k3 * m3[0] - m1[0], k3 * m3[1] - m1[1], k3 * m3[2] - m1[2]];
+    var f2 = -((n2[0] * n3[0] - (n2[0] * n3[2] + n2[2] * n3[0]) * u0 + n2[2] * n3[2] * u0 * u0) + (n2[1] * n3[1] - (n2[1] * n3[2] + n2[2] * n3[1]) * v0 + n2[2] * n3[2] * v0 * v0)) / (n2[2] * n3[2]);
+    var fDefault = 0.78 * Math.max(W, H);
+    var f = (isFinite(f2) && f2 > Math.pow(0.45 * Math.max(W, H), 2) && f2 < Math.pow(3 * Math.max(W, H), 2)) ? Math.sqrt(f2) : fDefault;
+    function quadf(n) { // n^T A n, A = K^-T K^-1
+      var a = n[0] - u0 * n[2], b = n[1] - v0 * n[2];
+      return (a * a + b * b) / (f * f) + n[2] * n[2];
+    }
+    var ar = Math.sqrt(quadf(n2) / quadf(n3));   // width / depth
+    if (!isFinite(ar) || ar <= 0) ar = 1;
+    return Math.max(0.15, Math.min(6, ar));
+  }
+  function surfaceH(s, W, H) {
+    if (s.Hm && !s.quad) {   // measured from the photo's own lines: metres -> pixels, scaled by the tile-scale slider
+      var k = s.scale || 1, M = s.Hm;
+      var Hs = [[M[0][0] * k, M[0][1] * k, M[0][2]], [M[1][0] * k, M[1][1] * k, M[1][2]], [M[2][0] * k, M[2][1] * k, M[2][2]]];
+      return { H: Hs, Hi: E.inv3(Hs), wm: 3, dm: 3 };
+    }
+    var q = s.quad, ar = rectAspect(q, W, H);
+    var wm = (s.width || 3) * (s.scale || 1), dm = wm / ar;
+    var Hm = E.homography([[0, 0], [wm, 0], [wm, dm], [0, dm]], q);   // metres -> pixels
+    return { H: Hm, Hi: E.inv3(Hm), wm: wm, dm: dm };
+  }
+
+  /* ================================================================ light and reflections from the photo */
+  function lightMaps(room) {
+    var W = room.W, H = room.H, k = Math.min(1, 640 / W), w = Math.round(W * k), h = Math.round(H * k);
+    var pc = canvasFrom(room.photo, w, h), pd = pc.getContext('2d').getImageData(0, 0, w, h).data;
+    var L = new Float32Array(w * h);
+    for (var i = 0; i < w * h; i++) {
+      var r = Math.pow(pd[i * 4] / 255, 2.2), g = Math.pow(pd[i * 4 + 1] / 255, 2.2), b = Math.pow(pd[i * 4 + 2] / 255, 2.2);
+      L[i] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    var shade = new Float32Array(w * h).fill(0.5), cover = new Float32Array(w * h);
+    room.surfaces.forEach(function (s) {
+      var md = canvasFrom(s.maskCanvas, w, h).getContext('2d').getImageData(0, 0, w, h).data, M = new Float32Array(w * h), LM = new Float32Array(w * h);
+      for (var i = 0; i < w * h; i++) { M[i] = md[i * 4] / 255; LM[i] = L[i] * M[i]; }
+      var rad = Math.max(3, Math.round(w * 0.018));
+      var bm = blur(M, w, h, rad), bl = blur(LM, w, h, rad);
+      var vals = []; for (i = 0; i < w * h; i += 7) if (M[i] > 0.6) vals.push(bl[i] / Math.max(bm[i], 1e-4));
+      vals.sort(function (a, b) { return a - b; });
+      var med = vals.length ? vals[Math.floor(vals.length * 0.6)] : 0.3;
+      var base = s.kind === 'floor' ? 0.92 : 0.88;
+      for (i = 0; i < w * h; i++) if (M[i] > 0.01) {
+        var E1 = Math.min(1.6, Math.max(0.15, (bl[i] / Math.max(bm[i], 1e-4)) / med * base));
+        // shade is stored as sRGB of E/2: the shader doubles it back
+        if (M[i] >= cover[i]) { shade[i] = E1 / 2; cover[i] = M[i]; }
+      }
+    });
+    var sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+    var sg = sc.getContext('2d'), sd = sg.createImageData(w, h);
+    for (i = 0; i < w * h; i++) { var v = Math.round(Math.pow(Math.min(1, shade[i]), 1 / 2.2) * 255); sd.data[i * 4] = sd.data[i * 4 + 1] = sd.data[i * 4 + 2] = v; sd.data[i * 4 + 3] = 255; }
+    sg.putImageData(sd, 0, 0);
+    // reflections: every floor pixel mirrors what stands on the floor above it
+    var fl = room.surfaces.filter(function (s) { return s.kind === 'floor'; })[0];
+    var gc = document.createElement('canvas'); gc.width = w; gc.height = h;
+    if (fl) {
+      var fm = canvasFrom(fl.maskCanvas, w, h).getContext('2d').getImageData(0, 0, w, h).data;
+      var gd = gc.getContext('2d').createImageData(w, h);
+      for (var x = 0; x < w; x++) {
+        var base = -1;
+        for (var y = 0; y < h; y++) {
+          var j = y * w + x, isF = fm[j * 4] > 140;
+          if (!isF) { base = y; continue; }
+          if (base < 0) continue;
+          var sy = 2 * base - y; if (sy < 0) continue;
+          // fade with distance from what is reflected; applied in linear light, stored as sRGB
+          var fade = Math.pow(Math.exp(-(y - base) / (h * 0.3)), 1 / 2.2);
+          var si = (sy * w + x) * 4;
+          gd.data[j * 4] = pd[si] * fade; gd.data[j * 4 + 1] = pd[si + 1] * fade; gd.data[j * 4 + 2] = pd[si + 2] * fade; gd.data[j * 4 + 3] = 255;
+        }
+      }
+      var g2 = gc.getContext('2d'); g2.putImageData(gd, 0, 0);
+      var gb = document.createElement('canvas'); gb.width = w; gb.height = h; var gbx = gb.getContext('2d');
+      gbx.filter = 'blur(1.6px)'; gbx.drawImage(gc, 0, 0); gc = gb;
+    }
+    return { shade: sc, gloss: gc };
+  }
+  function blur(a, w, h, r) {   // separable box blur, three passes ~ gaussian
+    var t = new Float32Array(a), u = new Float32Array(a.length);
+    for (var p = 0; p < 2; p++) {
+      for (var y = 0; y < h; y++) { var acc = 0, o = y * w; for (var x = -r; x < w; x++) { if (x + r < w) acc += t[o + x + r]; if (x - r - 1 >= 0) acc -= t[o + x - r - 1]; if (x >= 0) u[o + x] = acc / (2 * r + 1); } }
+      for (x = 0; x < w; x++) { acc = 0; for (y = -r; y < h; y++) { if (y + r < h) acc += u[(y + r) * w + x]; if (y - r - 1 >= 0) acc -= u[(y - r - 1) * w + x]; if (y >= 0) t[y * w + x] = acc / (2 * r + 1); } }
+    }
+    return t;
+  }
+
+  /* ================================================================ room state */
+  function setRoom(room) {
+    if (S.room) { engine.free(S.room.tex.photo); engine.free(S.room.tex.shade); engine.free(S.room.tex.gloss); S.room.surfaces.forEach(function (s) { engine.free(s.tex); }); }
+    S.room = room; S.looks = {}; S.compare = null; S.sel = room.surfaces[0].name;
+    var lm = lightMaps(room);
+    room.tex = { photo: engine.texFrom(room.photo), shade: engine.texFrom(lm.shade), gloss: engine.texFrom(lm.gloss) };
+    room.surfaces.forEach(function (s) { s.tex = engine.texFrom(s.maskCanvas); });
+    $('#editBtn').hidden = false;
+    surfacesBar(); renderList(); layoutPane(); details(); render();
+    $('#compareBtn').classList.remove('on'); $('#split').hidden = true;
+  }
+  function curSurf() { return S.room.surfaces.filter(function (s) { return s.name === S.sel; })[0]; }
+  function defaultLooks(pid) {
+    var p = pid && S.byId[pid];
+    if (p) { var s = S.room.surfaces.filter(function (x) { return p.surfaces.indexOf(x.kind) >= 0; })[0]; if (s) { S.sel = s.name; choose(p); } }
+    surfacesBar(); render();
+  }
+  function lookFor(p, prev) {
+    prev = prev || {};
+    var lay = p.layouts.indexOf(prev.layout) >= 0 ? prev.layout : p.layouts[0];
+    return { id: p.id, layout: lay, rotation: prev.rotation || 0, groutColor: (p.grout && p.grout.color) || '#E6E1D8', groutWidth: p.grout ? p.grout.width : 0 };
+  }
+  function choose(p) {
+    var prev = S.looks[S.sel];
+    if (S.compare && S.compare.picking) { S.compare.left = lookFor(p, prev); S.compare.picking = false; updateCompareTags(); }
+    else S.looks[S.sel] = lookFor(p, prev);
+    loadTex(p).then(function () { render(); });
+    track('product', p.id);
+    surfacesBar(); renderList(); layoutPane(); details();
+  }
+  function loadTex(p) {
+    if (texCache[p.id]) return Promise.resolve(texCache[p.id]);
+    return loadImg(BASE + 'products/' + p.id + '/tex.webp').then(function (im) { texCache[p.id] = engine.texFrom(im, true, null, p.kind === 'laid'); return texCache[p.id]; });
+  }
+
+  /* ================================================================ render */
+  var raf = 0;
+  function render() { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
+  function draw() {
+    var R = S.room; if (!R) return;
+    var passes = [];
+    R.surfaces.forEach(function (s) {
+      var g = surfaceH(s, R.W, R.H);
+      function pass(look, side) {
+        if (!look) return; var p = S.byId[look.id]; if (!p || !texCache[p.id]) { if (p) loadTex(p).then(render); return; }
+        passes.push({ mask: s.tex, Hi: g.Hi, product: p, atlas: texCache[p.id], look: look, useGloss: s.kind === 'floor', side: side });
+      }
+      if (S.compare && s.name === S.sel) { pass(S.compare.left, 'left'); pass(S.looks[s.name], 'right'); }
+      else pass(S.looks[s.name]);
+    });
+    engine.render({ w: R.W, h: R.H, photo: R.tex.photo, shade: R.tex.shade, gloss: R.tex.gloss, passes: passes, split: S.compare ? S.compare.split : 0.5 });
+    fitCanvas();
+    overlay();
+    var l = S.looks[S.sel], p = l && S.byId[l.id];
+    $('#current').innerHTML = (SURF_NAMES[S.sel] || S.sel) + ': ' + (p ? '<b>' + esc(p.name) + '</b> · ' + esc(LAYOUT_NAMES[l.layout] || '') : 'original');
+  }
+  function fitCanvas() {
+    var wrap = $('#canvasWrap'), R = S.room, cw = wrap.clientWidth, ch = wrap.clientHeight;
+    var k = Math.min(cw / R.W, ch / R.H), w = Math.floor(R.W * k), h = Math.floor(R.H * k);
+    [$('#view'), $('#overlay')].forEach(function (c) { c.style.width = w + 'px'; c.style.height = h + 'px'; });
+    var ov = $('#overlay'); if (ov.width !== R.W) { ov.width = R.W; ov.height = R.H; }
+    var sp = $('#split');
+    if (S.compare) { var r = $('#view').getBoundingClientRect(), wr = wrap.getBoundingClientRect(); sp.style.left = (r.left - wr.left + r.width * S.compare.split) + 'px'; sp.style.top = (r.top - wr.top) + 'px'; sp.style.height = r.height + 'px'; sp.style.bottom = 'auto'; }
+  }
+  window.addEventListener('resize', function () { if (S.room) render(); });
+
+  /* ================================================================ surfaces bar */
+  function surfacesBar() {
+    if (!S.room) return;
+    $('#surfaces').innerHTML = S.room.surfaces.map(function (s) {
+      var l = S.looks[s.name];
+      return '<button type="button" role="tab" data-s="' + s.name + '" class="' + (s.name === S.sel ? 'on' : '') + '"><i style="' + (l ? 'background-image:url(' + BASE + 'products/' + l.id + '/thumb.webp)' : '') + '"></i>' + esc(SURF_NAMES[s.name] || s.name) + '</button>';
+    }).join('');
+  }
+  $('#surfaces').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.sel = b.dataset.s; if (S.compare) toggleCompare(); surfacesBar(); renderList(); layoutPane(); details(); render(); });
+  // tap the photo to pick the surface under your finger
+  $('#canvasWrap').addEventListener('click', function (e) {
+    if (!S.room || $('#canvasWrap').classList.contains('editing')) return;
+    var p = toImg(e); if (!p) return;
+    var hit = S.room.surfaces.filter(function (s) { return s.maskCanvas.getContext('2d').getImageData(p[0] | 0, p[1] | 0, 1, 1).data[0] > 128; })[0];
+    if (hit && hit.name !== S.sel) { S.sel = hit.name; surfacesBar(); renderList(); layoutPane(); details(); render(); toast((SURF_NAMES[hit.name] || hit.name) + ' selected'); }
+  });
+  function toImg(e) {
+    var r = $('#view').getBoundingClientRect(); if (!r.width) return null;
+    var x = (e.clientX - r.left) / r.width * S.room.W, y = (e.clientY - r.top) / r.height * S.room.H;
+    return (x < 0 || y < 0 || x > S.room.W || y > S.room.H) ? null : [x, y];
+  }
+
+  /* ================================================================ product list */
+  (function () {
+    $('#catChips').innerHTML = Object.keys(CAT).map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (c === 'all' ? 'on' : '') + '">' + CAT[c] + '</button>'; }).join('');
+  })();
+  $('#catChips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.cat = b.dataset.c; $$('#catChips button').forEach(function (x) { x.classList.toggle('on', x === b); }); renderList(); });
+  ['#q', '#fColour', '#fFinish', '#fSort'].forEach(function (s) { $(s).addEventListener('input', renderList); });
+  function renderList() {
+    if (!S.products.length) return;
+    var cols = S.products.map(function (p) { return p.colour; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort();
+    if ($('#fColour').options.length === 1) $('#fColour').insertAdjacentHTML('beforeend', cols.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join(''));
+    var kind = S.room ? curSurf().kind : 'floor';
+    var q = $('#q').value.trim().toLowerCase(), col = $('#fColour').value, fin = $('#fFinish').value, sort = $('#fSort').value;
+    var list = S.products.filter(function (p) {
+      return p.surfaces.indexOf(kind) >= 0 && (S.cat === 'all' || p.category === S.cat) && (!col || p.colour === col) && (!fin || p.finish === fin) &&
+        (!q || (p.name + ' ' + p.collection + ' ' + p.colour + ' ' + p.category).toLowerCase().indexOf(q) >= 0);
+    });
+    list.sort(function (a, b) { return sort === 'price' ? a.price - b.price : sort === '-price' ? b.price - a.price : a.name.localeCompare(b.name); });
+    var cur = S.room && S.looks[S.sel] && S.looks[S.sel].id;
+    $('#plist').innerHTML = list.length ? list.map(function (p) { return card(p, p.id === cur); }).join('') : '<p class="empty">Nothing matches. Try another colour or category.</p>';
+  }
+  function card(p, on) {
+    var fav = S.favs.indexOf(p.id) >= 0;
+    return '<div class="prod' + (on ? ' on' : '') + '" data-p="' + p.id + '" role="button" tabindex="0">' +
+      '<img src="' + BASE + 'products/' + p.id + '/thumb.webp" alt="" loading="lazy">' +
+      '<button class="heart' + (fav ? ' on' : '') + '" type="button" data-fav="' + p.id + '" aria-label="Save to favourites"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" stroke="#191919" stroke-width="1.8" stroke-linejoin="round"/></svg></button>' +
+      '<div class="meta"><b>' + esc(p.name) + '</b><small>' + esc(p.collection) + ' · ' + sizeTxt(p) + '</small><div class="price">' + money(p.price) + ' / m²</div></div></div>';
+  }
+  function sizeTxt(p) { return p.kind === 'laid' ? (p.category === 'carpet' ? '4 m roll' : CAT[p.category] ? (p.category === 'tile' ? 'laid tile' : 'plank') : '') : p.size[0] + ' × ' + p.size[1] + ' cm'; }
+  document.addEventListener('click', function (e) {
+    var h = e.target.closest('[data-fav]'); if (h) { e.stopPropagation(); fav(h.dataset.fav); return; }
+    var c = e.target.closest('.prod'); if (c && S.room) { choose(S.byId[c.dataset.p]); }
+  });
+  function fav(id) {
+    var i = S.favs.indexOf(id); if (i >= 0) S.favs.splice(i, 1); else { S.favs.push(id); track('favourite', id); }
+    store('favs', S.favs); renderList(); savedPane(); toast(i >= 0 ? 'Removed from favourites' : 'Saved to favourites');
+  }
+
+  /* ================================================================ tabs */
+  $('.ptabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; tab(b.dataset.tab); });
+  function tab(t) { $$('.ptabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); }); $$('.pbody').forEach(function (p) { p.hidden = p.dataset.pane !== t; }); if (t === 'saved') savedPane(); if (t === 'details') details(); }
+
+  /* ================================================================ pattern & grout */
+  function layoutPane() {
+    var l = S.room && S.looks[S.sel], p = l && S.byId[l.id];
+    if (!p) { $('#layouts').innerHTML = '<p class="empty">Choose a product first.</p>'; $('#groutBox').hidden = true; $('#layoutHint').textContent = ''; return; }
+    var all = p.kind === 'laid' ? ['laid'] : ['straight', 'brick', 'third', 'diagonal', 'vertical', 'herringbone', 'chevron', 'basket', 'hex'];
+    $('#layouts').innerHTML = all.map(function (k) { var ok = p.layouts.indexOf(k) >= 0; return '<button type="button" data-l="' + k + '"' + (ok ? '' : ' disabled') + ' class="' + (l.layout === k ? 'on' : '') + '"><canvas width="128" height="88" data-icon="' + k + '"></canvas>' + LAYOUT_NAMES[k] + '</button>'; }).join('');
+    $$('#layouts canvas').forEach(function (c) { icon(c, c.dataset.icon); });
+    $('#rot').value = l.rotation; $('#rotOut').textContent = l.rotation + '°';
+    $('#groutBox').hidden = p.kind === 'laid';
+    $('#grouts').innerHTML = GROUTS.map(function (g) { return '<button type="button" data-g="' + g + '" style="background:' + g + '" class="' + (l.groutColor.toLowerCase() === g.toLowerCase() ? 'on' : '') + '" aria-label="Grout ' + g + '"></button>'; }).join('') +
+      '<label title="Any colour"><input type="color" id="gcustom" value="' + l.groutColor + '"></label>';
+    $('#gw').value = l.groutWidth; $('#gwOut').textContent = l.groutWidth + ' mm';
+    $('#layoutHint').textContent = p.kind === 'laid' ? 'This is a photo-scan of the real floor as laid. Turn it to run the planks or tiles another way.' :
+      p.layouts.length < 5 ? 'Patterns that suit a ' + p.size[0] + ' × ' + p.size[1] + ' cm tile are switched on. Long tiles also take herringbone.' : '';
+  }
+  function icon(c, k) {
+    var i, g = c.getContext("2d"), W = c.width, H = c.height; g.fillStyle = "#EDE7DD"; g.fillRect(0, 0, W, H); g.strokeStyle = '#8D8478'; g.lineWidth = 2;
+    function R(x, y, w, h) { g.strokeRect(x, y, w, h); }
+    var s = 22;
+    if (k === 'straight' || k === 'laid') for (var y = 0; y < H; y += s) for (var x = 0; x < W; x += s) R(x, y, s, s);
+    else if (k === 'brick' || k === 'third') for (y = 0, i = 0; y < H; y += s / 2, i++) for (x = -s * 2; x < W; x += s * 2) R(x + (i * (k === 'brick' ? s : s * 2 / 3)) % (s * 2), y, s * 2, s / 2);
+    else if (k === 'vertical') for (x = 0; x < W; x += s / 2) for (y = 0; y < H; y += s * 2) R(x, y, s / 2, s * 2);
+    else if (k === 'diagonal') { g.save(); g.translate(W / 2, H / 2); g.rotate(Math.PI / 4); for (y = -80; y < 80; y += s) for (x = -80; x < 80; x += s) R(x, y, s, s); g.restore(); }
+    else if (k === 'herringbone') { var L = 24, w = 8; for (var a = -10; a < 14; a++) for (var b2 = -4; b2 < 4; b2++) { var ox = (a + b2 * 3) * w, oy = (a - b2 * 3) * w; R(ox, oy, L, w); R(ox, oy + w, w, L); } }
+    else if (k === 'chevron') { g.beginPath(); for (y = -40; y < H + 40; y += 12) for (x = 0; x < W; x += 24) { g.moveTo(x, y + 12); g.lineTo(x + 12, y); g.lineTo(x + 24, y + 12); } g.stroke(); for (x = 0; x < W; x += 12) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } }
+    else if (k === 'basket') for (y = 0; y < H; y += s) for (x = 0; x < W; x += s) { if (((x + y) / s) % 2) { R(x, y, s / 2, s); R(x + s / 2, y, s / 2, s); } else { R(x, y, s, s / 2); R(x, y + s / 2, s, s / 2); } }
+    else if (k === 'hex') { var r = 11; for (y = 0, i = 0; y < H + r; y += r * 1.5, i++) for (x = (i % 2) * r * 0.866; x < W + r; x += r * 1.732) { g.beginPath(); for (var t = 0; t < 6; t++) { var an = Math.PI / 6 + t * Math.PI / 3; g.lineTo(x + r * Math.cos(an), y + r * Math.sin(an)); } g.closePath(); g.stroke(); } }
+  }
+  function setLook(k, v) { var l = S.looks[S.sel]; if (!l) return; l[k] = v; render(); }
+  $('#layouts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; setLook('layout', b.dataset.l); layoutPane(); details(); });
+  $('#rot').addEventListener('input', function (e) { $('#rotOut').textContent = e.target.value + '°'; setLook('rotation', +e.target.value); });
+  $$('.quick button').forEach(function (b) { b.addEventListener('click', function () { setLook('rotation', +b.dataset.r); layoutPane(); }); });
+  $('#grouts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; setLook('groutColor', b.dataset.g); layoutPane(); });
+  $('#grouts').addEventListener('input', function (e) { if (e.target.id === 'gcustom') setLook('groutColor', e.target.value); });
+  $('#gw').addEventListener('input', function (e) { $('#gwOut').textContent = e.target.value + ' mm'; setLook('groutWidth', +e.target.value); });
+
+  /* ================================================================ details, calculator, actions */
+  function details() {
+    var l = S.room && S.looks[S.sel], p = l && S.byId[l.id], el = $('#details');
+    if (!p) { el.innerHTML = '<p class="empty">Choose a product to see its details, work out how much you need and order a sample.</p>'; return; }
+    var s = curSurf(), g = surfaceH(s, S.room.W, S.room.H);
+    var area = store('area.' + S.room.id + '.' + s.name) || visibleArea(s, g);
+    var waste = /diagonal|herringbone|chevron|hex/.test(l.layout) ? 15 : 10;
+    el.innerHTML =
+      '<div class="dhead"><img src="' + BASE + 'products/' + p.id + '/thumb.webp" alt="" data-zoom="' + p.id + '" title="See it close up"><div><small>' + esc(p.collection) + ' · ' + esc(CAT[p.category] || p.category) + '</small><h2>' + esc(p.name) + '</h2>' +
+      '<div class="dprice">' + money(p.price) + ' <span>per m²</span></div></div></div>' +
+      '<dl class="specs"><dt>Size</dt><dd>' + (p.kind === 'laid' ? (p.category === 'carpet' ? '4 m wide roll' : 'As laid') : p.size[0] + ' × ' + p.size[1] + ' cm') + '</dd><dt>Finish</dt><dd>' + esc(cap(p.finish)) + '</dd><dt>Colour</dt><dd>' + esc(p.colour) + '</dd>' +
+      '<dt>Suits</dt><dd>' + p.surfaces.map(function (x) { return SURF_NAMES[x] || x; }).join(', ') + '</dd><dt>Box covers</dt><dd>' + p.box + ' m²</dd>' + (l.layout ? '<dt>Pattern</dt><dd>' + LAYOUT_NAMES[l.layout] + (l.rotation ? ', ' + l.rotation + '°' : '') + '</dd>' : '') + '</dl>' +
+      '<div class="calc"><h3>How much do I need?</h3>' +
+      '<div class="row">Area <input id="cArea" type="number" min="0.5" step="0.1" value="' + area + '"> m²</div>' +
+      '<div class="row">Extra for cuts <select id="cWaste">' + [5, 10, 15, 20].map(function (w) { return '<option' + (w === waste ? ' selected' : '') + '>' + w + '</option>'; }).join('') + '</select> %</div>' +
+      '<div class="res"><div><b id="rM2"></b><small>m² to order</small></div><div><b id="rBox"></b><small>' + (p.category === 'carpet' ? 'm² (roll)' : 'boxes') + '</small></div><div><b id="rCost"></b><small>estimate</small></div></div></div>' +
+      '<div class="acts">' +
+      '<button class="btn" type="button" data-act="sample">Order a free sample</button>' +
+      '<button class="btn dark" type="button" data-act="quote">Add to quote</button>' +
+      '<button class="btn line" type="button" data-act="ar">View live in AR</button>' +
+      '<button class="btn line" type="button" data-act="zoom">See it close up</button>' +
+      '<button class="btn line" type="button" data-act="contact">Ask the store</button>' +
+      '<button class="btn line" type="button" data-act="store">Find a showroom</button>' +
+      (S.quote.length ? '<button class="btn line full" type="button" data-act="sendquote">Send my quote (' + S.quote.length + ')</button>' : '') + '</div>';
+    calc();
+    $('#cArea').addEventListener('input', function () { store('area.' + S.room.id + '.' + s.name, +$('#cArea').value); calc(); });
+    $('#cWaste').addEventListener('input', calc);
+    function calc() {
+      var a = +$('#cArea').value || 0, w = +$('#cWaste').value / 100, need = a * (1 + w);
+      var boxes = p.category === 'carpet' ? Math.ceil(need * 10) / 10 : Math.ceil(need / p.box);
+      var m2 = p.category === 'carpet' ? boxes : boxes * p.box;
+      $('#rM2').textContent = (Math.round(m2 * 10) / 10) + ''; $('#rBox').textContent = boxes; $('#rCost').textContent = money(m2 * p.price).replace(/\.\d+$/, '');
+      S.calc = { area: a, waste: w * 100, boxes: boxes, m2: m2, cost: m2 * p.price };
+    }
+  }
+  function visibleArea(s, g) {
+    if (s._area && s._areaKey === JSON.stringify(g.Hi)) return s._area;
+    var m = s.maskCanvas.getContext('2d').getImageData(0, 0, s.maskCanvas.width, s.maskCanvas.height).data, W = s.maskCanvas.width, Hh = s.maskCanvas.height, Hi = g.Hi, st = 6, a = 0;
+    function M(x, y) { var w = Hi[2][0] * x + Hi[2][1] * y + Hi[2][2]; return [(Hi[0][0] * x + Hi[0][1] * y + Hi[0][2]) / w, (Hi[1][0] * x + Hi[1][1] * y + Hi[1][2]) / w]; }
+    for (var y = 0; y < Hh - st; y += st) for (var x = 0; x < W - st; x += st) {
+      if (m[(y * W + x) * 4] < 128) continue;
+      var p = M(x, y), px = M(x + st, y), py = M(x, y + st);
+      var A = Math.abs((px[0] - p[0]) * (py[1] - p[1]) - (px[1] - p[1]) * (py[0] - p[0]));
+      if (isFinite(A) && A < 4) a += A;
+    }
+    s._area = Math.max(1, Math.round(a * 10) / 10); s._areaKey = JSON.stringify(g.Hi); return s._area;
+  }
+  function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : ''; }
+  $('#details').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act],[data-zoom]'); if (!b) return;
+    var l = S.looks[S.sel], p = S.byId[l.id], a = b.dataset.act || 'zoom';
+    if (a === 'sample') leadForm('sample', p);
+    else if (a === 'contact') leadForm('contact', p);
+    else if (a === 'quote') { S.quote = S.quote.filter(function (x) { return x.id !== p.id; }); S.quote.push({ id: p.id, name: p.name, m2: S.calc.m2, boxes: S.calc.boxes, cost: S.calc.cost, layout: l.layout }); store('quote', S.quote); track('quote', p.id); toast('Added to your quote'); details(); }
+    else if (a === 'sendquote') leadForm('quote', p);
+    else if (a === 'ar') openAR();
+    else if (a === 'store') showroom();
+    else if (a === 'zoom') closeUp(p);
+  });
+  $('#arBtn').addEventListener('click', openAR);
+  $('#removeBtn').addEventListener('click', function () { delete S.looks[S.sel]; surfacesBar(); renderList(); layoutPane(); details(); render(); toast('Back to the original'); });
+
+  /* ================================================================ dialogs */
+  function modal(html, wide) { $('#dlg').className = 'dlg' + (wide ? ' wide' : ''); $('#dlg').innerHTML = '<button class="x" type="button" data-close aria-label="Close">✕</button>' + html; $('#modal').hidden = false; }
+  function closeModal() { $('#modal').hidden = true; $('#dlg').innerHTML = ''; clearInterval(S.poll); }
+  $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+
+  function leadForm(kind, p) {
+    var titles = { sample: 'Order a free sample', contact: 'Ask the store', quote: 'Send my quote', list: 'Email me my list' };
+    var lines = { sample: 'We post a sample of ' + p.name + ' so you can see it in your own light.', contact: 'A question about ' + p.name + '? The store replies within one working day.',
+      quote: 'The store prices your list and replies within one working day.', list: 'Your favourites and designs, in your inbox.' };
+    var summary = kind === 'quote' ? S.quote.map(function (q) { return '• ' + q.name + ': ' + Math.round(q.m2 * 10) / 10 + ' m², ' + q.boxes + ' boxes (' + LAYOUT_NAMES[q.layout] + ')'; }).join('\n')
+      : kind === 'list' ? S.favs.map(function (id) { return '• ' + (S.byId[id] || {}).name; }).join('\n') : '';
+    modal('<h2>' + titles[kind] + '</h2><p>' + esc(lines[kind]) + '</p><form class="form" id="lead">' +
+      '<input name="name" required placeholder="Your name" autocomplete="name"><input name="email" type="email" required placeholder="Email" autocomplete="email">' +
+      '<input name="phone" placeholder="Phone or WhatsApp (optional)" autocomplete="tel">' +
+      (kind === 'sample' ? '<input name="address" required placeholder="Postal address for the sample" autocomplete="street-address">' : '') +
+      '<textarea name="note" placeholder="Anything to add? Room size, timing…">' + esc(summary) + '</textarea>' +
+      '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--ink-soft)"><input type="checkbox" name="optin" style="width:auto;margin-top:3px"> Send me offers on the products I saved. You can stop any time.</label>' +
+      '<button class="btn" type="submit">' + (kind === 'sample' ? 'Send me the sample' : 'Send') + '</button><small style="color:var(--ink-soft)">Demo store: your request goes to the ARQR360 team.</small></form>');
+    $('#lead').addEventListener('submit', function (e) {
+      e.preventDefault(); var f = new FormData(e.target), btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';
+      var l = S.looks[S.sel] || {};
+      var msg = 'Tile & Floor Studio: ' + titles[kind] + '\nProduct: ' + (p ? p.name + ' (' + p.id + ')' : '-') + '\nRoom: ' + (S.room ? S.room.label : '-') + ', ' + (SURF_NAMES[S.sel] || S.sel) +
+        '\nPattern: ' + (LAYOUT_NAMES[l.layout] || '-') + ', ' + (l.rotation || 0) + '°, grout ' + (l.groutColor || '-') + ' ' + (l.groutWidth || 0) + ' mm' +
+        (S.calc ? '\nNeeds: ' + Math.round(S.calc.m2 * 10) / 10 + ' m², ' + S.calc.boxes + ' boxes, about ' + money(S.calc.cost) : '') +
+        (f.get('address') ? '\nPost the sample to: ' + f.get('address') : '') + '\nOffers: ' + (f.get('optin') ? 'yes' : 'no') + '\n\n' + (f.get('note') || '');
+      fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.get('name'), email: f.get('email'), phone: f.get('phone'), message: msg, sample: kind === 'sample' }) })
+        .then(function (r) { return r.json(); }).then(function (r) {
+          if (!r.ok) throw new Error(r.error);
+          track('lead', kind); closeModal(); toast(kind === 'sample' ? 'Sample ordered. Check your email.' : 'Sent. The store will reply soon.');
+          if (kind === 'quote') { S.quote = []; store('quote', S.quote); details(); }
+        }).catch(function () { btn.disabled = false; btn.textContent = 'Try again'; toast('That did not send. Try again.'); });
+    });
+  }
+  function showroom() {
+    modal('<h2>Find a showroom</h2><p>This is a demo store. On a real store\'s site this lists its showrooms with opening hours and directions.</p>' +
+      '<div class="specs" style="grid-template-columns:1fr"><b>Demo Tile & Floor Co.</b><span>Monday to Saturday, 9:00 to 18:00</span><span>See every product in this studio at full size, with samples to take home.</span></div>' +
+      '<button class="btn" type="button" id="bookVisit">Book a showroom visit</button>');
+    $('#bookVisit').addEventListener('click', function () { leadForm('contact', S.byId[S.looks[S.sel].id]); });
+  }
+  function closeUp(p) {
+    modal('<h2>' + esc(p.name) + ', close up</h2><p>Real photo-scan. Change the light the way it changes in a room through the day.</p><div class="zoom"><canvas id="zc" width="900" height="600"></canvas></div>' +
+      '<div class="seg" id="zlight" style="margin-top:10px"><button class="on" data-l="day" type="button">Daylight</button><button data-l="warm" type="button">Warm lamps</button><button data-l="eve" type="button">Evening</button></div>' +
+      '<label class="mini" style="margin-left:10px">Zoom <input type="range" id="zz" min="1" max="4" step="0.1" value="1.6"></label>', true);
+    loadImg(BASE + 'products/' + p.id + '/tex.webp').then(function (im) {
+      var c = $('#zc'), g = c.getContext('2d'), light = 'day';
+      function drawZ() {
+        var z = +$('#zz').value, sw = im.naturalWidth / z / (p.kind === 'tile' ? 2 : 1), sh = sw * c.height / c.width;
+        g.filter = light === 'warm' ? 'sepia(.25) saturate(1.1) brightness(.97)' : light === 'eve' ? 'brightness(.72) sepia(.18)' : 'none';
+        g.drawImage(im, 0, 0, sw, sh, 0, 0, c.width, c.height); g.filter = 'none';
+      }
+      drawZ();
+      $('#zz').addEventListener('input', drawZ);
+      $('#zlight').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; light = b.dataset.l; $$('#zlight button').forEach(function (x) { x.classList.toggle('on', x === b); }); drawZ(); });
+    });
+  }
+
+  /* ================================================================ live AR: a true-size patch */
+  var arEngine = null;
+  function openAR() {
+    var l = S.looks[S.sel], p = l && S.byId[l.id];
+    if (!p) return toast('Choose a product first');
+    var wall = curSurf().kind !== 'floor', size = 2.4, N = 2048;
+    busy(true, 'Making your AR sample…');
+    loadTex(p).then(function () {
+      var c = document.createElement('canvas');
+      if (!arEngine) arEngine = new E.Engine(c);
+      var eng = arEngine, k = size / N;
+      var atlas = eng.texFrom(null, false, [0, 0, 0]);
+      return loadImg(BASE + 'products/' + p.id + '/tex.webp').then(function (im) {
+        var tex = eng.texFrom(im, true, null, p.kind === 'laid');
+        eng.render({ w: N, h: N, photo: eng.white, shade: null, gloss: null, split: 0.5,
+          passes: [{ mask: eng.white, Hi: [[k, 0, 0], [0, k, 0], [0, 0, 1]], product: p, atlas: tex, look: l, flat: true }] });
+        return new Promise(function (res) { eng.canvas.toBlob(res, 'image/jpeg', 0.9); }).then(function (b) { eng.free(tex); eng.free(atlas); return b.arrayBuffer(); });
+      });
+    }).then(function (buf) {
+      var glb = window.ARQRTileGLB.patchGLB(new Uint8Array(buf), size, wall, p.finish === 'polished' ? 0.15 : p.finish === 'glazed' ? 0.25 : p.finish === 'satin' ? 0.45 : 0.8);
+      var url = URL.createObjectURL(glb); busy(false); track('ar', p.id);
+      var link = location.origin + location.pathname + '?p=' + p.id;
+      modal('<h2>' + esc(p.name) + ' in your room</h2><p>A 2.4 × 2.4 m patch at true size. On your phone, tap the button and point at the ' + (wall ? 'wall' : 'floor') + '.</p>' +
+        '<model-viewer id="mv" src="' + url + '" ar ar-modes="webxr scene-viewer quick-look" ar-placement="' + (wall ? 'wall' : 'floor') + '" ar-scale="fixed" camera-controls touch-action="pan-y" camera-orbit="0deg 60deg 4m" shadow-intensity="0.6" exposure="1">' +
+        '<button slot="ar-button" class="btn" style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%)">Place it in my room</button></model-viewer>' +
+        '<div class="qr" style="margin-top:14px" id="arqr"></div>', true);
+      if (!/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+        var qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+        $('#arqr').innerHTML = '<img alt="QR code" src="' + qr.createDataURL(6, 2) + '"><div><b>On a computer?</b><p>Scan this with your phone to open ' + esc(p.name) + ' there and place it in your room.</p></div>';
+      }
+    }).catch(function (e) { console.error(e); busy(false); toast('AR could not start on this device.'); });
+  }
+
+  /* ================================================================ compare */
+  $('#compareBtn').addEventListener('click', toggleCompare);
+  function toggleCompare() {
+    if (S.compare) { S.compare = null; $('#split').hidden = true; $('#compareBtn').classList.remove('on'); render(); return; }
+    if (!S.looks[S.sel]) return toast('Choose a product first, then compare');
+    S.compare = { split: 0.5, left: null, picking: false }; $('#split').hidden = false; $('#compareBtn').classList.add('on');
+    updateCompareTags(); render();
+    toast('Drag the handle. Tap "Compare with…" to put a second product on the left.');
+  }
+  function updateCompareTags() {
+    if (!S.compare) return;
+    var r = S.byId[S.looks[S.sel].id];
+    $('#tagL').innerHTML = S.compare.left ? esc(S.byId[S.compare.left.id].name) : 'Before <u style="pointer-events:auto;cursor:pointer" id="cmpPick">· compare with…</u>';
+    $('#tagR').textContent = r ? r.name : '';
+    var pk = $('#cmpPick'); if (pk) pk.addEventListener('click', function (e) { e.stopPropagation(); S.compare.picking = true; tab('products'); toast('Now tap the product for the left side'); });
+  }
+  (function () {
+    var drag = false, sp = $('#split');
+    sp.addEventListener('pointerdown', function (e) { drag = true; sp.setPointerCapture(e.pointerId); });
+    sp.addEventListener('pointermove', function (e) { if (!drag) return; var r = $('#view').getBoundingClientRect(); S.compare.split = Math.max(0.02, Math.min(0.98, (e.clientX - r.left) / r.width)); render(); });
+    sp.addEventListener('pointerup', function () { drag = false; });
+  })();
+
+  /* ================================================================ adjust area & perspective */
+  $('#editBtn').addEventListener('click', openEdit);
+  function openEdit() { var s0 = curSurf(); if (s0.Hm && !s0.quad) quadFromH(s0); $('#editBar').hidden = false; $('.stage-bar').hidden = true; $('#canvasWrap').classList.add('editing'); var s = curSurf(); $('#scale').value = Math.round((s.scale || 1) * 100); overlay(); }
+  $('#doneEdit').addEventListener('click', function () { $('#editBar').hidden = true; $('.stage-bar').hidden = false; $('#canvasWrap').classList.remove('editing'); overlay(); details(); render(); });
+  $('#toolSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.tool = b.dataset.tool; $$('#toolSeg button').forEach(function (x) { x.classList.toggle('on', x === b); }); overlay(); });
+  $('#scale').addEventListener('input', function (e) { curSurf().scale = e.target.value / 100; render(); });
+  $('#resetArea').addEventListener('click', function () { var s = curSurf(); s.quad = autoQuad(s.maskCanvas, s.kind); s.scale = 1; $('#scale').value = 100; render(); });
+  function quadFromH(s) {
+    var g = surfaceH(s, S.room.W, S.room.H), Hi = g.Hi, H = g.H, W = S.room.W, Hh = S.room.H;
+    function toM(x, y) { var w = Hi[2][0] * x + Hi[2][1] * y + Hi[2][2]; return [(Hi[0][0] * x + Hi[0][1] * y + Hi[0][2]) / w, (Hi[1][0] * x + Hi[1][1] * y + Hi[1][2]) / w]; }
+    function toP(a, b) { var w = H[2][0] * a + H[2][1] * b + H[2][2]; return [(H[0][0] * a + H[0][1] * b + H[0][2]) / w, (H[1][0] * a + H[1][1] * b + H[1][2]) / w]; }
+    var n = toM(W / 2, Hh * 0.92), f = toM(W / 2, Hh * 0.62);
+    var ax = [f[0] - n[0], f[1] - n[1]], L = Math.hypot(ax[0], ax[1]) || 1; ax = [ax[0] / L, ax[1] / L];
+    var side = [ax[1], -ax[0]], half = Math.max(1, L * 0.6);
+    function pt(u, v) { return toP(n[0] + side[0] * u + ax[0] * v, n[1] + side[1] * u + ax[1] * v); }
+    s.quad = [pt(-half, L), pt(half, L), pt(half, 0), pt(-half, 0)];
+    s.width = 2 * half; s.scale = 1; s.Hm = null;
+  }
+  function overlay() {
+    var c = $('#overlay'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+    if (!$('#canvasWrap').classList.contains('editing')) return;
+    var s = curSurf(), q = s.quad, gm = surfaceH(s, S.room.W, S.room.H);
+    // the area being covered, tinted
+    g.save(); g.globalAlpha = 0.28; g.drawImage(tint(s.maskCanvas), 0, 0); g.restore();
+    if (S.tool !== 'persp') return;
+    // a 50 cm guide grid across the whole surface plane: line it up with the room's own lines
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2;
+    var step = 0.5, ext = 20;
+    function P(x, y) { var H = gm.H, w = H[2][0] * x + H[2][1] * y + H[2][2]; return [(H[0][0] * x + H[0][1] * y + H[0][2]) / w, (H[1][0] * x + H[1][1] * y + H[1][2]) / w, w]; }
+    for (var i = -ext; i <= ext; i++) {
+      line(i * step, -ext * step, i * step, ext * step); line(-ext * step, i * step, ext * step, i * step);
+    }
+    function line(x0, y0, x1, y1) {
+      g.beginPath(); var first = true;
+      for (var t = 0; t <= 1.0001; t += 0.02) { var p = P(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t); if (p[2] <= 0) { first = true; continue; } if (first) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); first = false; }
+      g.stroke();
+    }
+    g.strokeStyle = '#E0682A'; g.lineWidth = 4; g.beginPath(); q.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.stroke();
+    q.forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], 16, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#E0682A'; g.stroke(); });
+  }
+  var tintC = document.createElement('canvas');
+  function tint(m) {
+    tintC.width = m.width; tintC.height = m.height; var g = tintC.getContext('2d');
+    g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#E0682A'; g.fillRect(0, 0, m.width, m.height); g.globalCompositeOperation = 'source-over';
+    var d = g.getImageData(0, 0, m.width, m.height), md = m.getContext('2d').getImageData(0, 0, m.width, m.height).data;
+    for (var i = 0; i < md.length; i += 4) d.data[i + 3] = md[i];
+    g.putImageData(d, 0, 0); return tintC;
+  }
+  (function () {
+    var ov = $('#overlay'), drag = -1, painting = false;
+    ov.addEventListener('pointerdown', function (e) {
+      var p = toImg(e); if (!p) return; ov.setPointerCapture(e.pointerId);
+      var s = curSurf(), k = S.room.W / $('#view').getBoundingClientRect().width;
+      if (S.tool === 'persp') { drag = -1; s.quad.forEach(function (c, i) { if (Math.hypot(c[0] - p[0], c[1] - p[1]) < 34 * k) drag = i; }); }
+      else { painting = true; paint(p); }
+    });
+    ov.addEventListener('pointermove', function (e) {
+      var p = toImg(e); if (!p) return;
+      if (drag >= 0) { curSurf().quad[drag] = p; render(); }
+      else if (painting) paint(p);
+    });
+    ov.addEventListener('pointerup', function () { if (painting) { var s = curSurf(); engine.free(s.tex); s.tex = engine.texFrom(s.maskCanvas); S.room.dirtyLight = true; render(); } drag = -1; painting = false; });
+    function paint(p) {
+      var s = curSurf(), g = s.maskCanvas.getContext('2d'), r = +$('#brush').value * S.room.W / 1650;
+      g.fillStyle = S.tool === 'add' ? '#fff' : '#000'; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); overlay();
+    }
+  })();
+
+  /* ================================================================ save, share, designs */
+  function snapshot(footer) {
+    draw();
+    var v = $('#view'), out = document.createElement('canvas'), fh = footer ? 70 : 0;
+    out.width = v.width; out.height = v.height + fh; var g = out.getContext('2d'); g.drawImage(v, 0, 0);
+    if (footer) {
+      g.fillStyle = '#fff'; g.fillRect(0, v.height, out.width, fh); g.fillStyle = '#191919'; g.font = '600 24px Inter, sans-serif';
+      var t = S.room.surfaces.map(function (s) { var l = S.looks[s.name]; return l ? (SURF_NAMES[s.name] || s.name) + ': ' + S.byId[l.id].name + ' (' + LAYOUT_NAMES[l.layout] + ')' : null; }).filter(Boolean).join('   ·   ');
+      g.fillText(t || S.room.label, 24, v.height + 44); g.fillStyle = '#E0682A'; g.font = '800 22px Archivo, sans-serif'; g.textAlign = 'right'; g.fillText('ARQR360', out.width - 24, v.height + 44);
+    }
+    return out;
+  }
+  $('#saveBtn').addEventListener('click', function () {
+    var c = snapshot(true), a = document.createElement('a'); a.download = 'my-room-' + (S.room.id) + '.png'; a.href = c.toDataURL('image/png'); a.click(); track('save', S.room.id); toast('Image saved');
+  });
+  $('#shareBtn').addEventListener('click', function () {
+    var url = location.origin + location.pathname + (S.room.demo ? '?room=' + S.room.id + '&s=' + encodeURIComponent(stateStr()) : '');
+    snapshot(true).toBlob(function (b) {
+      var file = new File([b], 'my-room.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'My new floor', text: 'What do you think? ' + url }).catch(function () {});
+      else if (navigator.share) navigator.share({ title: 'My new floor', url: url }).catch(function () {});
+      else { navigator.clipboard && navigator.clipboard.writeText(url); toast(S.room.demo ? 'Link copied' : 'Image saved to share'); if (!S.room.demo) { var a = document.createElement('a'); a.download = 'my-room.png'; a.href = URL.createObjectURL(b); a.click(); } }
+      track('share', S.room.id);
+    });
+  });
+  function stateStr() { return Object.keys(S.looks).map(function (k) { var l = S.looks[k]; return [k, l.id, l.layout, l.rotation, (l.groutColor || '').replace('#', ''), l.groutWidth].join(':'); }).join('|'); }
+  function applyState(str) {
+    str.split('|').forEach(function (part) {
+      var a = part.split(':'), p = S.byId[a[1]]; if (!p) return;
+      S.looks[a[0]] = { id: p.id, layout: a[2] || p.layouts[0], rotation: +a[3] || 0, groutColor: '#' + (a[4] || 'E6E1D8'), groutWidth: a[5] != null ? +a[5] : 2 };
+      loadTex(p).then(render);
+    });
+    surfacesBar(); renderList(); layoutPane(); details(); render();
+  }
+  $('#saveDesign').addEventListener('click', function () {
+    if (!S.room || !Object.keys(S.looks).length) return toast('Choose a product first');
+    var c = snapshot(false), t = document.createElement('canvas'); t.width = 360; t.height = Math.round(360 * c.height / c.width); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+    S.designs.unshift({ room: S.room.id, demo: S.room.demo, label: S.room.label, s: stateStr(), img: t.toDataURL('image/jpeg', 0.7), at: Date.now() });
+    S.designs = S.designs.slice(0, 12); store('designs', S.designs); savedPane(); toast('Design saved');
+  });
+  $('#emailList').addEventListener('click', function () { leadForm('list', S.room && S.looks[S.sel] ? S.byId[S.looks[S.sel].id] : null); });
+  function savedPane() {
+    $('#savedCount').textContent = S.favs.length ? '(' + S.favs.length + ')' : '';
+    $('#favList').innerHTML = S.favs.length ? S.favs.map(function (id) { return S.byId[id] ? card(S.byId[id], false) : ''; }).join('') : '<p class="empty">Tap the heart on any product to keep it here.</p>';
+    $('#designs').innerHTML = S.designs.length ? S.designs.map(function (d, i) { return '<div class="design" data-d="' + i + '" role="button" tabindex="0"><img src="' + d.img + '" alt=""><span>' + esc(d.label) + '</span><button class="x" type="button" data-del="' + i + '" aria-label="Delete">×</button></div>'; }).join('') : '<p class="empty">Save a design to come back to it.</p>';
+  }
+  $('#designs').addEventListener('click', function (e) {
+    var del = e.target.closest('[data-del]'); if (del) { S.designs.splice(+del.dataset.del, 1); store('designs', S.designs); savedPane(); return; }
+    var d = e.target.closest('[data-d]'); if (!d) return; var x = S.designs[+d.dataset.d];
+    if (!x.demo) return toast('That one used your own photo: open the photo again to keep editing.');
+    openDemo(S.rooms.filter(function (r) { return r.id === x.room; })[0], x.s);
+  });
+  savedPane();
+
+  /* ================================================================ send a photo from your phone */
+  function code() { var c = 'abcdefghjkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < 10; i++) s += c[Math.floor(Math.random() * c.length)]; return s; }
+  function phoneReceiver() {
+    var k = code(), link = location.origin + location.pathname + '?send=' + k, qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+    modal('<h2>Send a photo from your phone</h2><p>Scan with your phone camera, take a photo of your room, and it opens here.</p><div class="qr"><img alt="QR code" src="' + qr.createDataURL(6, 2) + '"><div><b>Waiting for your photo…</b><p style="margin-top:6px">Keep this page open. The photo is deleted from our server as soon as it arrives here.</p></div></div>');
+    S.poll = setInterval(function () {
+      fetch('/api/tiles-relay?code=' + k).then(function (r) { return r.status === 200 ? r.blob() : null; }).then(function (b) {
+        if (!b || !b.size) return; clearInterval(S.poll); closeModal(); openUpload(new File([b], 'room.jpg', { type: b.type || 'image/jpeg' }));
+      }).catch(function () {});
+    }, 2500);
+  }
+  function phoneSender(k) {
+    $('#start').innerHTML = '<header class="top"><a class="brand" href="/tiles"><b>ARQR</b><span>360</span></a></header><div class="start-in" style="grid-template-columns:1fr"><div><h1>Take a photo of your room</h1><p class="lead">It opens on your computer straight away.</p>' +
+      '<label class="btn" style="width:100%"><input type="file" accept="image/*" capture="environment" hidden id="sendFile">Take or choose a photo</label><p class="tip" id="sendState"></p></div></div>';
+    $('#sendFile').addEventListener('change', function (e) {
+      var f = e.target.files[0]; if (!f) return; $('#sendState').textContent = 'Sending…';
+      loadImg(URL.createObjectURL(f)).then(function (img) {
+        var kk = Math.min(1, 1650 / Math.max(img.naturalWidth, img.naturalHeight)), c = canvasFrom(img, Math.round(img.naturalWidth * kk), Math.round(img.naturalHeight * kk));
+        return fetch('/api/tiles-relay?code=' + k, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: c.toDataURL('image/jpeg', 0.85).split(',')[1] }) });
+      }).then(function (r) { if (!r.ok) throw 0; $('#sendState').textContent = 'Sent. Look at your computer.'; })
+        .catch(function () { $('#sendState').textContent = 'That did not send. Try again.'; });
+    });
+  }
+
+  /* ================================================================ kiosk + tracking */
+  function kiosk() {
+    var t = 0; function reset() { clearTimeout(t); t = setTimeout(function () { S.favs = []; S.designs = []; S.quote = []; ['favs', 'designs', 'quote'].forEach(function (k) { store(k, []); }); location.href = location.pathname + '?kiosk=1'; }, 5 * 60 * 1000); }
+    ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, reset); }); reset();
+    document.documentElement.requestFullscreen && document.addEventListener('pointerdown', function f() { document.documentElement.requestFullscreen().catch(function () {}); document.removeEventListener('pointerdown', f); });
+  }
+  function track(type, v) { var a = store('events') || []; a.push({ t: type, v: v, at: Date.now(), room: S.room && S.room.id }); store('events', a.slice(-500)); }
+
+  // for setting up the demo rooms: ARQRStudio.config() prints the current surfaces
+  window.ARQRStudio = { config: function () { return JSON.stringify(S.room.surfaces.map(function (s) { return { name: s.name, kind: s.kind, quad: s.quad.map(function (p) { return [Math.round(p[0]), Math.round(p[1])]; }), width: Math.round((s.width || 3) * (s.scale || 1) * 100) / 100 }; })); }, S: S };
+})();

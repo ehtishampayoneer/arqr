@@ -1,0 +1,1223 @@
+[
+ {
+  "id": "carrara-bianco",
+  "name": "Carrara Bianco",
+  "collection": "Marmo",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   120
+  ],
+  "finish": "polished",
+  "price": 54.9,
+  "box": 1.44,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E6E1D8",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal",
+   "herringbone"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "statuario-white",
+  "name": "Statuario White",
+  "collection": "Marmo",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "polished",
+  "price": 49.9,
+  "box": 1.44,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E6E1D8",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "crema-marfil",
+  "name": "Crema Marfil",
+  "collection": "Marmo",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "polished",
+  "price": 44.9,
+  "box": 1.44,
+  "colour": "Beige",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4D9C6",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "botticino",
+  "name": "Botticino Classico",
+  "collection": "Marmo",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   30,
+   60
+  ],
+  "finish": "satin",
+  "price": 39.9,
+  "box": 1.08,
+  "colour": "Beige",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#DED2BE",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal",
+   "herringbone"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "nero-marquina",
+  "name": "Nero Marquina",
+  "collection": "Marmo",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "polished",
+  "price": 59.9,
+  "box": 1.44,
+  "colour": "Black",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#3A3A3A",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "emperador",
+  "name": "Emperador Light",
+  "collection": "Marmo",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "polished",
+  "price": 57.9,
+  "box": 1.44,
+  "colour": "Brown",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#B9A58C",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "blue-grey-marble",
+  "name": "Bardiglio Blue Grey",
+  "collection": "Marmo",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "polished",
+  "price": 62.9,
+  "box": 1.44,
+  "colour": "Grey",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#6B6F74",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "white-onyx",
+  "name": "White Onyx",
+  "collection": "Lux",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   120
+  ],
+  "finish": "polished",
+  "price": 89.9,
+  "box": 1.44,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E6E1D8",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal",
+   "herringbone"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "travertine-ivory",
+  "name": "Travertine Ivory",
+  "collection": "Natura",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   40,
+   60
+  ],
+  "finish": "matt",
+  "price": 46.9,
+  "box": 1.2,
+  "colour": "Beige",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E2D7C3",
+   "width": 3
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "travertine-classico",
+  "name": "Travertine Classico",
+  "collection": "Natura",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "matt",
+  "price": 44.9,
+  "box": 1.44,
+  "colour": "Beige",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#DCCFB8",
+   "width": 3
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "terrazzo-milano",
+  "name": "Terrazzo Milano",
+  "collection": "Venezia",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "satin",
+  "price": 52.9,
+  "box": 1.08,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E6E1D8",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "terrazzo-confetti",
+  "name": "Terrazzo Confetti",
+  "collection": "Venezia",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "satin",
+  "price": 52.9,
+  "box": 1.08,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E6E1D8",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "terrazzo-nero",
+  "name": "Terrazzo Speckle",
+  "collection": "Venezia",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "satin",
+  "price": 49.9,
+  "box": 1.08,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E6E1D8",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "terrazzo-sienna",
+  "name": "Terrazzo Sienna",
+  "collection": "Venezia",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "satin",
+  "price": 54.9,
+  "box": 1.08,
+  "colour": "Beige",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4DCCF",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "terrazzo-grigio",
+  "name": "Terrazzo Grigio",
+  "collection": "Venezia",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "satin",
+  "price": 49.9,
+  "box": 1.08,
+  "colour": "Grey",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#C8C8C4",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "microcement-taupe",
+  "name": "Microcement Taupe",
+  "collection": "Urban",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   80,
+   80
+  ],
+  "finish": "matt",
+  "price": 36.9,
+  "box": 1.28,
+  "colour": "Brown",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#8E8070",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "beton-urban",
+  "name": "Beton Urban",
+  "collection": "Urban",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "matt",
+  "price": 32.9,
+  "box": 1.44,
+  "colour": "Grey",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#8F8C88",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "limestone-creme",
+  "name": "Limestone Cr\u00e8me",
+  "collection": "Natura",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   60,
+   60
+  ],
+  "finish": "matt",
+  "price": 48.9,
+  "box": 1.44,
+  "colour": "Beige",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E0D6C4",
+   "width": 2
+  },
+  "layouts": [
+   "straight",
+   "brick",
+   "third",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "grey-slate-tile",
+  "name": "Grey Stone Tile",
+  "collection": "Pietra",
+  "category": "tile",
+  "kind": "laid",
+  "size": [
+   220.0,
+   220.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 38.9,
+  "box": 1.44,
+  "colour": "Grey",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ],
+  "note": ""
+ },
+ {
+  "id": "ivory-diagonal",
+  "name": "Ivory Diagonal",
+  "collection": "Pietra",
+  "category": "tile",
+  "kind": "laid",
+  "size": [
+   190.0,
+   190.0
+  ],
+  "unit": null,
+  "finish": "satin",
+  "price": 34.9,
+  "box": 1.44,
+  "colour": "Beige",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "granite-tile",
+  "name": "Granite Anthracite",
+  "collection": "Pietra",
+  "category": "tile",
+  "kind": "laid",
+  "size": [
+   200.0,
+   200.0
+  ],
+  "unit": null,
+  "finish": "satin",
+  "price": 44.9,
+  "box": 1.44,
+  "colour": "Grey",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ],
+  "note": ""
+ },
+ {
+  "id": "sandstone-tile",
+  "name": "Sandstone Beige",
+  "collection": "Pietra",
+  "category": "tile",
+  "kind": "laid",
+  "size": [
+   400.0,
+   400.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 36.9,
+  "box": 1.44,
+  "colour": "Beige",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "terracotta",
+  "name": "Cotto Terracotta",
+  "collection": "Rustica",
+  "category": "tile",
+  "kind": "laid",
+  "size": [
+   208.0,
+   208.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 29.9,
+  "box": 1.0,
+  "colour": "Orange",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "mosaic-grey",
+  "name": "Mosaic Grey",
+  "collection": "Mosaico",
+  "category": "tile",
+  "kind": "laid",
+  "size": [
+   200.0,
+   200.0
+  ],
+  "unit": null,
+  "finish": "glazed",
+  "price": 69.9,
+  "box": 0.9,
+  "colour": "Grey",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ],
+  "note": ""
+ },
+ {
+  "id": "metro-white",
+  "name": "Stacked White Gloss",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "laid",
+  "size": [
+   127.0,
+   127.0
+  ],
+  "unit": null,
+  "finish": "glazed",
+  "price": 26.9,
+  "box": 1.0,
+  "colour": "White",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "note": ""
+ },
+ {
+  "id": "mosaic-rounded",
+  "name": "Taupe Square Mosaic",
+  "collection": "Mosaico",
+  "category": "tile",
+  "kind": "laid",
+  "size": [
+   200.0,
+   200.0
+  ],
+  "unit": null,
+  "finish": "glazed",
+  "price": 74.9,
+  "box": 0.9,
+  "colour": "Brown",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "note": ""
+ },
+ {
+  "id": "oak-natural",
+  "name": "Natural Oak",
+  "collection": "Heritage Oak",
+  "category": "wood",
+  "kind": "laid",
+  "size": [
+   120.0,
+   120.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 64.9,
+  "box": 2.05,
+  "colour": "Brown",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "oak-classic",
+  "name": "Classic Oak",
+  "collection": "Heritage Oak",
+  "category": "wood",
+  "kind": "laid",
+  "size": [
+   170.0,
+   170.0
+  ],
+  "unit": null,
+  "finish": "satin",
+  "price": 59.9,
+  "box": 2.05,
+  "colour": "Brown",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "walnut-dark",
+  "name": "Dark Walnut",
+  "collection": "Heritage Oak",
+  "category": "wood",
+  "kind": "laid",
+  "size": [
+   200.0,
+   200.0
+  ],
+  "unit": null,
+  "finish": "satin",
+  "price": 84.9,
+  "box": 2.05,
+  "colour": "Brown",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "oak-herringbone",
+  "name": "Oak Herringbone",
+  "collection": "Atelier Parquet",
+  "category": "wood",
+  "kind": "laid",
+  "size": [
+   340.0,
+   340.0
+  ],
+  "unit": null,
+  "finish": "satin",
+  "price": 89.9,
+  "box": 1.3,
+  "colour": "Brown",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "oak-diagonal",
+  "name": "Oak Diagonal Parquet",
+  "collection": "Atelier Parquet",
+  "category": "wood",
+  "kind": "laid",
+  "size": [
+   236.0,
+   236.0
+  ],
+  "unit": null,
+  "finish": "satin",
+  "price": 79.9,
+  "box": 1.3,
+  "colour": "Brown",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "oak-block",
+  "name": "Oak Block Parquet",
+  "collection": "Atelier Parquet",
+  "category": "wood",
+  "kind": "laid",
+  "size": [
+   225.0,
+   225.0
+  ],
+  "unit": null,
+  "finish": "satin",
+  "price": 74.9,
+  "box": 1.3,
+  "colour": "Brown",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "lam-honey",
+  "name": "Honey Oak",
+  "collection": "Laminate Pro",
+  "category": "laminate",
+  "kind": "laid",
+  "size": [
+   200.0,
+   200.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 21.9,
+  "box": 2.13,
+  "colour": "Brown",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "lam-sand",
+  "name": "Sand Oak",
+  "collection": "Laminate Pro",
+  "category": "laminate",
+  "kind": "laid",
+  "size": [
+   170.0,
+   170.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 19.9,
+  "box": 2.13,
+  "colour": "Beige",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "lam-natural",
+  "name": "Natural Plank",
+  "collection": "Laminate Pro",
+  "category": "laminate",
+  "kind": "laid",
+  "size": [
+   208.0,
+   208.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 22.9,
+  "box": 2.13,
+  "colour": "Brown",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "lvt-grey",
+  "name": "Weathered Grey Plank",
+  "collection": "Click LVT",
+  "category": "vinyl",
+  "kind": "laid",
+  "size": [
+   150.0,
+   150.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 32.9,
+  "box": 2.2,
+  "colour": "Grey",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "lvt-white",
+  "name": "Whitewashed Plank",
+  "collection": "Click LVT",
+  "category": "vinyl",
+  "kind": "laid",
+  "size": [
+   180.0,
+   180.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 34.9,
+  "box": 2.2,
+  "colour": "White",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "carpet-oatmeal",
+  "name": "Oatmeal Twist",
+  "collection": "Softline",
+  "category": "carpet",
+  "kind": "laid",
+  "size": [
+   60.0,
+   60.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 27.9,
+  "box": 4.0,
+  "colour": "Beige",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "carpet-navy",
+  "name": "Navy Velour",
+  "collection": "Softline",
+  "category": "carpet",
+  "kind": "laid",
+  "size": [
+   60.0,
+   60.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 27.9,
+  "box": 4.0,
+  "colour": "Blue",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "carpet-ribbed",
+  "name": "Ribbed Grey",
+  "collection": "Softline",
+  "category": "carpet",
+  "kind": "laid",
+  "size": [
+   60.0,
+   60.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 27.9,
+  "box": 4.0,
+  "colour": "Grey",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ },
+ {
+  "id": "carpet-ivory-loop",
+  "name": "Ivory Loop",
+  "collection": "Softline",
+  "category": "carpet",
+  "kind": "laid",
+  "size": [
+   60.0,
+   60.0
+  ],
+  "unit": null,
+  "finish": "matt",
+  "price": 31.9,
+  "box": 4.0,
+  "colour": "White",
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "floor"
+  ],
+  "note": ""
+ }
+]

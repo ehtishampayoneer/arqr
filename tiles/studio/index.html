@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tile & Floor Studio · ARQR360</title>
+<meta name="description" content="See tiles, wood, vinyl, laminate and carpet on your own floor and walls: upload a photo or open a demo room, change pattern and grout, compare, then order a sample or see it live in AR.">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tiles/studio/app.css?v=2">
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ========== START: choose a room ========== -->
+  <section class="start" id="start">
+    <header class="top">
+      <a class="brand" href="/tiles"><b>ARQR</b><span>360</span><em>Tile &amp; Floor Studio</em></a>
+      <span class="grow"></span>
+      <a class="ghost" href="/tiles">For tile stores</a>
+    </header>
+    <div class="start-in">
+      <div class="start-left">
+        <h1>See it on your floor<br>before you buy it.</h1>
+        <p class="lead">Tiles, wood, vinyl, laminate and carpet on your own floor, walls, splashback and shower. Your room's light and shadows stay exactly where they are.</p>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload a photo of your room">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 16.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2.5M12 4v11m0-11-4 4m4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b>Drop a photo of your room</b>
+          <span>or <u>choose a file</u> · JPG, PNG or HEIC from your phone</span>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <div class="start-row">
+          <label class="btn line" id="cameraBtn"><input type="file" accept="image/*" capture="environment" hidden id="camera">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.8"/></svg>
+            Take a photo</label>
+          <button class="btn line" id="phoneBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="7" y="2.8" width="10" height="18.4" rx="2.2" stroke="currentColor" stroke-width="1.8"/><path d="M10.8 18h2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Send from my phone</button>
+        </div>
+        <p class="tip">Best results: stand in a corner, hold the phone at chest height and get as much floor in as you can. Lights on.</p>
+      </div>
+      <div class="start-right">
+        <div class="rooms-head"><h2>Or start in a demo room</h2></div>
+        <div class="chips" id="roomChips"></div>
+        <div class="rooms" id="rooms"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== EDITOR ========== -->
+  <section class="editor" id="editor" hidden>
+    <header class="etop">
+      <button class="iconbtn" id="backBtn" type="button" aria-label="Change room"><svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Rooms</span></button>
+      <div class="surfaces" id="surfaces" role="tablist" aria-label="Surface"></div>
+      <span class="grow"></span>
+      <button class="iconbtn" id="compareBtn" type="button"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M5 7h4v10H5zM15 7h4v10h-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Compare</span></button>
+      <button class="iconbtn" id="saveBtn" type="button"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Save</span></button>
+      <button class="iconbtn" id="shareBtn" type="button"><svg viewBox="0 0 24 24" fill="none"><circle cx="6" cy="12" r="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="6" r="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18" r="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8" stroke="currentColor" stroke-width="1.8"/></svg><span>Share</span></button>
+    </header>
+    <div class="ebody">
+      <div class="stage" id="stage">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="view"></canvas>
+          <canvas id="overlay"></canvas>
+          <div class="split" id="split" hidden><i></i><span class="tag l" id="tagL"></span><span class="tag r" id="tagR"></span></div>
+          <div class="busy" id="busy" hidden><div><i></i><b id="busyText">Working…</b><small id="busySub"></small></div></div>
+        </div>
+        <div class="stage-bar">
+          <span class="cur" id="current"></span>
+          <span class="grow"></span>
+          <button class="pill" id="editBtn" type="button" hidden>Adjust area &amp; perspective</button>
+          <button class="pill" id="removeBtn" type="button">Remove</button>
+          <button class="pill dark" id="arBtn" type="button">View live in AR</button>
+        </div>
+        <div class="edit-bar" id="editBar" hidden>
+          <div class="seg" id="toolSeg">
+            <button data-tool="persp" class="on" type="button">Perspective</button>
+            <button data-tool="add" type="button">Paint area</button>
+            <button data-tool="erase" type="button">Erase area</button>
+          </div>
+          <label class="mini">Brush <input type="range" id="brush" min="8" max="120" value="40"></label>
+          <label class="mini">Tile scale <input type="range" id="scale" min="40" max="250" value="100"></label>
+          <button class="pill" id="resetArea" type="button">Reset</button>
+          <button class="pill dark" id="doneEdit" type="button">Done</button>
+        </div>
+      </div>
+
+      <aside class="panel" id="panel">
+        <div class="ptabs" role="tablist">
+          <button class="on" data-tab="products" type="button">Products</button>
+          <button data-tab="layout" type="button">Pattern &amp; grout</button>
+          <button data-tab="details" type="button">Details</button>
+          <button data-tab="saved" type="button">Saved <i id="savedCount"></i></button>
+        </div>
+
+        <div class="pbody" data-pane="products">
+          <label class="search"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="q" placeholder="Search name, colour, collection" autocomplete="off"></label>
+          <div class="chips small" id="catChips"></div>
+          <div class="filters">
+            <select id="fColour" aria-label="Colour"><option value="">Any colour</option></select>
+            <select id="fFinish" aria-label="Finish"><option value="">Any finish</option><option>matt</option><option>satin</option><option>polished</option><option>glazed</option></select>
+            <select id="fSort" aria-label="Sort"><option value="name">Sort: name</option><option value="price">Price: low to high</option><option value="-price">Price: high to low</option></select>
+          </div>
+          <div class="plist" id="plist"></div>
+        </div>
+
+        <div class="pbody" data-pane="layout" hidden>
+          <h3>Pattern</h3>
+          <div class="layouts" id="layouts"></div>
+          <h3>Direction</h3>
+          <div class="rot"><input type="range" id="rot" min="0" max="180" step="1" value="0"><output id="rotOut">0°</output></div>
+          <div class="quick"><button data-r="0" type="button">0°</button><button data-r="45" type="button">45°</button><button data-r="90" type="button">90°</button><button data-r="135" type="button">135°</button></div>
+          <div id="groutBox">
+            <h3>Grout colour</h3>
+            <div class="swatches" id="grouts"></div>
+            <h3>Grout width <output id="gwOut">2 mm</output></h3>
+            <input type="range" id="gw" min="0" max="10" step="0.5" value="2">
+          </div>
+          <p class="hint" id="layoutHint"></p>
+        </div>
+
+        <div class="pbody" data-pane="details" hidden>
+          <div id="details"></div>
+        </div>
+
+        <div class="pbody" data-pane="saved" hidden>
+          <h3>Favourite products</h3>
+          <div class="plist compact" id="favList"></div>
+          <h3>My designs</h3>
+          <div class="designs" id="designs"></div>
+          <button class="btn line wide" id="saveDesign" type="button">Save this design</button>
+          <button class="btn wide" id="emailList" type="button">Email me my list</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+</div>
+
+<!-- ========== DIALOGS ========== -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" hidden><div class="dlg" id="dlg"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<script src="/tiles/studio/engine.js?v=5"></script>
+<script src="/tiles/studio/glb.js?v=2"></script>
+<script src="/tiles/studio/app.js?v=5"></script>
+</body>
+</html>
