@@ -484,6 +484,8 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "info@arqr360.com پر ای میل کریں",
     "Use the contact form": "رابطہ فارم استعمال کریں",
     "Follow us": "ہمیں فالو کریں",
+    "Tiles": "ٹائلز",
+    "Tiles &amp; floors": "ٹائلز اور فرش",
     "Samples": "نمونے",
     "Sales Engine": "سیلز انجن",
     "Sample web stores": "نمونہ ویب اسٹورز",

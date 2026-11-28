@@ -484,6 +484,8 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "Написать на info@arqr360.com",
     "Use the contact form": "Заполнить форму",
     "Follow us": "Мы в соцсетях",
+    "Tiles": "Плитка",
+    "Tiles &amp; floors": "Плитка и полы",
     "Samples": "Примеры",
     "Sales Engine": "Sales Engine",
     "Sample web stores": "Примеры веб-магазинов",

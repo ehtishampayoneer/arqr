@@ -80,7 +80,7 @@
       var photo = im[0], W = photo.naturalWidth, H = photo.naturalHeight;
       var surfs = (r.surfaces || [{ name: 'floor', kind: 'floor' }]).map(function (s, i) {
         var mc = grow(canvasFrom(im[i + 1], W, H), 2), kind = s.kind || (s.name === 'floor' ? 'floor' : 'wall');
-        return { name: s.name, kind: kind, maskCanvas: mc, Hm: s.Hm || null, quad: s.Hm ? null : (s.quad || autoQuad(mc, kind)), width: s.width || 3.0, scale: 1 };
+        return { name: s.name, label: s.label, kind: kind, maskCanvas: mc, Hm: s.Hm || null, quad: s.Hm ? null : (s.quad || autoQuad(mc, kind)), width: s.width || 3.0, scale: 1 };
       });
       setRoom({ id: r.id, label: r.label, demo: true, photo: canvasFrom(photo, W, H), W: W, H: H, surfaces: surfs });
       if (sState) applyState(sState);
@@ -216,7 +216,7 @@
       var vals = []; for (i = 0; i < w * h; i += 7) if (M[i] > 0.6) vals.push(bl[i] / Math.max(bm[i], 1e-4));
       vals.sort(function (a, b) { return a - b; });
       var med = vals.length ? vals[Math.floor(vals.length * 0.6)] : 0.3;
-      var base = s.kind === 'floor' ? 0.92 : 0.88;
+      var base = s.kind === 'floor' ? 0.9 : 0.78;
       for (i = 0; i < w * h; i++) if (M[i] > 0.01) {
         var E1 = Math.min(1.6, Math.max(0.15, (bl[i] / Math.max(bm[i], 1e-4)) / med * base));
         // shade is stored as sRGB of E/2: the shader doubles it back
@@ -272,10 +272,11 @@
     surfacesBar(); renderList(); layoutPane(); details(); render();
     $('#compareBtn').classList.remove('on'); $('#split').hidden = true;
   }
+  function use(kind) { return kind === 'floor' ? 'floor' : 'wall'; }
   function curSurf() { return S.room.surfaces.filter(function (s) { return s.name === S.sel; })[0]; }
   function defaultLooks(pid) {
     var p = pid && S.byId[pid];
-    if (p) { var s = S.room.surfaces.filter(function (x) { return p.surfaces.indexOf(x.kind) >= 0; })[0]; if (s) { S.sel = s.name; choose(p); } }
+    if (p) { var s = S.room.surfaces.filter(function (x) { return p.surfaces.indexOf(use(x.kind)) >= 0; })[0]; if (s) { S.sel = s.name; choose(p); } }
     surfacesBar(); render();
   }
   function lookFor(p, prev) {
@@ -315,7 +316,7 @@
     fitCanvas();
     overlay();
     var l = S.looks[S.sel], p = l && S.byId[l.id];
-    $('#current').innerHTML = (SURF_NAMES[S.sel] || S.sel) + ': ' + (p ? '<b>' + esc(p.name) + '</b> · ' + esc(LAYOUT_NAMES[l.layout] || '') : 'original');
+    $('#current').innerHTML = (curSurf().label || SURF_NAMES[S.sel] || S.sel) + ': ' + (p ? '<b>' + esc(p.name) + '</b> · ' + esc(LAYOUT_NAMES[l.layout] || '') : 'original');
   }
   function fitCanvas() {
     var wrap = $('#canvasWrap'), R = S.room, cw = wrap.clientWidth, ch = wrap.clientHeight;
@@ -332,7 +333,7 @@
     if (!S.room) return;
     $('#surfaces').innerHTML = S.room.surfaces.map(function (s) {
       var l = S.looks[s.name];
-      return '<button type="button" role="tab" data-s="' + s.name + '" class="' + (s.name === S.sel ? 'on' : '') + '"><i style="' + (l ? 'background-image:url(' + BASE + 'products/' + l.id + '/thumb.webp)' : '') + '"></i>' + esc(SURF_NAMES[s.name] || s.name) + '</button>';
+      return '<button type="button" role="tab" data-s="' + s.name + '" class="' + (s.name === S.sel ? 'on' : '') + '"><i style="' + (l ? 'background-image:url(' + BASE + 'products/' + l.id + '/thumb.webp)' : '') + '"></i>' + esc(s.label || SURF_NAMES[s.name] || s.name) + '</button>';
     }).join('');
   }
   $('#surfaces').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.sel = b.dataset.s; if (S.compare) toggleCompare(); surfacesBar(); renderList(); layoutPane(); details(); render(); });
@@ -341,7 +342,7 @@
     if (!S.room || $('#canvasWrap').classList.contains('editing')) return;
     var p = toImg(e); if (!p) return;
     var hit = S.room.surfaces.filter(function (s) { return s.maskCanvas.getContext('2d').getImageData(p[0] | 0, p[1] | 0, 1, 1).data[0] > 128; })[0];
-    if (hit && hit.name !== S.sel) { S.sel = hit.name; surfacesBar(); renderList(); layoutPane(); details(); render(); toast((SURF_NAMES[hit.name] || hit.name) + ' selected'); }
+    if (hit && hit.name !== S.sel) { S.sel = hit.name; surfacesBar(); renderList(); layoutPane(); details(); render(); toast((hit.label || SURF_NAMES[hit.name] || hit.name) + ' selected'); }
   });
   function toImg(e) {
     var r = $('#view').getBoundingClientRect(); if (!r.width) return null;
@@ -359,7 +360,7 @@
     if (!S.products.length) return;
     var cols = S.products.map(function (p) { return p.colour; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).sort();
     if ($('#fColour').options.length === 1) $('#fColour').insertAdjacentHTML('beforeend', cols.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join(''));
-    var kind = S.room ? curSurf().kind : 'floor';
+    var kind = S.room ? use(curSurf().kind) : 'floor';
     var q = $('#q').value.trim().toLowerCase(), col = $('#fColour').value, fin = $('#fFinish').value, sort = $('#fSort').value;
     var list = S.products.filter(function (p) {
       return p.surfaces.indexOf(kind) >= 0 && (S.cat === 'all' || p.category === S.cat) && (!col || p.colour === col) && (!fin || p.finish === fin) &&

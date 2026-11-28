@@ -484,6 +484,8 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "Écrire à info@arqr360.com",
     "Use the contact form": "Utiliser le formulaire de contact",
     "Follow us": "Suivez-nous",
+    "Tiles": "Carrelage",
+    "Tiles &amp; floors": "Carrelage et sols",
     "Samples": "Exemples",
     "Sales Engine": "Moteur de ventes",
     "Sample web stores": "Boutiques en ligne d’exemple",

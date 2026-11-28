@@ -484,6 +484,8 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "发邮件至 info@arqr360.com",
     "Use the contact form": "使用联系表单",
     "Follow us": "关注我们",
+    "Tiles": "瓷砖",
+    "Tiles &amp; floors": "瓷砖与地板",
     "Samples": "示例",
     "Sales Engine": "销售引擎",
     "Sample web stores": "网店示例",

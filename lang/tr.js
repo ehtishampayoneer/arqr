@@ -484,6 +484,8 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "info@arqr360.com adresine yazın",
     "Use the contact form": "İletişim formunu kullanın",
     "Follow us": "Bizi takip edin",
+    "Tiles": "Fayans",
+    "Tiles &amp; floors": "Fayans ve zeminler",
     "Samples": "Örnekler",
     "Sales Engine": "Satış Motoru",
     "Sample web stores": "Örnek web mağazaları",

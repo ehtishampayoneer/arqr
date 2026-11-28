@@ -5,6 +5,8 @@
 module.exports = { t: {
 
 /* ---------------- header + hero ---------------- */
+"Tiles": ["瓷砖","タイル","Плитка","Plitkalar","Fayans","Azulejos","Carrelage","Fliesen","Piastrelle","Azulejos","ٹائلز"],
+"Tiles &amp; floors": ["瓷砖与地板","タイルと床材","Плитка и полы","Plitka va pollar","Fayans ve zeminler","Azulejos y suelos","Carrelage et sols","Fliesen &amp; Böden","Piastrelle e pavimenti","Azulejos e pavimentos","ٹائلز اور فرش"],
 "Samples": ["示例","サンプル","Примеры","Namunalar","Örnekler","Ejemplos","Exemples","Beispiele","Esempi","Exemplos","نمونے"],
 "Sales Engine": ["销售引擎","セールスエンジン","Sales Engine","Sales Engine","Satış Motoru","Motor de ventas","Moteur de ventes","Sales Engine","Motore vendite","Motor de vendas","سیلز انجن"],
 "Sample web stores": ["网店示例","ウェブストアのサンプル","Примеры веб-магазинов","Namuna veb-do‘konlar","Örnek web mağazaları","Tiendas web de ejemplo","Boutiques en ligne d’exemple","Beispiel-Webshops","Negozi online di esempio","Lojas online de exemplo","نمونہ ویب اسٹورز"],

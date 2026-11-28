@@ -484,6 +484,8 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "info@arqr360.com ga yozish",
     "Use the contact form": "Aloqa shaklidan foydalaning",
     "Follow us": "Bizni kuzating",
+    "Tiles": "Plitkalar",
+    "Tiles &amp; floors": "Plitka va pollar",
     "Samples": "Namunalar",
     "Sales Engine": "Sales Engine",
     "Sample web stores": "Namuna veb-do‘konlar",

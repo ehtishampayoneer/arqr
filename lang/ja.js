@@ -484,6 +484,8 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "info@arqr360.com にメール",
     "Use the contact form": "お問い合わせフォームを使う",
     "Follow us": "フォローする",
+    "Tiles": "タイル",
+    "Tiles &amp; floors": "タイルと床材",
     "Samples": "サンプル",
     "Sales Engine": "セールスエンジン",
     "Sample web stores": "ウェブストアのサンプル",

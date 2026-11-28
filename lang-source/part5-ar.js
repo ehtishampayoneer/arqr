@@ -1,6 +1,8 @@
 /* Arabic for part5 (lang/ar.js is hand-written; node lang-source/add-ar.js merges this in). */
 module.exports = {
 "Samples": "نماذج",
+"Tiles": "البلاط",
+"Tiles &amp; floors": "البلاط والأرضيات",
 "Sales Engine": "محرّك المبيعات",
 "Sample web stores": "متاجر إلكترونية نموذجية",
 "Get your web store": "احصل على متجرك الإلكتروني",
