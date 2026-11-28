@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""
+2026-11-27 14:00 run (p160): How UK Decor Stores Cut Holiday Returns
+with AR. Second article of the day. Decor, UK buyer market (London,
+Manchester, Edinburgh, Leeds, Bath), buyer-intent "cut holiday
+returns" angle. Fresh: US decor holiday returns does not exist, UK
+decor Christmas sales does not exist, no UK decor HOLIDAY RETURNS
+article exists (grep checked 2026-11-27 across build.py +
+overrides_p*.py + blog dirs + sitemap.xml). Sibling of the morning
+p159 UK rug holiday returns article; internal link points at p159.
+Timely: holiday shopping season, Boxing Day and January returns
+ahead. No competitor names anywhere, no comparison table. No
+invented stories or stats. Hypothetical scenario only ("picture
+a..."). Shopify 94% figure cited as Shopify's own data, as allowed.
+Sample link /maison only.
+NOTE: this run did not execute blog/build.py (automated execution-risk
+flag on the build.py read); the article page, blog/index.html card and
+blog/sitemap.xml URL were hand-generated in the same format build.py
+produces, from the p158 page as skeleton (decor article, /maison CTA).
+"""
+BODY_OVERRIDES = {}
+DESC_OVERRIDES = {}
+EXTRA_POSTS = [
+{"slug": "how-uk-decor-stores-cut-holiday-returns-with-ar","title": "How UK Decor Stores Cut Holiday Returns with AR (Augmented Reality)","date": "November 27, 2026","description": "Holiday decor orders spike across the UK, and so do returns, mostly for size and fit. A true-to-size AR view on the product page lets shoppers check the piece in their own room before they buy, and keeps the sale sold after Christmas.","body": """<figure class="postimg"><img src="/blog/how-uk-decor-stores-cut-holiday-returns-with-ar/images/hero.jpg" alt="Happy British shopper smiling while pointing her phone at a large framed landscape painting shown at its true size in AR on her living room wall, smiling decor shop owner beside her, Christmas garland on the mantelpiece" loading="lazy"><figcaption>She checks the painting against her own wall before she buys it.</figcaption></figure>
+<p>Picture a decor store owner in Bath. It is the last week of November, and the holiday rush is on. Shoppers in London, Manchester, Edinburgh and Leeds are buying wall art, mirrors, lamps and vases for Christmas, for the living room where guests will sit, for the hallway that needs a refresh before the family arrives, and as gifts for parents and new homeowners. A woman in Manchester wants a large mirror for her hallway before Christmas Day. A couple in Edinburgh found the shop through a search and want a painting for the living room. A man in London has been watching one floor lamp for weeks and wants to buy it as a gift for his parents. They like the piece, they like the price, and they still hesitate, because decor bought from a screen can arrive the wrong size, and at the holidays there is no time to send it back and try again. Here is how a true-to-size AR (Augmented Reality) view on the product page cuts those holiday returns before they happen.</p>
+<h2>Why holiday decor returns spike</h2>
+<p>Three reasons drive them. First, the size. A mirror that looked right in a product photo can sit too small on the wall, or a lamp can run too tall for the side table, and the buyer only finds out when it is already in the room. Second, the colour. The vase in your bright showroom can look different in her living room light, and a warm gold on screen can read brassy on her shelf. Third, the gift problem. A piece bought as a gift that does not fit the room it was meant for comes back in January, and the store pays the shipping both ways and loses the sale. At the holidays all three hit at once, because shoppers are buying fast, for a hard date, with no time to measure twice.</p>
+<h2>What changes when they see it at true size</h2>
+<p>A true-to-size AR (Augmented Reality) view answers all three doubts in about a minute, on her own phone, in her own room. She taps the link on the product page, points her phone at her wall, and the piece appears at its true size, right where it would hang. She steps back. She checks it against her sofa and her side table. She sees the colour in her own light, next to her own floor. Our designing department builds each view from the real listed dimensions of the piece, so the size on screen is the size that arrives at the door. One number worth knowing, and it is Shopify's own data, not ours: products with 3D or AR views convert about 94% better than products without. A holiday shopper who can check the true size hesitates less, and hesitation is the whole problem in the busiest weeks of the year.</p>
+<figure class="postimg"><img src="/blog/how-uk-decor-stores-cut-holiday-returns-with-ar/images/img1.jpg" alt="Smiling British woman pointing her phone at a tall elegant floor lamp shown at its true size in AR beside her sofa, smiling decor shop owner beside her" loading="lazy"><figcaption>They check the lamp against their own sofa before they spend a penny.</figcaption></figure>
+<h2>Where the view goes at the holidays</h2>
+<ul><li><strong>On every product page, next to the price.</strong> That is where the size doubt lives. A see-it-at-true-size link beside the buy button answers the question at the moment it matters.</li><li><strong>In the holiday email and the seasonal banners.</strong> The link opens on a phone, which is where your gift buyers browse.</li><li><strong>On the price tags in the shop.</strong> A QR code on the tag opens the same piece in AR. A visitor checks it at home and orders before the holiday rush ends.</li></ul>
+<h2>What the store keeps after the holidays</h2>
+<p>A holiday sale placed with a true-to-size view behind it stays sold. The pieces that used to come back for size reasons stop coming back, because the buyer saw the true size before she ordered. And a gift buyer who got the size right comes back for the next room, at full price. We wrote about the same seasonal rush for UK rug stores in <a href="/blog/how-uk-rug-stores-cut-holiday-returns-with-ar">how UK rug stores cut holiday returns with AR</a>.</p>
+<p>The route is simple. You send product photos and your listed dimensions. Our designing department produces the true-to-size AR (Augmented Reality) views for you. Photos in, views out. Each piece gets a link and a QR code that opens in the phone browser. No app for the shopper to install. About seven days from photos to a live catalogue.</p>
+<figure class="postimg"><img src="/blog/how-uk-decor-stores-cut-holiday-returns-with-ar/images/img2.jpg" alt="Happy British couple and smiling decor shop owner looking at a large round rattan mirror shown at its true size in AR on the living room wall, wrapped Christmas gifts and a small Christmas tree nearby" loading="lazy"><figcaption>The mirror against the real wall: same size, or it fails the test.</figcaption></figure>
+<h2>The cheapest way to check before you buy</h2>
+<p>You do not have to sign anything to find out. Send a photo of your bestselling mirror or lamp and we will build you one true-to-size AR (Augmented Reality) view free. Put it on your own phone, check it against the real piece, and see if your holiday shoppers would use it. If it does not convince you, you have spent nothing. No programming, no changes to your website needed. We send you a QR code for each product. Put it on the product page, on your packaging, in your shop, on social media, anywhere. Your buyer scans it and sees your product in their own room, real size. Try the <a href="/maison">live decor demo</a> first: it opens in your phone browser, no install.</p>
+<div class="faq"><h2>FAQ</h2><h3>How does a holiday shopper check a mirror fits her wall?</h3><p>She taps the link on the product page, points her phone at her wall, and the mirror appears at its true size in her own room, next to her own furniture. She can check the size, the colour and the frame in her own light before she orders. Try the <a href="/maison">live decor demo</a> on your own phone and see it yourself.</p><h3>Do my customers need an app to see my decor in AR?</h3><p>Not with ARQR360. Each piece gets a link and a QR code that opens the AR view in the phone browser.</p><h3>How long before my pieces are live, and what does it cost?</h3><p>About seven days from your photos arriving, and the price is flat and public: $249 one-time setup and $29 a month, with all AR (Augmented Reality) view production included. Your first view is free, so you can test it before you pay anything.</p></div>
+""",
+},
+];
