@@ -211,14 +211,19 @@
     room.surfaces.forEach(function (s) {
       var md = canvasFrom(s.maskCanvas, w, h).getContext('2d').getImageData(0, 0, w, h).data, M = new Float32Array(w * h), LM = new Float32Array(w * h);
       for (var i = 0; i < w * h; i++) { M[i] = md[i * 4] / 255; LM[i] = L[i] * M[i]; }
-      var rad = Math.max(3, Math.round(w * 0.018));
+      var rad = Math.max(3, Math.round(w * 0.018)), r2 = Math.max(1, Math.round(w * 0.004));
       var bm = blur(M, w, h, rad), bl = blur(LM, w, h, rad);
+      var sm = blur(M, w, h, r2), sl = blur(LM, w, h, r2);
       var vals = []; for (i = 0; i < w * h; i += 7) if (M[i] > 0.6) vals.push(bl[i] / Math.max(bm[i], 1e-4));
       vals.sort(function (a, b) { return a - b; });
       var med = vals.length ? vals[Math.floor(vals.length * 0.6)] : 0.3;
-      var base = s.kind === 'floor' ? 0.9 : 0.78;
+      var base = s.kind === 'floor' ? 0.84 : 0.76;
       for (i = 0; i < w * h; i++) if (M[i] > 0.01) {
         var E1 = Math.min(1.6, Math.max(0.15, (bl[i] / Math.max(bm[i], 1e-4)) / med * base));
+        // near furniture and skirting keep the photo's sharp contact shadows; in the open
+        // floor the old pattern stays filtered out
+        var near = Math.min(1, Math.max(0, (1 - bm[i]) * 5));
+        if (near > 0) { var ratio = Math.min(1, (sl[i] / Math.max(sm[i], 1e-4)) / Math.max(1e-4, bl[i] / Math.max(bm[i], 1e-4))); E1 *= 1 - near * (1 - Math.pow(ratio, 1.2)); }
         // shade is stored as sRGB of E/2: the shader doubles it back
         if (M[i] >= cover[i]) { shade[i] = E1 / 2; cover[i] = M[i]; }
       }
