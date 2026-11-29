@@ -76,13 +76,16 @@
     var d = BASE + 'rooms/' + r.id + '/';
     var jobs = [loadImg(d + 'photo.webp')];
     (r.surfaces || [{ name: 'floor', mask: 'floor.png' }]).forEach(function (s) { jobs.push(loadImg(d + (s.mask || s.name + '.png'))); });
+    var nS = (r.surfaces || [1]).length;
+    if (r.rendered) { jobs.push(loadImg(d + 'shade.webp')); jobs.push(loadImg(d + 'gloss.webp')); }   // a built room: its exact light and reflections
     Promise.all(jobs).then(function (im) {
       var photo = im[0], W = photo.naturalWidth, H = photo.naturalHeight;
       var surfs = (r.surfaces || [{ name: 'floor', kind: 'floor' }]).map(function (s, i) {
-        var mc = grow(canvasFrom(im[i + 1], W, H), 2), kind = s.kind || (s.name === 'floor' ? 'floor' : 'wall');
+        var mc = r.rendered ? canvasFrom(im[i + 1], W, H) : grow(canvasFrom(im[i + 1], W, H), 2), kind = s.kind || (s.name === 'floor' ? 'floor' : 'wall');
         return { name: s.name, label: s.label, kind: kind, maskCanvas: mc, Hm: s.Hm || null, quad: s.Hm ? null : (s.quad || autoQuad(mc, kind)), width: s.width || 3.0, scale: 1 };
       });
-      setRoom({ id: r.id, label: r.label, demo: true, photo: canvasFrom(photo, W, H), W: W, H: H, surfaces: surfs });
+      setRoom({ id: r.id, label: r.label, demo: true, photo: canvasFrom(photo, W, H), W: W, H: H, surfaces: surfs,
+                pre: r.rendered ? { shade: im[nS + 1], gloss: im[nS + 2] } : null });
       if (sState) applyState(sState);
       else defaultLooks(pid || S.pending);
       S.pending = null;
@@ -270,7 +273,7 @@
   function setRoom(room) {
     if (S.room) { engine.free(S.room.tex.photo); engine.free(S.room.tex.shade); engine.free(S.room.tex.gloss); S.room.surfaces.forEach(function (s) { engine.free(s.tex); }); }
     S.room = room; S.looks = {}; S.compare = null; S.sel = room.surfaces[0].name;
-    var lm = lightMaps(room);
+    var lm = room.pre ? room.pre : lightMaps(room);
     room.tex = { photo: engine.texFrom(room.photo), shade: engine.texFrom(lm.shade), gloss: engine.texFrom(lm.gloss) };
     room.surfaces.forEach(function (s) { s.tex = engine.texFrom(s.maskCanvas); });
     $('#editBtn').hidden = false;
