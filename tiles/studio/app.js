@@ -78,6 +78,7 @@
     (r.surfaces || [{ name: 'floor', mask: 'floor.png' }]).forEach(function (s) { jobs.push(loadImg(d + (s.mask || s.name + '.png'))); });
     var nS = (r.surfaces || [1]).length;
     if (r.rendered) { jobs.push(loadImg(d + 'shade.webp')); jobs.push(loadImg(d + 'gloss.webp')); }   // a built room: its exact light and reflections
+    var mi = jobs.length; (r.mirrors || []).forEach(function (m) { jobs.push(loadImg(d + m.mask)); });   // what a mirror shows of each surface
     Promise.all(jobs).then(function (im) {
       var photo = im[0], W = photo.naturalWidth, H = photo.naturalHeight;
       var surfs = (r.surfaces || [{ name: 'floor', kind: 'floor' }]).map(function (s, i) {
@@ -85,7 +86,8 @@
         return { name: s.name, label: s.label, kind: kind, maskCanvas: mc, Hm: s.Hm || null, quad: s.Hm ? null : (s.quad || autoQuad(mc, kind)), width: s.width || 3.0, scale: 1 };
       });
       setRoom({ id: r.id, label: r.label, demo: true, photo: canvasFrom(photo, W, H), W: W, H: H, surfaces: surfs,
-                pre: r.rendered ? { shade: im[nS + 1], gloss: im[nS + 2] } : null });
+                pre: r.rendered ? { shade: im[nS + 1], gloss: im[nS + 2] } : null,
+                mirrors: (r.mirrors || []).map(function (m, i) { return { of: m.of, Hm: m.Hm, maskCanvas: canvasFrom(im[mi + i], W, H) }; }) });
       if (sState) applyState(sState);
       else defaultLooks(pid || S.pending);
       S.pending = null;
@@ -271,11 +273,12 @@
 
   /* ================================================================ room state */
   function setRoom(room) {
-    if (S.room) { engine.free(S.room.tex.photo); engine.free(S.room.tex.shade); engine.free(S.room.tex.gloss); S.room.surfaces.forEach(function (s) { engine.free(s.tex); }); }
+    if (S.room) { engine.free(S.room.tex.photo); engine.free(S.room.tex.shade); engine.free(S.room.tex.gloss); S.room.surfaces.forEach(function (s) { engine.free(s.tex); }); (S.room.mirrors || []).forEach(function (m) { engine.free(m.tex); }); }
     S.room = room; S.looks = {}; S.compare = null; S.sel = room.surfaces[0].name;
     var lm = room.pre ? room.pre : lightMaps(room);
     room.tex = { photo: engine.texFrom(room.photo), shade: engine.texFrom(lm.shade), gloss: engine.texFrom(lm.gloss) };
     room.surfaces.forEach(function (s) { s.tex = engine.texFrom(s.maskCanvas); });
+    (room.mirrors || []).forEach(function (m) { m.tex = engine.texFrom(m.maskCanvas); });
     $('#editBtn').hidden = false;
     surfacesBar(); renderList(); layoutPane(); details(); render();
     $('#compareBtn').classList.remove('on'); $('#split').hidden = true;
@@ -316,6 +319,12 @@
       function pass(look, side) {
         if (!look) return; var p = S.byId[look.id]; if (!p || !texCache[p.id]) { if (p) loadTex(p).then(render); return; }
         passes.push({ mask: s.tex, Hi: g.Hi, product: p, atlas: texCache[p.id], look: look, useGloss: s.kind === 'floor', side: side });
+        // a mirror in the room shows the same product, seen back to front
+        (R.mirrors || []).forEach(function (m) {
+          if (m.of !== s.name) return;
+          var gm = surfaceH({ Hm: m.Hm, scale: s.scale }, R.W, R.H);
+          passes.push({ mask: m.tex, Hi: gm.Hi, product: p, atlas: texCache[p.id], look: look, useGloss: false, side: side });
+        });
       }
       if (S.compare && s.name === S.sel) { pass(S.compare.left, 'left'); pass(S.looks[s.name], 'right'); }
       else pass(S.looks[s.name]);
