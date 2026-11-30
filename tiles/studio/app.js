@@ -117,6 +117,7 @@
           surfs = [{ name: 'floor', kind: 'floor', maskCanvas: fm, quad: autoQuad(fm, 'floor'), width: 3.0, scale: 1 }];
           if (m && m.wall) surfs.push({ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 });
         }
+        if (P) surfs.forEach(function (sf) { if (sf.kind === 'wall') straightenCeiling(sf.maskCanvas, P); });
         setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs, geo: geo });
         defaultLooks(S.pending); S.pending = null;
         busy(false);
@@ -197,6 +198,46 @@
     var floor = P.floorImg ? softMask(P.floorImg, W, H) : idMask(P, [ADE.floor], W, H);
     var wall = P.wallImg ? softMask(P.wallImg, W, H) : idMask(P, [ADE.wall], W, H);
     return { floor: floor, wall: wall, found: !!floor };
+  }
+  /* Where a wall meets the ceiling the line is always straight. The AI's edge there can
+     wobble, so: find the columns where the wall's top edge touches ceiling, fit one straight
+     line through them, and snap the edge to it. Curtains or cabinets that reach the ceiling
+     are left alone (their edge does not touch ceiling). */
+  function straightenCeiling(c, P) {
+    if (!P || !P.ids) return;
+    var W = c.width, H = c.height, g = c.getContext('2d'), id = g.getImageData(0, 0, W, H), d = id.data;
+    function lab(x, y) { return P.ids[Math.min(P.h - 1, Math.floor(y * P.h / H)) * P.w + Math.min(P.w - 1, Math.floor(x * P.w / W))]; }
+    var pts = [], tops = new Int32Array(W).fill(-1), ceilAbove = new Uint8Array(W), probe = Math.max(4, Math.round(H / 150));
+    for (var x = 0; x < W; x++) {
+      for (var y = 0; y < H; y++) if (d[(y * W + x) * 4] > 127) { tops[x] = y; break; }
+      if (tops[x] > probe && lab(x, tops[x] - probe) === ADE.ceiling) { ceilAbove[x] = 1; if (x % 2 === 0) pts.push([x, tops[x]]); }
+    }
+    if (pts.length < 40) return;
+    // robust straight line y = a x + b
+    var best = null, bestN = 0, tol = Math.max(3, H / 300), seed = 1;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var it = 0; it < 300; it++) {
+      var p1 = pts[(rnd() * pts.length) | 0], p2 = pts[(rnd() * pts.length) | 0]; if (Math.abs(p1[0] - p2[0]) < W * 0.05) continue;
+      var a = (p2[1] - p1[1]) / (p2[0] - p1[0]), b = p1[1] - a * p1[0], n = 0;
+      for (var k = 0; k < pts.length; k++) if (Math.abs(a * pts[k][0] + b - pts[k][1]) < tol) n++;
+      if (n > bestN) { bestN = n; best = [a, b]; }
+    }
+    if (!best || bestN < pts.length * 0.5) return;
+    var Sx = 0, Sy = 0, Sxx = 0, Sxy = 0, m = 0, x0 = W, x1 = 0;
+    pts.forEach(function (q) { if (Math.abs(best[0] * q[0] + best[1] - q[1]) < tol) { Sx += q[0]; Sy += q[1]; Sxx += q[0] * q[0]; Sxy += q[0] * q[1]; m++; if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; } });
+    var A = (m * Sxy - Sx * Sy) / (m * Sxx - Sx * Sx), B = (Sy - A * Sx) / m;
+    if (!isFinite(A)) return;
+    var band = Math.max(12, Math.round(H / 40));
+    for (x = Math.max(0, x0 - 4); x <= Math.min(W - 1, x1 + 4); x++) {
+      if (!ceilAbove[x] || Math.abs(tops[x] - (A * x + B)) > band) continue;
+      var yl = A * x + B;
+      for (y = Math.max(0, Math.floor(yl - band)); y < Math.min(H, Math.ceil(yl + band)); y++) {
+        var L = lab(x, y); if (L !== ADE.ceiling && L !== ADE.wall) continue;      // never paint over an object
+        var cov = Math.max(0, Math.min(1, y + 0.5 - yl + 0.5)), i = (y * W + x) * 4;
+        var v = Math.round(255 * cov); d[i] = d[i + 1] = d[i + 2] = v;     // above the line: ceiling; below: wall
+      }
+    }
+    g.putImageData(id, 0, 0);
   }
   function guessFloor(W, H) {
     var f = document.createElement('canvas'); f.width = W; f.height = H; var g = f.getContext('2d');
