@@ -104,16 +104,76 @@
       var W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
       var photo = canvasFrom(img, W, H);
       busy(true, 'Finding your floor and walls…', 'The first time takes a few seconds while the AI loads.');
-      return segment(photo).then(function (m) {
-        var surfs = [{ name: 'floor', kind: 'floor', maskCanvas: m.floor, quad: autoQuad(m.floor, 'floor'), width: 3.0, scale: 1 }];
-        if (m.wall) surfs.push({ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 });
+      var lens = window.ARQRGeom ? ARQRGeom.focalFromFile(file, W, H) : Promise.resolve(null);
+      return Promise.all([segment(photo), depthOf(photo), lens]).then(function (r) {
+        var m = r[0], dep = r[1], f = r[2], geo = null;
+        if (m.found && dep && window.ARQRGeom) {
+          try { geo = ARQRGeom.solveAuto(dep, { floor: m.floor, wall: m.wall }, W, H, { photo: photo, f: f || undefined }); } catch (e) { console.warn('room measure failed', e); }
+        }
+        var surfs = geo ? measuredSurfaces(geo, m, W, H) : null;
+        if (!surfs) {
+          surfs = [{ name: 'floor', kind: 'floor', maskCanvas: m.floor, quad: autoQuad(m.floor, 'floor'), width: 3.0, scale: 1 }];
+          if (m.wall) surfs.push({ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 });
+        }
         setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs });
         defaultLooks(S.pending); S.pending = null;
         busy(false);
-        toast(m.found ? 'Floor found. Check the area, then choose a product.' : 'Mark your floor with "Adjust area", then choose a product.');
+        toast(geo ? 'Floor and walls measured. Choose a product.' : m.found ? 'Floor found. Check the area, then choose a product.' : 'Mark your floor with "Adjust area", then choose a product.');
         if (!m.found) openEdit();
       });
     }).catch(function (e) { console.error(e); busy(false); toast('That photo could not be opened.'); });
+  }
+
+  /* Measured surfaces: the floor and each wall get their true perspective from the
+     depth AI and the photo's straight lines (geom.js), so tiles sit right with no dragging. */
+  function measuredSurfaces(geo, m, W, H) {
+    var surfs = [{ name: 'floor', kind: 'floor', maskCanvas: m.floor, Hm: geo.floor.Hm, quad: null, width: 3.0, scale: 1 }];
+    if (!m.wall || !geo.walls.length) return surfs;
+    var cx = W / 2, cy = H / 2, f = geo.f;
+    var wd = m.wall.getContext('2d').getImageData(0, 0, W, H).data;
+    function assign(walls) {
+      var own = new Int8Array(W * H).fill(-1), cnt = walls.map(function () { return 0; });
+      for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+        var i = y * W + x; if (wd[i * 4] < 128) continue;
+        var rx = (x + 0.5 - cx) / f, ry = (y + 0.5 - cy) / f, bi = -1, bz = Infinity;
+        for (var j = 0; j < walls.length; j++) { var n = walls[j].n, den = n[0] * rx + n[1] * ry + n[2]; if (den <= 1e-6) continue; var z = walls[j].d / den; if (z < bz) { bz = z; bi = j; } }
+        own[i] = bi; if (bi >= 0) cnt[bi]++;
+      }
+      return { own: own, cnt: cnt };
+    }
+    var walls = geo.walls.slice(), a = assign(walls);
+    var keep = walls.filter(function (w, j) { return a.cnt[j] > W * H * 0.02; });      // a sliver is not worth a tab
+    if (!keep.length) return surfs;
+    if (keep.length !== walls.length) { walls = keep; a = assign(walls); }
+    var order = walls.map(function (w, j) { return j; }).sort(function (p, q) { return a.cnt[q] - a.cnt[p]; });
+    var used = {};
+    order.forEach(function (j, k) {
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d'), id = g.createImageData(W, H);
+      for (var i = 0; i < W * H; i++) { var v = a.own[i] === j ? wd[i * 4] : 0; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v; id.data[i * 4 + 3] = 255; }
+      g.putImageData(id, 0, 0);
+      var base = { back: 'Back wall', left: 'Left wall', right: 'Right wall' }[walls[j].side] || 'Wall';
+      used[base] = (used[base] || 0) + 1;
+      surfs.push({ name: k ? 'wall' + (k + 1) : 'wall', label: used[base] > 1 ? base + ' ' + used[base] : base, kind: 'wall', maskCanvas: c, Hm: walls[j].Hm, quad: null, width: 3.0, scale: 1 });
+    });
+    return surfs;
+  }
+
+  /* how far away each part of the photo is: a small depth AI, also in the browser */
+  var depthPipe = null;
+  function depthOf(photo) {
+    var M = 'onnx-community/depth-anything-v2-small';
+    return import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(function (T) {
+      T.env.allowLocalModels = false;
+      function cpu() { return T.pipeline('depth-estimation', M, { dtype: 'q8' }); }
+      // the phone's graphics chip when it has one (about 3x faster), else the processor
+      depthPipe = depthPipe || (navigator.gpu ? T.pipeline('depth-estimation', M, { dtype: 'fp16', device: 'webgpu' }).catch(cpu) : cpu());
+      var url = photo.toDataURL('image/jpeg', 0.9);
+      return depthPipe.then(function (pipe) { return pipe(url); }).catch(function () { depthPipe = cpu(); return depthPipe.then(function (pipe) { return pipe(url); }); }).then(function (out) {
+        var pd = out.predicted_depth, d = pd.dims;
+        return { w: d[d.length - 1], h: d[d.length - 2], data: Float32Array.from(pd.data) };
+      });
+    }).catch(function (e) { console.warn('depth unavailable', e); depthPipe = null; return null; });
   }
 
   /* The AI that tells floor from wall from sofa runs in the shopper's own
