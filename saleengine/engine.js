@@ -133,7 +133,7 @@ function series(items, n) {                                         // at least 
 function dayLabel(d) { var t = new Date(); t.setDate(t.getDate() - (DAYS - 1 - d)); return t.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); }
 
 /* ---------------------------------------------------------------- shell */
-var NAV = [['overview', 'Overview', 'home'], ['products', 'Products', 'box'], ['qr', 'QR Studio', 'qr'], ['leads', 'Ready to buy', 'users'],
+var NAV = [['overview', 'Overview', 'home'], ['products', 'Products', 'box'], ['qr', 'QR Studio', 'qr'], ['leads', 'Ready to buy', 'users'], ['studio', 'Tile Studio', 'eye'],
            ['reports', 'Reports', 'chart'], ['activity', 'Live activity', 'pulse'], ['health', 'Model health', 'wrench'], ['settings', 'Settings', 'gear']];
 function shell() {
   var st = store(), D = data(st.slug);
@@ -146,7 +146,7 @@ function shell() {
   var fixN = D.items.filter(function (i) { return i.status === 'fix' || i.status === 'check'; }).length, hotN = D.leads.filter(function (l) { return l.hot; }).length;
   $('#nav').innerHTML = '<div class="navsec">Sell</div>' + NAV.map(function (n, i) {
     var c = n[0] === 'leads' ? '<span class="cnt">' + hotN + '</span>' : n[0] === 'health' && fixN ? '<span class="cnt">' + fixN + '</span>' : '';
-    return (i === 4 ? '<div class="navsec">Understand</div>' : i === 6 ? '<div class="navsec">Manage</div>' : '') +
+    return (i === 5 ? '<div class="navsec">Understand</div>' : i === 7 ? '<div class="navsec">Manage</div>' : '') +
       '<a class="nav' + (S.view === n[0] || (S.view === 'product' && n[0] === 'products') ? ' on' : '') + '" href="#/' + n[0] + '">' + ic(n[2]) + n[1] + c + '</a>';
   }).join('');
   $('#avatar').textContent = st.name.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2);
@@ -401,6 +401,47 @@ function vReports() {
       rows.map(function (it) { var s = sum(it, n); return '<tr class="click" data-go="#/product/' + it.slug + '"><td><div class="prod"><img class="thumb" src="' + img(st.slug, it.p) + '" alt="" loading="lazy"><div><b>' + esc(it.name) + '</b><span>' + esc(it.cat) + '</span></div></div></td><td class="r num">' + fmt(s.o) + '</td><td class="r num hide-m">' + fmt(s.qr) + '</td><td class="r num hide-m">' + fmt(s.carts) + '</td><td class="r num">' + fmt(s.orders) + '</td><td class="r num"><b>' + money(s.rev) + '</b></td></tr>'; }).join('') +
     '</tbody></table></div>';
 }
+/* ---------------------------------------------------------------- Tile & Floor Studio (sample data, like the rest of the demo) */
+var TILES = null;
+fetch('/tiles/products.json?v=2').then(function (r) { return r.json(); }).then(function (j) { TILES = j; if (S.view === 'studio') render(); }).catch(function () {});
+function seeded(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+function vStudio() {
+  var st = store(), n = S.range, k = n / 30, R = seeded(st.slug + ':' + n), Rp = seeded(st.slug + ':prev:' + n);
+  head('Tile Studio');
+  function num(base) { return Math.round(base * k * (0.85 + 0.3 * R())); }
+  function prev(v) { return Math.round(v * (0.78 + 0.3 * Rp())); }
+  var up = num(310), rooms = num(820), tried = num(5400), samples = num(118), quotes = num(64);
+  var spk = function (b) { var a = []; for (var i = 0; i < 14; i++) a.push(b * (0.7 + 0.6 * R())); return a; };
+  var cards = '<div class="grid g4" style="margin-bottom:16px">' +
+    kpi('Own room photos', fmt(up), up, prev(up), 'eye', '#E0682A', spk(up)) +
+    kpi('Tiles tried on a surface', fmt(tried), tried, prev(tried), 'star', '#2F5FA8', spk(tried)) +
+    kpi('Free samples ordered', fmt(samples), samples, prev(samples), 'check', '#1E7F4F', spk(samples)) +
+    kpi('Quotes sent', fmt(quotes), quotes, prev(quotes), 'msg', '#8A5A2B', spk(quotes)) + '</div>';
+  if (!TILES) return rangeChips() + cards + '<div class="card"><div class="pad muted">Loading the range…</div></div>';
+  var range = TILES.filter(function (p) { return p.category !== 'paint'; });
+  var rows = range.map(function (p) { var t = Math.round(tried * (0.2 + R()) / range.length * 2.2); return { p: p, tries: t, samples: Math.round(t * (0.01 + 0.03 * R())), m2: Math.round(t * (0.4 + 0.8 * R())) }; })
+    .sort(function (a, b) { return b.tries - a.tries; }).slice(0, 8);
+  var surf = [['Floors', 0.62], ['Walls', 0.21], ['Splashbacks', 0.09], ['Shower walls', 0.05], ['Paint', 0.03]];
+  var funnel = [['Opened the Studio', rooms + up], ['Tried a tile', Math.round((rooms + up) * 0.82)], ['Opened the details', Math.round((rooms + up) * 0.34)], ['Asked for a sample or quote', samples + quotes]];
+  var who = [['Sarah M.', 'Carrara Bianco on her kitchen floor', '24 m² quote'], ['James T.', 'Oak Herringbone in his own living room photo', 'sample ordered'], ['Priya K.', 'Bardiglio Blue Grey shower wall, tiled to 2.1 m', 'quote 9 m²'], ['Lucas R.', 'Terrazzo Milano in the open kitchen-diner', 'sample ordered'], ['Aisha N.', 'Botticino splashback with Sage paint above', 'quote 4 m²']];
+  return '<div style="margin-bottom:16px">' + rangeChips() + '</div>' + cards +
+    '<div class="grid g2" style="margin-bottom:16px">' +
+      '<div class="card"><div class="ch"><h2>From a look to a request</h2><span class="sub">everyone who opened the Studio</span></div><div class="pad fun">' +
+        funnel.map(function (f, i) { return '<div class="st"><span class="small">' + f[0] + '</span><div class="b"><i style="width:' + Math.max(2, 100 * f[1] / funnel[0][1]) + '%;opacity:' + (1 - i * 0.15) + '"></i></div><span class="num small" style="text-align:right">' + fmt(f[1]) + '</span></div>'; }).join('') +
+      '</div></div>' +
+      '<div class="card"><div class="ch"><h2>Where shoppers put your tiles</h2></div><div class="pad" style="display:grid;gap:12px">' +
+        surf.map(function (x) { return '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>' + x[0] + '</span><span class="num"><b>' + Math.round(x[1] * 100) + '%</b></span></div><div class="bar"><i style="width:' + Math.round(x[1] * 100) + '%"></i></div></div>'; }).join('') +
+        '<div class="note" style="margin-top:6px">' + ic('bulb') + '<span><b>' + Math.round(up / (rooms + up) * 100) + '%</b> of shoppers use a photo of their own room. They ask for a sample about 2× as often as shoppers who only use the demo rooms.</span></div>' +
+      '</div></div></div>' +
+    '<div class="grid g2" style="margin-bottom:16px"><div class="card tblwrap"><div class="ch"><h2>Most tried</h2><span class="sub">last ' + n + ' days</span></div><table class="tbl"><thead><tr><th>Product</th><th class="r">Tried</th><th class="r">Samples</th><th class="r hide-m">m² quoted</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr><td><div class="prod"><img class="thumb" src="/tiles/products/' + r.p.id + '/thumb.webp" alt="" loading="lazy"><div><b>' + esc(r.p.name) + '</b><span>' + esc(r.p.collection) + '</span></div></div></td><td class="r num">' + fmt(r.tries) + '</td><td class="r num">' + fmt(r.samples) + '</td><td class="r num hide-m">' + fmt(r.m2) + '</td></tr>'; }).join('') +
+    '</tbody></table></div>' +
+    '<div class="card"><div class="ch"><span class="livedot"></span><h2>Asked to be contacted</h2><span class="sub">from the Studio</span></div><div class="pad" style="display:grid;gap:12px">' +
+      who.map(function (w) { return '<div style="display:flex;gap:10px;align-items:flex-start"><span class="storedot" style="background:#E0682A;flex:none">' + w[0][0] + '</span><div style="flex:1;min-width:0"><b style="font-weight:600">' + w[0] + '</b><div class="small muted">' + w[1] + '</div></div><span class="pill live" style="white-space:nowrap">' + w[2] + '</span></div>'; }).join('') +
+      '<a class="btn" href="/tiles/studio/" target="_blank" rel="noopener" style="justify-self:start;margin-top:4px">' + ic('ext') + 'Open the Tile Studio</a>' +
+    '</div></div></div>';
+}
+
 function heatHTML(D) {
   var mx = 0; D.heat.forEach(function (r) { r.forEach(function (v) { mx = Math.max(mx, v); }); });
   var days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], h = '<div class="heat"><span></span>';
@@ -595,7 +636,7 @@ function render() {
   if (!PRODUCTS[S.store]) return;
   shell();
   var v = { overview: vOverview, products: vProducts, product: function () { return vProduct(S.arg); }, qr: function () { return vQR(S.arg); }, leads: vLeads,
-            reports: vReports, activity: vActivity, health: vHealth, settings: vSettings }[S.view] || vOverview;
+            reports: vReports, activity: vActivity, health: vHealth, settings: vSettings, studio: vStudio }[S.view] || vOverview;
   $('#view').innerHTML = v();
   if ($('#areachart')) wireChart(S.view === 'product' ? series(data(S.store).items.filter(function (i) { return i.slug === S.arg; }), S.range) : series(data(S.store).items, S.range));
   if (S.view === 'qr') { redrawQR(); renderLib(); }

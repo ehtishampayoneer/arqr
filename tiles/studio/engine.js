@@ -21,6 +21,7 @@
     'uniform vec2 uGrid;           // atlas columns, rows',
     'uniform float uPlank, uSeamless, uLayout, uRot, uGrout, uGlossK, uHasGloss, uFlat, uMode, uSplit, uSide;',
     'uniform vec2 uShift;',
+    'uniform vec2 uVR;             // only between these heights on the surface (metres): a tiled half-wall, paint above',
     'uniform float uSwap;          // 1 when the tile was turned long-side-first for herringbone, chevron and basket',
     'uniform vec3 uGroutCol;',
     'uniform float uSeed;',
@@ -87,6 +88,9 @@
     '  if (m < 0.004) { o = photo; return; }',
     '  vec3 sp = uHi * vec3(px, 1.0);',
     '  vec2 q = sp.xy / sp.z;',
+    '  float fy = max(fwidth(q.y), 1e-5);',
+    '  m *= clamp((q.y - uVR.x) / fy + 0.5, 0.0, 1.0) * clamp((uVR.y - q.y) / fy + 0.5, 0.0, 1.0);',
+    '  if (m < 0.004) { o = photo; return; }',
     '  float cs = cos(uRot), sn = sin(uRot);',
     '  q = mat2(cs, sn, -sn, cs) * q + uShift;',
     '  vec2 t = uTile;',
@@ -185,7 +189,7 @@
     var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
     this.u = {};
-    var names = ['uSwap', 'uFlip', 'uPhoto', 'uShade', 'uGloss', 'uMask', 'uAtlas', 'uImg', 'uHi', 'uTile', 'uGrid', 'uPlank', 'uSeamless', 'uLayout', 'uRot',
+    var names = ['uVR', 'uSwap', 'uFlip', 'uPhoto', 'uShade', 'uGloss', 'uMask', 'uAtlas', 'uImg', 'uHi', 'uTile', 'uGrid', 'uPlank', 'uSeamless', 'uLayout', 'uRot',
       'uGrout', 'uGlossK', 'uHasGloss', 'uFlat', 'uMode', 'uSplit', 'uSide', 'uShift', 'uGroutCol', 'uSeed'];
     for (var i = 0; i < names.length; i++) this.u[names[i]] = gl.getUniformLocation(pr, names[i]);
     // two framebuffers to ping-pong surfaces on top of each other
@@ -289,6 +293,7 @@
         gl.uniform1f(u.uGlossK, (pr.gloss != null ? pr.gloss : ({ polished: 0.32, glazed: 0.22, satin: 0.08, matt: 0.0 })[pr.finish] || 0) * (P.glossy === false ? 0 : 1));
         gl.uniform1f(u.uHasGloss, P.useGloss ? 1 : 0);
         gl.uniform1f(u.uFlat, P.flat ? 1 : 0);
+        gl.uniform2f(u.uVR, P.vmin != null ? P.vmin : -1e4, P.vmax != null ? P.vmax : 1e4);
       }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (!last) { src = this.fb[k].tex; k = 1 - k; }

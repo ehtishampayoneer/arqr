@@ -565,7 +565,7 @@
  },
  {
   "id": "limestone-creme",
-  "name": "Limestone Cr\u00e8me",
+  "name": "Limestone Crème",
   "collection": "Natura",
   "category": "tile",
   "kind": "tile",
@@ -1219,5 +1219,437 @@
    "floor"
   ],
   "note": ""
+ },
+ {
+  "id": "paint-chalk-white",
+  "name": "Chalk White",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "White",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-linen",
+  "name": "Linen",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Beige",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-warm-greige",
+  "name": "Warm Greige",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Beige",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-stone",
+  "name": "Stone",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Grey",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-sage",
+  "name": "Sage",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Green",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-eucalyptus",
+  "name": "Eucalyptus",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Green",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-olive-grove",
+  "name": "Olive Grove",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Green",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-forest",
+  "name": "Forest",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Green",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-duck-egg",
+  "name": "Duck Egg",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Blue",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-denim",
+  "name": "Denim",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Blue",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-midnight-navy",
+  "name": "Midnight Navy",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Blue",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-blush",
+  "name": "Blush",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Pink",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-terracotta",
+  "name": "Terracotta",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Orange",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-ochre",
+  "name": "Ochre",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Yellow",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-clay",
+  "name": "Clay",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Brown",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
+ },
+ {
+  "id": "paint-charcoal",
+  "name": "Charcoal",
+  "collection": "Interior Matt",
+  "category": "paint",
+  "kind": "laid",
+  "finish": "matt",
+  "colour": "Black",
+  "size": [
+   100.0,
+   100.0
+  ],
+  "grid": [
+   1,
+   1
+  ],
+  "layouts": [
+   "laid"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "price": 2.6,
+  "box": 15,
+  "note": "2.5 L tin covers about 15 m² in two coats",
+  "unit": "tin"
  }
 ]
