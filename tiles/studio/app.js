@@ -24,7 +24,7 @@
   var engine, texCache = {};
 
   /* ================================================================ data */
-  Promise.all([fetch(BASE + 'products.json?v=2').then(function (r) { return r.json(); }), fetch(BASE + 'rooms/rooms.json').then(function (r) { return r.json(); })])
+  Promise.all([fetch(BASE + 'products.json?v=2').then(function (r) { return r.json(); }), fetch(BASE + 'rooms/rooms.json?v=2').then(function (r) { return r.json(); })])
     .then(function (d) {
       S.products = d[0]; S.products.forEach(function (p) { S.byId[p.id] = p; });
       S.rooms = d[1];
@@ -40,7 +40,7 @@
   /* ================================================================ start screen */
   function startScreen() {
     var cats = ['all'].concat(S.rooms.map(function (r) { return r.category; }).filter(function (v, i, a) { return a.indexOf(v) === i; }));
-    var names = { all: 'All', living: 'Living', dining: 'Dining', kitchen: 'Kitchen', bathroom: 'Bathroom', bedroom: 'Bedroom' };
+    var names = { all: 'All', living: 'Living', dining: 'Dining', kitchen: 'Kitchen', bathroom: 'Bathroom', bedroom: 'Bedroom', hallway: 'Hallway', outdoor: 'Outdoor' };
     $('#roomChips').innerHTML = cats.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (c === S.roomCat ? 'on' : '') + '">' + esc(names[c] || c) + ' <small>(' + (c === 'all' ? S.rooms.length : S.rooms.filter(function (r) { return r.category === c; }).length) + ')</small></button>'; }).join('');
     $('#rooms').innerHTML = S.rooms.filter(function (r) { return S.roomCat === 'all' || r.category === S.roomCat; }).map(function (r) {
       return '<button class="room" type="button" data-room="' + r.id + '"><img src="' + BASE + 'rooms/' + r.id + '/thumb.webp" alt="" loading="lazy"><span>' + esc(r.label) + '</span></button>';
