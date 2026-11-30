@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E9DFD2">
+<title>What do wrong size returns cost your store? | ARQR360</title>
+<meta name="description" content="Free calculator for rug, furniture and decor stores. Put in your own numbers and see what wrong size returns cost you every year. No email needed, no signup.">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+  :root{--page-hi:#FDFBF7;--page-alt:#F1E9DD;--ink:#2B1D14;--ink-soft:#6F5E50;--line:#E2D7C8;
+    --tone:#E0682A;--tone-soft:rgba(224,104,42,.1);--green:#1E7F4F;--f-head:"Archivo","Segoe UI",Arial,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100svh;color:var(--ink);
+    font:16px/1.6 "Inter","Segoe UI",Arial,sans-serif;background:#E9DFD2}
+  a{color:var(--tone)}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+  .top{margin-bottom:26px}
+  .top a{color:var(--ink);text-decoration:none;font:800 20px var(--f-head);letter-spacing:.2px}
+  .top a span{color:var(--tone)}
+  .top .crumb{display:block;margin-top:4px;font-size:13px;color:var(--ink-soft)}
+  .top .crumb a{font:500 13px "Inter","Segoe UI",Arial,sans-serif;color:var(--ink-soft);text-decoration:underline}
+  h1{font:800 clamp(30px,6vw,44px)/1.15 var(--f-head);margin:0 0 14px}
+  .intro{font-size:17px;margin:0 0 28px}
+  .card{background:var(--page-hi);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,28px);box-shadow:0 24px 60px -40px rgba(20,16,12,.55)}
+  .card h2{font:800 21px var(--f-head);margin:0 0 4px}
+  .card .sub{margin:0 0 20px;color:var(--ink-soft);font-size:14.5px}
+  .field{margin-bottom:16px}
+  .field label{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:15px;margin-bottom:6px}
+  .field label span{font-weight:500;color:var(--ink-soft);font-size:13.5px;text-align:right}
+  .field input[type=number]{width:100%;padding:12px 14px;font:600 17px "Inter","Segoe UI",Arial,sans-serif;color:var(--ink);
+    background:#fff;border:1.5px solid var(--line);border-radius:12px}
+  .field input[type=number]:focus{outline:2px solid var(--tone);outline-offset:1px;border-color:var(--tone)}
+  .field input[type=range]{width:100%;accent-color:var(--tone)}
+  .cutval{font:800 17px var(--f-head);color:var(--tone)}
+  .note{font-size:13.5px;color:var(--ink-soft);margin:2px 0 0}
+  .results{margin-top:24px;border-top:1px solid var(--line);padding-top:20px}
+  .row{display:flex;justify-content:space-between;gap:16px;padding:9px 0}
+  .row + .row{border-top:1px solid var(--line)}
+  .row .k{font-weight:600}
+  .row .k small{display:block;font-weight:400;color:var(--ink-soft);font-size:13px}
+  .row .v{font:800 20px var(--f-head);white-space:nowrap}
+  .row.save .v{color:var(--green)}
+  .result-line{margin:20px 0 0;font-size:17px;font-weight:600}
+  .free-note{margin:14px 0 0;color:var(--ink-soft)}
+  .cta{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{display:inline-block;padding:13px 22px;border-radius:999px;background:var(--tone);color:#fff;font-weight:700;
+    font-size:16px;text-decoration:none}
+  .btn:hover{background:#c85a22}
+  .cta a.plain{font-weight:600}
+  .qr-line{margin-top:26px;background:var(--tone-soft);border:1px solid rgba(224,104,42,.35);border-radius:14px;
+    padding:16px 18px;font-size:15.5px}
+  section{margin-top:34px}
+  section h2{font:800 23px var(--f-head);margin:0 0 10px}
+  section p{margin:0 0 12px}
+  .formula{list-style:none;margin:0;padding:0}
+  .formula li{padding:10px 0;border-top:1px solid var(--line);font-weight:600}
+  .formula li:last-child{border-bottom:1px solid var(--line)}
+  .formula li span{color:var(--ink-soft);font-weight:400}
+  .stats{list-style:none;margin:0;padding:0}
+  .stats li{padding:11px 0;border-top:1px solid var(--line)}
+  .stats li:last-child{border-bottom:1px solid var(--line)}
+  .stats .src{display:block;font-size:13.5px;color:var(--ink-soft)}
+  .example{background:var(--page-alt);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .example p{margin:0 0 8px}
+  .example p:last-child{margin:0}
+  .example b{font-size:18px}
+  .foot{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-soft)}
+  .foot a{color:var(--ink-soft)}
+  @media (max-width:520px){.row .v{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="/">ARQR<span>360</span></a>
+    <span class="crumb"><a href="/">Home</a> / Returns calculator</span>
+  </div>
+
+  <h1>What do wrong size returns cost your store?</h1>
+  <p class="intro">Most rug and furniture returns are not about quality. They are about size. A shopper buys a rug, unrolls it, and it is too small for the room. A sofa arrives and it does not fit through the door, or it swallows the wall. The product was fine. The size was wrong. Put your numbers in below and see what that costs you in a year.</p>
+
+  <div class="card">
+    <h2>Your numbers</h2>
+    <p class="sub">Change any number. The results update as you type. Nothing is sent anywhere.</p>
+
+    <div class="field">
+      <label for="orders">Orders per month</label>
+      <input type="number" id="orders" value="200" min="0" max="1000000" step="1" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="aov">Average order value <span>in dollars</span></label>
+      <input type="number" id="aov" value="400" min="0" max="1000000" step="1" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="rate">Return rate <span>percent, furniture stores usually see 19% to 23%</span></label>
+      <input type="number" id="rate" value="20" min="0" max="100" step="0.5" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label for="sizeShare">Share of returns caused by wrong size <span>percent</span></label>
+      <input type="number" id="sizeShare" value="45" min="0" max="100" step="1" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="cost">Cost to process one return <span>in dollars, usually $55 to $108 for a big and bulky return</span></label>
+      <input type="number" id="cost" value="80" min="0" max="10000" step="1" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="cut">Assumed cut in size related returns <span class="cutval" id="cutVal">20%</span></label>
+      <input type="range" id="cut" value="20" min="5" max="50" step="1">
+      <p class="note">This is your assumption, not our promise. Move the slider and see what changes.</p>
+    </div>
+
+    <div class="results" aria-live="polite">
+      <div class="row">
+        <div class="k">Returns a year<small id="retYearSub"></small></div>
+        <div class="v" id="costYear">$0</div>
+      </div>
+      <div class="row">
+        <div class="k">Value of returned orders a year<small>returns a year x average order value</small></div>
+        <div class="v" id="retValueYear">$0</div>
+      </div>
+      <div class="row">
+        <div class="k">Size related returns a year<small id="sizeRetYearSub"></small></div>
+        <div class="v" id="sizeCostYear">$0</div>
+      </div>
+      <div class="row save">
+        <div class="k">What a <span id="cutLabel">20%</span> cut in size related returns would save a year</div>
+        <div class="v" id="saveYear">$0</div>
+      </div>
+    </div>
+
+    <p class="result-line">That is what wrong size costs your store every year. We will build one of your products free, true to size, so your shoppers can see it in their own room before they buy. Reply with a product link and we will send it to you.</p>
+    <p class="free-note">No email needed, no signup, the number is yours. If the number surprises you, try one product free. We build it from your photos, your shoppers see it live in their own room at its true size before they buy, and you keep the sale that would have come back.</p>
+
+    <div class="cta">
+      <a class="btn" href="mailto:info@arqr360.com?subject=My%20free%20AR%20product&amp;body=Here%20is%20the%20product%20link%3A%20">Reply with a product link</a>
+      <a class="plain" href="/terra">See rugs in AR</a>
+      <a class="plain" href="/saleengine">See the Sales Engine</a>
+    </div>
+
+    <p class="qr-line">No programming, no changes to your website needed. We send you a QR code for each product. Put it on the product page, on your packaging, in your shop, on social media, anywhere. Your buyer scans it and sees your product in their own room, real size.</p>
+  </div>
+
+  <section>
+    <h2>A rug store, worked out</h2>
+    <div class="example">
+      <p>A rug store takes 200 orders a month, at $400 an order, with a 20% return rate. That is 480 returns a year. At $80 to process each one, returns cost <b>$38,400 a year</b>.</p>
+      <p>Wrong size causes 45% of those returns, so 216 returns a year, costing <b>$17,280 a year</b>. A 20% cut in size related returns would save <b>$3,456 a year</b>. That is one store, one year, on the size question alone.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>How the number is worked out</h2>
+    <ul class="formula">
+      <li>Returns a year <span>= orders a month x 12 x return rate</span></li>
+      <li>Cost a year <span>= returns a year x cost per return</span></li>
+      <li>Value of returned orders a year <span>= returns a year x average order value</span></li>
+      <li>Size related cost a year <span>= cost a year x size share</span></li>
+      <li>Saving a year <span>= size related cost a year x assumed cut</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where the numbers come from</h2>
+    <ul class="stats">
+      <li>One big and bulky return costs $55 to $108 to process, and reverse freight is about half of that.
+        <span class="src">Ecommerce Fastlane, furniture benchmarks</span></li>
+      <li>Furniture return rate is roughly 19% to 23%.
+        <span class="src">Ecommerce Fastlane, furniture benchmarks</span></li>
+      <li>Size, fit and appearance cause 45% of all ecommerce returns.
+        <span class="src">Ecommerce Fastlane, furniture benchmarks</span></li>
+      <li>US retail returns were 13.21% of sales in 2024, $685 billion.
+        <span class="src">Appriss Retail with Deloitte, via Visuality</span></li>
+      <li>Threekit cites up to 35% return reduction from 3D and AR in its own material. This page does not promise that figure. The calculator defaults to a conservative 20% cut, and the slider is yours to move.
+        <span class="src">Threekit, vendor published, via Tendrils</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What AR (Augmented Reality) does about it</h2>
+    <p>When a shopper can see a rug or a sofa live in their own room at its true size before they buy, the size question is answered before the order is placed. That is what our AR views do. We build one product free from your photos, so you can try it on your own store and see it work.</p>
+    <p>See rugs live at <a href="/terra">arqr360.com/terra</a> and decor at <a href="/maison">arqr360.com/maison</a>, or look at the <a href="/saleengine">Sales Engine</a> to see what a store learns from every room open.</p>
+  </section>
+
+  <p class="foot">Free to use, no email needed, no signup. Built by ARQR360. <a href="/">Back to arqr360.com</a></p>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var fmt = function(n){ return "$" + Math.round(n).toLocaleString("en-US"); };
+  function num(id, fallback){
+    var v = parseFloat($(id).value);
+    return isFinite(v) && v >= 0 ? v : fallback;
+  }
+  function calc(){
+    var orders = num("orders", 200);
+    var aov = num("aov", 400);
+    var rate = num("rate", 20) / 100;
+    var sizeShare = num("sizeShare", 45) / 100;
+    var cost = num("cost", 80);
+    var cut = parseFloat($("cut").value) / 100;
+    var retYear = orders * 12 * rate;
+    var costYear = retYear * cost;
+    var sizeRetYear = retYear * sizeShare;
+    var sizeCostYear = costYear * sizeShare;
+    var saveYear = sizeCostYear * cut;
+    $("retYearSub").textContent = Math.round(retYear).toLocaleString("en-US") + " returns a year";
+    $("costYear").textContent = fmt(costYear);
+    $("retValueYear").textContent = fmt(retYear * aov);
+    $("sizeRetYearSub").textContent = Math.round(sizeRetYear).toLocaleString("en-US") + " returns a year";
+    $("sizeCostYear").textContent = fmt(sizeCostYear);
+    $("saveYear").textContent = fmt(saveYear);
+    var cutPct = Math.round(cut * 100) + "%";
+    $("cutVal").textContent = cutPct;
+    $("cutLabel").textContent = cutPct;
+  }
+  ["orders","aov","rate","sizeShare","cost"].forEach(function(id){
+    $(id).addEventListener("input", calc);
+  });
+  $("cut").addEventListener("input", calc);
+  calc();
+})();
+</script>
+</body>
+</html>
