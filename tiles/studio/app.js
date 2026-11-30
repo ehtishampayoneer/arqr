@@ -158,7 +158,7 @@
   });
   function parseRoom(photo) {
     var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 90000);
-    return jpegCopy(photo, 1024).then(function (blob) {
+    return jpegCopy(photo, 1280).then(function (blob) {
       return fetch(PARSER + '/parse', { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' }, signal: ctl && ctl.signal });
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j) return null;
@@ -167,7 +167,11 @@
         for (var i = 0; i < ids.length; i++) ids[i] = d[i * 4];
         var raw = atob(j.depth), n = j.dw * j.dh, D = new Float32Array(n), span = j.dmax - j.dmin;
         for (var q = 0; q < n; q++) D[q] = j.dmin + (raw.charCodeAt(2 * q) | (raw.charCodeAt(2 * q + 1) << 8)) / 65535 * span;
-        return { ids: ids, w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D } };
+        var P = { ids: ids, w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D } };
+        // floor and walls come with their edges already refined on the server
+        return Promise.all([j.floor && loadImg('data:image/png;base64,' + j.floor), j.wall && loadImg('data:image/png;base64,' + j.wall)]).then(function (im2) {
+          P.floorImg = im2[0]; P.wallImg = im2[1]; return P;
+        });
       });
     }).catch(function (e) { console.warn('room parser unavailable', e); return null; }).then(function (v) { clearTimeout(timer); return v; });
   }
@@ -182,8 +186,16 @@
     var o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(c, 0, 0, W, H);
     return hit > P.w * P.h * 0.01 ? out : null;
   }
+  function softMask(im, W, H) {
+    if (!im) return null;
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W, H);
+    var d = g.getImageData(0, 0, W, H).data, n = 0; for (var i = 0; i < d.length; i += 64) if (d[i] > 127) n++;
+    return n > W * H / 16 * 0.01 ? c : null;
+  }
   function masksFrom(P, W, H) {
-    var floor = idMask(P, [ADE.floor], W, H), wall = idMask(P, [ADE.wall], W, H);
+    var floor = P.floorImg ? softMask(P.floorImg, W, H) : idMask(P, [ADE.floor], W, H);
+    var wall = P.wallImg ? softMask(P.wallImg, W, H) : idMask(P, [ADE.wall], W, H);
     return { floor: floor, wall: wall, found: !!floor };
   }
   function guessFloor(W, H) {
