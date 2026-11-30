@@ -104,25 +104,68 @@
       var W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
       var photo = canvasFrom(img, W, H);
       busy(true, 'Finding your floor and walls…', 'The first time takes a few seconds while the AI loads.');
+      // the room's depth is measured alongside; the shopper never waits for it
       var lens = window.ARQRGeom ? ARQRGeom.focalFromFile(file, W, H) : Promise.resolve(null);
-      return Promise.all([segment(photo), depthOf(photo), lens]).then(function (r) {
-        var m = r[0], dep = r[1], f = r[2], geo = null;
-        if (m.found && dep && window.ARQRGeom) {
-          try { geo = ARQRGeom.solveAuto(dep, { floor: m.floor, wall: m.wall }, W, H, { photo: photo, f: f || undefined }); } catch (e) { console.warn('room measure failed', e); }
-        }
-        var surfs = geo ? measuredSurfaces(geo, m, W, H) : null;
-        if (!surfs) {
-          surfs = [{ name: 'floor', kind: 'floor', maskCanvas: m.floor, quad: autoQuad(m.floor, 'floor'), width: 3.0, scale: 1 }];
-          if (m.wall) surfs.push({ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 });
-        }
-        setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs });
+      warmAI();                                      // both AIs download together
+      var seg = segment(photo), dep = seg.then(function () { return depthOf(photo); });   // and run one after the other
+      return seg.then(function (m) {
+        var surfs = [{ name: 'floor', kind: 'floor', maskCanvas: m.floor, quad: autoQuad(m.floor, 'floor'), width: 3.0, scale: 1 }];
+        if (m.wall) surfs.push({ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 });
+        var room = { id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs };
+        setRoom(room);
         defaultLooks(S.pending); S.pending = null;
         busy(false);
-        toast(geo ? 'Floor and walls measured. Choose a product.' : m.found ? 'Floor found. Check the area, then choose a product.' : 'Mark your floor with "Adjust area", then choose a product.');
-        if (!m.found) openEdit();
+        if (!m.found) { toast('Mark your floor with "Adjust area", then choose a product.'); openEdit(); return; }
+        toast('Floor found. Measuring your room for exact perspective…');
+        return Promise.all([dep, lens]).then(function (r) {
+          if (S.room !== room || room.edited || !r[0] || !window.ARQRGeom) return;      // they moved on, or set it by hand
+          var geo = null;
+          try { geo = ARQRGeom.solveAuto(r[0], { floor: m.floor, wall: m.wall }, W, H, { photo: photo, f: r[1] || undefined }); } catch (e) { console.warn('room measure failed', e); }
+          var ms = geo && measuredSurfaces(geo, m, W, H);
+          if (!ms || S.room !== room || room.edited) return;
+          swapSurfaces(ms);
+          toast('Room measured: tiles now sit in true perspective.');
+        });
       });
     }).catch(function (e) { console.error(e); busy(false); toast('That photo could not be opened.'); });
   }
+  // new surfaces for the open room, keeping what the shopper already chose
+  function swapSurfaces(surfs) {
+    var R = S.room, old = S.looks, wallLook = old.wall;
+    R.surfaces.forEach(function (s) { engine.free(s.tex); });
+    engine.free(R.tex.shade); engine.free(R.tex.gloss);
+    R.surfaces = surfs;
+    var lm = lightMaps(R); R.tex.shade = engine.texFrom(lm.shade); R.tex.gloss = engine.texFrom(lm.gloss);
+    surfs.forEach(function (s) { s.tex = engine.texFrom(s.maskCanvas); });
+    var looks = {};
+    surfs.forEach(function (s) { var l = old[s.name] || (s.kind !== 'floor' ? wallLook : null); if (l) looks[s.name] = JSON.parse(JSON.stringify(l)); });
+    S.looks = looks;
+    if (!surfs.some(function (s) { return s.name === S.sel; })) S.sel = surfs[0].name;
+    surfacesBar(); renderList(); layoutPane(); details(); render();
+  }
+  // the AIs see about 512 px anyway; a small copy saves seconds of resizing their answers
+  function smallCopy(photo, w) {
+    var k = Math.min(1, w / photo.width), c = document.createElement('canvas');
+    c.width = Math.round(photo.width * k); c.height = Math.round(photo.height * k);
+    c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.9);
+  }
+  // the AIs share one engine and cannot run at the same moment: queue them
+  var aiChain = Promise.resolve();
+  function runAI(fn) { var p = aiChain.then(fn, fn); aiChain = p.catch(function () {}); return p; }
+  // start fetching the two AIs as soon as the shopper reaches for a photo
+  var warmed = false;
+  function warmAI() {
+    if (warmed) return; warmed = true;
+    import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(function (T) {
+      T.env.allowLocalModels = false;
+      segPipe = segPipe || T.pipeline('image-segmentation', 'Xenova/segformer-b0-finetuned-ade-512-512');
+      depthPipe = depthPipe || newDepthPipe(T);
+    }).catch(function () { warmed = false; });
+  }
+  ['#drop', '#cameraBtn', '#phoneBtn'].forEach(function (sel) {
+    var el = document.querySelector(sel); if (!el) return;
+    ['pointerdown', 'focusin', 'dragenter', 'mouseenter'].forEach(function (ev) { el.addEventListener(ev, warmAI, { passive: true }); });
+  });
 
   /* Measured surfaces: the floor and each wall get their true perspective from the
      depth AI and the photo's straight lines (geom.js), so tiles sit right with no dragging. */
@@ -160,16 +203,16 @@
   }
 
   /* how far away each part of the photo is: a small depth AI, also in the browser */
-  var depthPipe = null;
+  var depthPipe = null, DEPTH_M = 'onnx-community/depth-anything-v2-small';
+  function cpuDepthPipe(T) { return T.pipeline('depth-estimation', DEPTH_M, { dtype: 'q8' }); }
+  // one 27 MB model; the phone's graphics chip runs it when it has one, else the processor
+  function newDepthPipe(T) { return navigator.gpu ? T.pipeline('depth-estimation', DEPTH_M, { dtype: 'q8', device: 'webgpu' }).catch(function () { return cpuDepthPipe(T); }) : cpuDepthPipe(T); }
   function depthOf(photo) {
-    var M = 'onnx-community/depth-anything-v2-small';
     return import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(function (T) {
       T.env.allowLocalModels = false;
-      function cpu() { return T.pipeline('depth-estimation', M, { dtype: 'q8' }); }
-      // the phone's graphics chip when it has one (about 3x faster), else the processor
-      depthPipe = depthPipe || (navigator.gpu ? T.pipeline('depth-estimation', M, { dtype: 'fp16', device: 'webgpu' }).catch(cpu) : cpu());
-      var url = photo.toDataURL('image/jpeg', 0.9);
-      return depthPipe.then(function (pipe) { return pipe(url); }).catch(function () { depthPipe = cpu(); return depthPipe.then(function (pipe) { return pipe(url); }); }).then(function (out) {
+      depthPipe = depthPipe || newDepthPipe(T);
+      var url = smallCopy(photo, 784);
+      return depthPipe.then(function (pipe) { return runAI(function () { return pipe(url); }); }).catch(function () { depthPipe = cpuDepthPipe(T); return depthPipe.then(function (pipe) { return runAI(function () { return pipe(url); }); }); }).then(function (out) {
         var pd = out.predicted_depth, d = pd.dims;
         return { w: d[d.length - 1], h: d[d.length - 2], data: Float32Array.from(pd.data) };
       });
@@ -189,7 +232,7 @@
     return import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(function (T) {
       T.env.allowLocalModels = false;
       return (segPipe || (segPipe = T.pipeline('image-segmentation', 'Xenova/segformer-b0-finetuned-ade-512-512'))).then(function (pipe) {
-        return pipe(photo.toDataURL('image/jpeg', 0.9)).then(function (out) {
+        return runAI(function () { return pipe(smallCopy(photo, 640)); }).then(function (out) {
           function maskOf(labels) {
             var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
             var hit = false;
@@ -681,7 +724,7 @@
 
   /* ================================================================ adjust area & perspective */
   $('#editBtn').addEventListener('click', openEdit);
-  function openEdit() { var s0 = curSurf(); if (s0.Hm && !s0.quad) quadFromH(s0); $('#editBar').hidden = false; $('.stage-bar').hidden = true; $('#canvasWrap').classList.add('editing'); var s = curSurf(); $('#scale').value = Math.round((s.scale || 1) * 100); overlay(); }
+  function openEdit() { S.room.edited = true; var s0 = curSurf(); if (s0.Hm && !s0.quad) quadFromH(s0); $('#editBar').hidden = false; $('.stage-bar').hidden = true; $('#canvasWrap').classList.add('editing'); var s = curSurf(); $('#scale').value = Math.round((s.scale || 1) * 100); overlay(); }
   $('#doneEdit').addEventListener('click', function () { $('#editBar').hidden = true; $('.stage-bar').hidden = false; $('#canvasWrap').classList.remove('editing'); overlay(); details(); render(); });
   $('#toolSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.tool = b.dataset.tool; $$('#toolSeg button').forEach(function (x) { x.classList.toggle('on', x === b); }); overlay(); });
   $('#scale').addEventListener('input', function (e) { curSurf().scale = e.target.value / 100; render(); });
