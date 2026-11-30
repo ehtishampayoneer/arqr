@@ -103,29 +103,25 @@
       var k = Math.min(1, 1650 / Math.max(img.naturalWidth, img.naturalHeight));
       var W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
       var photo = canvasFrom(img, W, H);
-      busy(true, 'Finding your floor and walls…', 'The first time takes a few seconds while the AI loads.');
-      // the room's depth is measured alongside; the shopper never waits for it
+      busy(true, 'Finding your floor and walls…', 'Your photo is processed securely and never stored.');
+      warmAI();
       var lens = window.ARQRGeom ? ARQRGeom.focalFromFile(file, W, H) : Promise.resolve(null);
-      warmAI();                                      // both AIs download together
-      var seg = segment(photo), dep = seg.then(function () { return depthOf(photo); });   // and run one after the other
-      return seg.then(function (m) {
-        var surfs = [{ name: 'floor', kind: 'floor', maskCanvas: m.floor, quad: autoQuad(m.floor, 'floor'), width: 3.0, scale: 1 }];
-        if (m.wall) surfs.push({ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 });
-        var room = { id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs };
-        setRoom(room);
+      return Promise.all([parseRoom(photo), lens]).then(function (r) {
+        var P = r[0], m = P && masksFrom(P, W, H), geo = null;
+        if (m && m.found && window.ARQRGeom) {
+          try { geo = ARQRGeom.solveAuto(P.depth, { floor: m.floor, wall: m.wall }, W, H, { photo: photo, f: r[1] || undefined }); } catch (e) { console.warn('room measure failed', e); }
+        }
+        var surfs = geo ? measuredSurfaces(geo, m, W, H) : null;
+        if (!surfs) {
+          var fm = m && m.found ? m.floor : guessFloor(W, H);
+          surfs = [{ name: 'floor', kind: 'floor', maskCanvas: fm, quad: autoQuad(fm, 'floor'), width: 3.0, scale: 1 }];
+          if (m && m.wall) surfs.push({ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 });
+        }
+        setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs, geo: geo });
         defaultLooks(S.pending); S.pending = null;
         busy(false);
-        if (!m.found) { toast('Mark your floor with "Adjust area", then choose a product.'); openEdit(); return; }
-        toast('Floor found. Measuring your room for exact perspective…');
-        return Promise.all([dep, lens]).then(function (r) {
-          if (S.room !== room || room.edited || !r[0] || !window.ARQRGeom) return;      // they moved on, or set it by hand
-          var geo = null;
-          try { geo = ARQRGeom.solveAuto(r[0], { floor: m.floor, wall: m.wall }, W, H, { photo: photo, f: r[1] || undefined }); } catch (e) { console.warn('room measure failed', e); }
-          var ms = geo && measuredSurfaces(geo, m, W, H);
-          if (!ms || S.room !== room || room.edited) return;
-          swapSurfaces(ms);
-          toast('Room measured: tiles now sit in true perspective.');
-        });
+        if (m && m.found) toast('Floor and walls selected. Missed a spot? Use "Edit area" to fix it in seconds.');
+        else { toast('Tap your floor to select it.'); openEdit(); }
       });
     }).catch(function (e) { console.error(e); busy(false); toast('That photo could not be opened.'); });
   }
@@ -143,29 +139,57 @@
     if (!surfs.some(function (s) { return s.name === S.sel; })) S.sel = surfs[0].name;
     surfacesBar(); renderList(); layoutPane(); details(); render();
   }
-  // the AIs see about 512 px anyway; a small copy saves seconds of resizing their answers
-  function smallCopy(photo, w) {
-    var k = Math.min(1, w / photo.width), c = document.createElement('canvas');
+  // a JPEG copy of the photo for the GPU, small enough for slow phone connections
+  function jpegCopy(photo, w) {
+    var k = Math.min(1, w / Math.max(photo.width, photo.height)), c = document.createElement('canvas');
     c.width = Math.round(photo.width * k); c.height = Math.round(photo.height * k);
-    c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.9);
+    c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height);
+    return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.86); });
   }
-  // the AIs share one engine and cannot run at the same moment: queue them
-  var aiChain = Promise.resolve();
-  function runAI(fn) { var p = aiChain.then(fn, fn); aiChain = p.catch(function () {}); return p; }
-  // start fetching the two AIs as soon as the shopper reaches for a photo
-  var warmed = false;
-  function warmAI() {
-    if (warmed) return; warmed = true;
-    import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(function (T) {
-      T.env.allowLocalModels = false;
-      segPipe = segPipe || T.pipeline('image-segmentation', 'Xenova/segformer-b0-finetuned-ade-512-512');
-      depthPipe = depthPipe || newDepthPipe(T);
-    }).catch(function () { warmed = false; });
-  }
+
+  /* The room is read on our GPU server (roomseg on Modal): a strong room-parsing AI
+     (OneFormer, ADE20K) finds floor, walls and every object; a depth AI measures the
+     room. Nothing is stored. It wakes up when the shopper reaches for a photo. */
+  var PARSER = 'https://arqrinfo--arqr-roomseg-parser-web.us-east.modal.run', warmed = false;
+  function warmAI() { if (warmed) return; warmed = true; fetch(PARSER + '/warm').catch(function () { warmed = false; }); }
   ['#drop', '#cameraBtn', '#phoneBtn'].forEach(function (sel) {
     var el = document.querySelector(sel); if (!el) return;
     ['pointerdown', 'focusin', 'dragenter', 'mouseenter'].forEach(function (ev) { el.addEventListener(ev, warmAI, { passive: true }); });
   });
+  function parseRoom(photo) {
+    var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 90000);
+    return jpegCopy(photo, 1024).then(function (blob) {
+      return fetch(PARSER + '/parse', { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' }, signal: ctl && ctl.signal });
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j) return null;
+      return loadImg('data:image/png;base64,' + j.labels).then(function (im) {
+        var c = canvasFrom(im, j.w, j.h), d = c.getContext('2d').getImageData(0, 0, j.w, j.h).data, ids = new Uint8Array(j.w * j.h);
+        for (var i = 0; i < ids.length; i++) ids[i] = d[i * 4];
+        var raw = atob(j.depth), n = j.dw * j.dh, D = new Float32Array(n), span = j.dmax - j.dmin;
+        for (var q = 0; q < n; q++) D[q] = j.dmin + (raw.charCodeAt(2 * q) | (raw.charCodeAt(2 * q + 1) << 8)) / 65535 * span;
+        return { ids: ids, w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D } };
+      });
+    }).catch(function (e) { console.warn('room parser unavailable', e); return null; }).then(function (v) { clearTimeout(timer); return v; });
+  }
+  // ADE20K ids -> a smooth mask at photo size
+  var ADE = { wall: 0, floor: 3, ceiling: 5 };
+  function idMask(P, ids, W, H) {
+    var c = document.createElement('canvas'); c.width = P.w; c.height = P.h;
+    var g = c.getContext('2d'), id = g.createImageData(P.w, P.h), hit = 0;
+    for (var i = 0; i < P.w * P.h; i++) { var on = ids.indexOf(P.ids[i]) >= 0; if (on) hit++; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = on ? 255 : 0; id.data[i * 4 + 3] = 255; }
+    g.putImageData(id, 0, 0);
+    var out = document.createElement('canvas'); out.width = W; out.height = H;
+    var o = out.getContext('2d'); o.imageSmoothingQuality = 'high'; o.drawImage(c, 0, 0, W, H);
+    return hit > P.w * P.h * 0.01 ? out : null;
+  }
+  function masksFrom(P, W, H) {
+    var floor = idMask(P, [ADE.floor], W, H), wall = idMask(P, [ADE.wall], W, H);
+    return { floor: floor, wall: wall, found: !!floor };
+  }
+  function guessFloor(W, H) {
+    var f = document.createElement('canvas'); f.width = W; f.height = H; var g = f.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(0, H * 0.62, W, H * 0.38); return f;
+  }
 
   /* Measured surfaces: the floor and each wall get their true perspective from the
      depth AI and the photo's straight lines (geom.js), so tiles sit right with no dragging. */
@@ -200,63 +224,6 @@
       surfs.push({ name: k ? 'wall' + (k + 1) : 'wall', label: used[base] > 1 ? base + ' ' + used[base] : base, kind: 'wall', maskCanvas: c, Hm: walls[j].Hm, quad: null, width: 3.0, scale: 1 });
     });
     return surfs;
-  }
-
-  /* how far away each part of the photo is: a small depth AI, also in the browser */
-  var depthPipe = null, DEPTH_M = 'onnx-community/depth-anything-v2-small';
-  function cpuDepthPipe(T) { return T.pipeline('depth-estimation', DEPTH_M, { dtype: 'q8' }); }
-  // one 27 MB model; the phone's graphics chip runs it when it has one, else the processor
-  function newDepthPipe(T) { return navigator.gpu ? T.pipeline('depth-estimation', DEPTH_M, { dtype: 'q8', device: 'webgpu' }).catch(function () { return cpuDepthPipe(T); }) : cpuDepthPipe(T); }
-  function depthOf(photo) {
-    return import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(function (T) {
-      T.env.allowLocalModels = false;
-      depthPipe = depthPipe || newDepthPipe(T);
-      var url = smallCopy(photo, 784);
-      return depthPipe.then(function (pipe) { return runAI(function () { return pipe(url); }); }).catch(function () { depthPipe = cpuDepthPipe(T); return depthPipe.then(function (pipe) { return runAI(function () { return pipe(url); }); }); }).then(function (out) {
-        var pd = out.predicted_depth, d = pd.dims;
-        return { w: d[d.length - 1], h: d[d.length - 2], data: Float32Array.from(pd.data) };
-      });
-    }).catch(function (e) { console.warn('depth unavailable', e); depthPipe = null; return null; });
-  }
-
-  /* The AI that tells floor from wall from sofa runs in the shopper's own
-     browser: the photo never leaves their phone. */
-  var segPipe = null;
-  function segment(photo) {
-    var W = photo.width, H = photo.height;
-    function fallback() {
-      var f = document.createElement('canvas'); f.width = W; f.height = H; var g = f.getContext('2d');
-      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, H * 0.62); g.lineTo(W, H * 0.62); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-      return { floor: f, wall: null, found: false };
-    }
-    return import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(function (T) {
-      T.env.allowLocalModels = false;
-      return (segPipe || (segPipe = T.pipeline('image-segmentation', 'Xenova/segformer-b0-finetuned-ade-512-512'))).then(function (pipe) {
-        return runAI(function () { return pipe(smallCopy(photo, 640)); }).then(function (out) {
-          function maskOf(labels) {
-            var c = document.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
-            var hit = false;
-            out.forEach(function (o) {
-              if (labels.indexOf(o.label) < 0) return; hit = true;
-              var m = o.mask, mc = document.createElement('canvas'); mc.width = m.width; mc.height = m.height;
-              var id = mc.getContext('2d').createImageData(m.width, m.height);
-              for (var i = 0; i < m.data.length; i++) { var v = m.data[i * m.channels] || m.data[i]; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = 255; id.data[i * 4 + 3] = v; }
-              mc.getContext('2d').putImageData(id, 0, 0);
-              g.filter = 'blur(1px)'; g.drawImage(mc, 0, 0, W, H); g.filter = 'none';
-            });
-            if (!hit) return null;
-            // alpha -> white on black
-            var d = g.getImageData(0, 0, W, H), a = d.data;
-            for (var j = 0; j < a.length; j += 4) { var al = a[j + 3]; a[j] = a[j + 1] = a[j + 2] = al; a[j + 3] = 255; }
-            g.putImageData(d, 0, 0);
-            return c;
-          }
-          var floor = maskOf(['floor']), wall = maskOf(['wall']);
-          if (!floor) return fallback();
-          return { floor: floor, wall: wall, found: true };
-        });
-      });
-    }).catch(function (e) { console.warn('segmentation unavailable', e); return fallback(); });
   }
 
   /* first guess at the floor's perspective: the floor's far edge and the
@@ -456,7 +423,7 @@
       return '<button type="button" role="tab" data-s="' + s.name + '" class="' + (s.name === S.sel ? 'on' : '') + '"><i style="' + (l ? 'background-image:url(' + BASE + 'products/' + l.id + '/thumb.webp)' : '') + '"></i>' + esc(s.label || SURF_NAMES[s.name] || s.name) + '</button>';
     }).join('');
   }
-  $('#surfaces').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.sel = b.dataset.s; if (S.compare) toggleCompare(); surfacesBar(); renderList(); layoutPane(); details(); render(); });
+  $('#surfaces').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.sel = b.dataset.s; if (S.compare) toggleCompare(); surfacesBar(); renderList(); layoutPane(); details(); if ($('#canvasWrap').classList.contains('editing')) { setTool(S.tool); undoState(); } render(); });
   // tap the photo to pick the surface under your finger
   $('#canvasWrap').addEventListener('click', function (e) {
     if (!S.room || $('#canvasWrap').classList.contains('editing')) return;
@@ -722,13 +689,127 @@
     sp.addEventListener('pointerup', function () { drag = false; });
   })();
 
-  /* ================================================================ adjust area & perspective */
+  /* ================================================================ edit area: auto, tap, brush, lasso */
+  S.tool = 'magic'; S.mode = 'add';
   $('#editBtn').addEventListener('click', openEdit);
-  function openEdit() { S.room.edited = true; var s0 = curSurf(); if (s0.Hm && !s0.quad) quadFromH(s0); $('#editBar').hidden = false; $('.stage-bar').hidden = true; $('#canvasWrap').classList.add('editing'); var s = curSurf(); $('#scale').value = Math.round((s.scale || 1) * 100); overlay(); }
-  $('#doneEdit').addEventListener('click', function () { $('#editBar').hidden = true; $('.stage-bar').hidden = false; $('#canvasWrap').classList.remove('editing'); overlay(); details(); render(); });
-  $('#toolSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.tool = b.dataset.tool; $$('#toolSeg button').forEach(function (x) { x.classList.toggle('on', x === b); }); overlay(); });
+  function openEdit() {
+    S.room.edited = true;
+    $('#editBar').hidden = false; $('.stage-bar').hidden = true; $('#canvasWrap').classList.add('editing');
+    S.room.surfaces.forEach(function (s) { if (!s.autoMask) s.autoMask = copyMask(s.maskCanvas); s.undo = s.undo || []; s.redo = s.redo || []; });
+    $('#scale').value = Math.round((curSurf().scale || 1) * 100);
+    setTool(S.tool); undoState(); samReady(S.room).catch(function () {});     // the tap tool gets ready in the background
+  }
+  $('#doneEdit').addEventListener('click', function () {
+    $('#editBar').hidden = true; $('.stage-bar').hidden = false; $('#canvasWrap').classList.remove('editing');
+    if (S.room.dirtyLight && !S.room.pre) {                    // the room's light follows the new areas
+      engine.free(S.room.tex.shade); engine.free(S.room.tex.gloss);
+      var lm = lightMaps(S.room); S.room.tex.shade = engine.texFrom(lm.shade); S.room.tex.gloss = engine.texFrom(lm.gloss);
+    }
+    S.room.dirtyLight = false; overlay(); details(); render();
+  });
+  function setTool(t) {
+    S.tool = t; var w = $('#canvasWrap');
+    ['magic', 'brush', 'lasso', 'persp'].forEach(function (x) { w.classList.toggle(x, x === t); });
+    $$('#toolSeg button').forEach(function (x) { x.classList.toggle('on', x.dataset.tool === t); });
+    $('#modeSeg').hidden = t === 'persp'; $('#brushBox').hidden = t !== 'brush'; $('#scaleBox').hidden = t !== 'persp';
+    if (t === 'persp') { var s = curSurf(); if (s.Hm && !s.quad) quadFromH(s); }
+    tip(); overlay();
+  }
+  function tip() {
+    var add = S.mode === 'add', T = {
+      magic: add ? 'Tap anything the tiles should cover: it is picked right up to its edges.' : 'Tap anything the tiles should not cover.',
+      brush: add ? 'Paint over a missed spot.' : 'Paint over what should stay as it is.',
+      lasso: add ? 'Draw around an area to add it.' : 'Draw around an area to take it out.',
+      persp: "Drag the corners onto the room's lines, then set the tile scale."
+    };
+    $('#editTip').textContent = (S.samBusy && S.tool === 'magic' ? 'Getting the tap tool ready… ' : '') + T[S.tool];
+  }
+  $('#toolSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setTool(b.dataset.tool); });
+  $('#modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.mode; $$('#modeSeg button').forEach(function (x) { x.classList.toggle('on', x === b); }); tip(); });
   $('#scale').addEventListener('input', function (e) { curSurf().scale = e.target.value / 100; render(); });
-  $('#resetArea').addEventListener('click', function () { var s = curSurf(); s.quad = autoQuad(s.maskCanvas, s.kind); s.scale = 1; $('#scale').value = 100; render(); });
+  $('#resetArea').addEventListener('click', function () {
+    var s = curSurf(); if (!s.autoMask) return;
+    remember(s); pasteMask(s.maskCanvas, s.autoMask); maskChanged(s); toast('Back to the automatic selection');
+  });
+  $('#undoBtn').addEventListener('click', function () { var s = curSurf(); if (!s.undo || !s.undo.length) return; s.redo.push(copyMask(s.maskCanvas)); pasteMask(s.maskCanvas, s.undo.pop()); maskChanged(s); });
+  $('#redoBtn').addEventListener('click', function () { var s = curSurf(); if (!s.redo || !s.redo.length) return; s.undo.push(copyMask(s.maskCanvas)); pasteMask(s.maskCanvas, s.redo.pop()); maskChanged(s); });
+
+  // masks are kept as one byte per pixel for undo
+  function copyMask(c) { var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, m = new Uint8Array(c.width * c.height); for (var i = 0; i < m.length; i++) m[i] = d[i * 4]; return m; }
+  function pasteMask(c, m) { var g = c.getContext('2d'), id = g.createImageData(c.width, c.height); for (var i = 0; i < m.length; i++) { id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = m[i]; id.data[i * 4 + 3] = 255; } g.putImageData(id, 0, 0); }
+  function remember(s) { s.undo = s.undo || []; s.redo = []; s.undo.push(copyMask(s.maskCanvas)); if (s.undo.length > 20) s.undo.shift(); }
+  function undoState() { var s = curSurf(); $('#undoBtn').disabled = !(s.undo && s.undo.length); $('#redoBtn').disabled = !(s.redo && s.redo.length); }
+  function maskChanged(s) { engine.free(s.tex); s.tex = engine.texFrom(s.maskCanvas); S.room.dirtyLight = true; undoState(); overlay(); render(); }
+  // one area belongs to one surface: what this one gains, the others lose
+  function claim(s, m) {
+    S.room.surfaces.forEach(function (o) {
+      if (o === s) return;
+      var c = o.maskCanvas, g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), hit = false;
+      for (var i = 0; i < m.length; i++) if (m[i] > 127 && id.data[i * 4] > 0) { id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = 0; hit = true; }
+      if (hit) { g.putImageData(id, 0, 0); engine.free(o.tex); o.tex = engine.texFrom(c); }
+    });
+  }
+  // apply a W x H byte mask (255 = inside) to the current surface, adding or removing
+  function applyMask(m) {
+    var s = curSurf(); remember(s);
+    var c = s.maskCanvas, g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data, add = S.mode === 'add';
+    for (var i = 0; i < m.length; i++) { if (!m[i]) continue; var v = add ? Math.max(d[i * 4], m[i]) : Math.round(d[i * 4] * (1 - m[i] / 255)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; }
+    g.putImageData(id, 0, 0);
+    if (add) claim(s, m);
+    maskChanged(s);
+  }
+  // a path or dab drawn on a scratch canvas -> byte mask
+  function drawnMask(draw) {
+    var W = S.room.W, H = S.room.H, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round'; draw(g);
+    var d = g.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H); for (var i = 0; i < m.length; i++) m[i] = d[i * 4 + 3];
+    return m;
+  }
+
+  /* Tap select: Segment Anything (SlimSAM, Apache-2.0) runs in the shopper's browser. The
+     photo is read once; after that each tap takes a fraction of a second. */
+  var samP = null, TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
+  function samLoad() {
+    return samP || (samP = import(TJS).then(function (T) {
+      T.env.allowLocalModels = false;
+      var id = 'Xenova/slimsam-77-uniform';
+      return Promise.all([T.SamModel.from_pretrained(id, { dtype: 'q8' }), T.AutoProcessor.from_pretrained(id), T]);
+    }).catch(function (e) { samP = null; throw e; }));
+  }
+  function samReady(room) {
+    if (room.sam) return room.sam;
+    S.samBusy = true; tip();
+    room.sam = samLoad().then(function (r) {
+      var model = r[0], proc = r[1], T = r[2], k = Math.min(1, 1024 / Math.max(room.W, room.H)), c = document.createElement('canvas');
+      c.width = Math.round(room.W * k); c.height = Math.round(room.H * k); c.getContext('2d').drawImage(room.photo, 0, 0, c.width, c.height);
+      return T.RawImage.fromURL(c.toDataURL('image/jpeg', 0.92)).then(function (raw) {
+        return proc(raw).then(function (inputs) { return model.get_image_embeddings(inputs); }).then(function (emb) { return { model: model, proc: proc, raw: raw, emb: emb, k: k }; });
+      });
+    }).then(function (v) { S.samBusy = false; tip(); return v; }, function (e) { S.samBusy = false; room.sam = null; tip(); throw e; });
+    return room.sam;
+  }
+  function samTap(p) {
+    var room = S.room;
+    toast(S.samBusy ? 'One moment: getting the tap tool ready…' : 'Selecting…');
+    samReady(room).then(function (E) {
+      return E.proc(E.raw, { input_points: [[[p[0] * E.k, p[1] * E.k]]], input_labels: [[1]] }).then(function (inp) {
+        return E.model(Object.assign({}, E.emb, { input_points: inp.input_points, input_labels: inp.input_labels })).then(function (out) {
+          return E.proc.post_process_masks(out.pred_masks, inp.original_sizes, inp.reshaped_input_sizes).then(function (masks) {
+            var m = masks[0], dims = m.dims, h = dims[dims.length - 2], w = dims[dims.length - 1], n = dims[dims.length - 3], sc = out.iou_scores.data, best = 0;
+            for (var q = 1; q < n; q++) if (sc[q] > sc[best]) best = q;
+            // SAM's mask at its size -> smooth mask at photo size
+            var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'), id = g.createImageData(w, h), off = best * w * h;
+            for (var i = 0; i < w * h; i++) { id.data[i * 4 + 3] = m.data[off + i] ? 255 : 0; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = 255; }
+            g.putImageData(id, 0, 0);
+            if (S.room !== room) return;
+            applyMask(drawnMask(function (g2) { g2.imageSmoothingQuality = 'high'; g2.drawImage(c, 0, 0, room.W, room.H); }));
+            toast(S.mode === 'add' ? 'Added. Tap again for more, or Undo.' : 'Taken out. Tap again for more, or Undo.');
+          });
+        });
+      });
+    }).catch(function (e) { console.warn(e); toast('The tap tool could not load here: use Brush or Lasso.'); });
+  }
+
   function quadFromH(s) {
     var g = surfaceH(s, S.room.W, S.room.H), Hi = g.Hi, H = g.H, W = S.room.W, Hh = S.room.H;
     function toM(x, y) { var w = Hi[2][0] * x + Hi[2][1] * y + Hi[2][2]; return [(Hi[0][0] * x + Hi[0][1] * y + Hi[0][2]) / w, (Hi[1][0] * x + Hi[1][1] * y + Hi[1][2]) / w]; }
@@ -743,17 +824,23 @@
   function overlay() {
     var c = $('#overlay'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
     if (!$('#canvasWrap').classList.contains('editing')) return;
-    var s = curSurf(), q = s.quad, gm = surfaceH(s, S.room.W, S.room.H);
-    // the area being covered, tinted
-    g.save(); g.globalAlpha = 0.28; g.drawImage(tint(s.maskCanvas), 0, 0); g.restore();
-    if (S.tool !== 'persp') return;
+    var s = curSurf();
+    g.save(); g.globalAlpha = 0.32; g.drawImage(tint(s.maskCanvas), 0, 0); g.restore();
+    if (lasso.length > 1) {                                    // the lasso being drawn
+      g.lineWidth = 3 * S.room.W / 1000; g.setLineDash([12, 8]); g.strokeStyle = S.mode === 'add' ? '#fff' : '#ff4d4d';
+      g.beginPath(); lasso.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); g.setLineDash([]);
+    }
+    if (S.tool === 'brush' && hover) {
+      g.lineWidth = 2; g.strokeStyle = '#fff'; g.beginPath(); g.arc(hover[0], hover[1], brushR(), 0, 7); g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(hover[0], hover[1], brushR() + 2, 0, 7); g.stroke();
+    }
+    if (S.tool !== 'persp' || !s.quad) return;
+    var q = s.quad, gm = surfaceH(s, S.room.W, S.room.H);
     // a 50 cm guide grid across the whole surface plane: line it up with the room's own lines
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2;
     var step = 0.5, ext = 20;
     function P(x, y) { var H = gm.H, w = H[2][0] * x + H[2][1] * y + H[2][2]; return [(H[0][0] * x + H[0][1] * y + H[0][2]) / w, (H[1][0] * x + H[1][1] * y + H[1][2]) / w, w]; }
-    for (var i = -ext; i <= ext; i++) {
-      line(i * step, -ext * step, i * step, ext * step); line(-ext * step, i * step, ext * step, i * step);
-    }
+    for (var i = -ext; i <= ext; i++) { line(i * step, -ext * step, i * step, ext * step); line(-ext * step, i * step, ext * step, i * step); }
     function line(x0, y0, x1, y1) {
       g.beginPath(); var first = true;
       for (var t = 0; t <= 1.0001; t += 0.02) { var p = P(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t); if (p[2] <= 0) { first = true; continue; } if (first) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]); first = false; }
@@ -770,23 +857,35 @@
     for (var i = 0; i < md.length; i += 4) d.data[i + 3] = md[i];
     g.putImageData(d, 0, 0); return tintC;
   }
+  var lasso = [], hover = null;
+  function brushR() { return +$('#brush').value * S.room.W / 1650; }
   (function () {
-    var ov = $('#overlay'), drag = -1, painting = false;
+    var ov = $('#overlay'), drag = -1, stroke = null, down = null;
     ov.addEventListener('pointerdown', function (e) {
-      var p = toImg(e); if (!p) return; ov.setPointerCapture(e.pointerId);
+      var p = toImg(e); if (!p) return; ov.setPointerCapture(e.pointerId); down = p;
       var s = curSurf(), k = S.room.W / $('#view').getBoundingClientRect().width;
-      if (S.tool === 'persp') { drag = -1; s.quad.forEach(function (c, i) { if (Math.hypot(c[0] - p[0], c[1] - p[1]) < 34 * k) drag = i; }); }
-      else { painting = true; paint(p); }
+      if (S.tool === 'persp') { drag = -1; if (s.quad) s.quad.forEach(function (c, i) { if (Math.hypot(c[0] - p[0], c[1] - p[1]) < 34 * k) drag = i; }); }
+      else if (S.tool === 'brush') { stroke = [p]; }
+      else if (S.tool === 'lasso') { lasso = [p]; }
     });
     ov.addEventListener('pointermove', function (e) {
-      var p = toImg(e); if (!p) return;
+      var p = toImg(e); if (!p) return; hover = p;
       if (drag >= 0) { curSurf().quad[drag] = p; render(); }
-      else if (painting) paint(p);
+      else if (stroke) { stroke.push(p); paintPreview(stroke); }
+      else if (lasso.length) { var l = lasso[lasso.length - 1]; if (Math.hypot(l[0] - p[0], l[1] - p[1]) > 4) lasso.push(p); overlay(); }
+      else if (S.tool === 'brush') overlay();
     });
-    ov.addEventListener('pointerup', function () { if (painting) { var s = curSurf(); engine.free(s.tex); s.tex = engine.texFrom(s.maskCanvas); S.room.dirtyLight = true; render(); } drag = -1; painting = false; });
-    function paint(p) {
-      var s = curSurf(), g = s.maskCanvas.getContext('2d'), r = +$('#brush').value * S.room.W / 1650;
-      g.fillStyle = S.tool === 'add' ? '#fff' : '#000'; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); overlay();
+    ov.addEventListener('pointerleave', function () { hover = null; overlay(); });
+    ov.addEventListener('pointerup', function (e) {
+      var p = toImg(e) || down;
+      if (stroke) { var st = stroke, r = brushR(); stroke = null; applyMask(drawnMask(function (g) { g.lineWidth = 2 * r; g.beginPath(); st.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); if (st.length === 1) g.lineTo(st[0][0] + 0.1, st[0][1]); g.stroke(); })); }
+      else if (lasso.length) { var ls = lasso; lasso = []; if (ls.length > 2) applyMask(drawnMask(function (g) { g.beginPath(); ls.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.fill(); })); else overlay(); }
+      else if (S.tool === 'magic' && down && p && Math.hypot(p[0] - down[0], p[1] - down[1]) < 12 * S.room.W / 1000) samTap(p);
+      drag = -1; down = null;
+    });
+    function paintPreview(st) {          // show the stroke while drawing
+      overlay(); var g = $('#overlay').getContext('2d'); g.save(); g.globalAlpha = 0.45; g.strokeStyle = S.mode === 'add' ? '#E0682A' : '#222';
+      g.lineCap = g.lineJoin = 'round'; g.lineWidth = 2 * brushR(); g.beginPath(); st.forEach(function (q, i) { if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke(); g.restore();
     }
   })();
 

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/tiles/studio/app.css?v=2">
+<link rel="stylesheet" href="/tiles/studio/app.css?v=92">
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -71,20 +71,29 @@
         <div class="stage-bar">
           <span class="cur" id="current"></span>
           <span class="grow"></span>
-          <button class="pill" id="editBtn" type="button" hidden>Adjust area &amp; perspective</button>
+          <button class="pill" id="editBtn" type="button" hidden>Edit area</button>
           <button class="pill" id="removeBtn" type="button">Remove</button>
           <button class="pill dark" id="arBtn" type="button">View live in AR</button>
         </div>
         <div class="edit-bar" id="editBar" hidden>
-          <div class="seg" id="toolSeg">
-            <button data-tool="persp" class="on" type="button">Perspective</button>
-            <button data-tool="add" type="button">Paint area</button>
-            <button data-tool="erase" type="button">Erase area</button>
+          <div class="seg" id="toolSeg" role="group" aria-label="Tool">
+            <button data-tool="magic" class="on" type="button" title="Tap a part of the photo: it is selected right up to its edges">Tap select</button>
+            <button data-tool="brush" type="button">Brush</button>
+            <button data-tool="lasso" type="button" title="Draw around an area">Lasso</button>
+            <button data-tool="persp" type="button">Perspective</button>
           </div>
-          <label class="mini">Brush <input type="range" id="brush" min="8" max="120" value="40"></label>
-          <label class="mini">Tile scale <input type="range" id="scale" min="40" max="250" value="100"></label>
-          <button class="pill" id="resetArea" type="button">Reset</button>
+          <div class="seg" id="modeSeg" role="group" aria-label="Add or remove">
+            <button data-mode="add" class="on" type="button">Add</button>
+            <button data-mode="remove" type="button">Remove</button>
+          </div>
+          <label class="mini" id="brushBox" hidden>Size <input type="range" id="brush" min="8" max="120" value="40"></label>
+          <label class="mini" id="scaleBox" hidden>Tile scale <input type="range" id="scale" min="40" max="250" value="100"></label>
+          <span class="grow"></span>
+          <button class="pill" id="undoBtn" type="button" disabled>Undo</button>
+          <button class="pill" id="redoBtn" type="button" disabled>Redo</button>
+          <button class="pill" id="resetArea" type="button" title="Back to the automatic selection">Auto</button>
           <button class="pill dark" id="doneEdit" type="button">Done</button>
+          <p class="edit-tip" id="editTip"></p>
         </div>
       </div>
 
@@ -147,7 +156,7 @@
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
 <script src="/tiles/studio/engine.js?v=5"></script>
 <script src="/tiles/studio/glb.js?v=2"></script>
-<script src="/tiles/studio/geom.js?v=1"></script>
-<script src="/tiles/studio/app.js?v=15"></script>
+<script src="/tiles/studio/geom.js?v=2"></script>
+<script src="/tiles/studio/app.js?v=16"></script>
 </body>
 </html>

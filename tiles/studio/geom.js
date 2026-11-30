@@ -233,7 +233,8 @@
     function plane(p) { return norm([p[0] * f, p[1] * f, p[2] - t]); }
     var nf = plane(a);
     if (nf[1] < 0) return null;                         // the "floor" must be below the camera
-    var raw = walls.map(function (w0) { var n = plane(w0.p); if (n[2] < 0) n = scl(n, -1); return { n: n, w: w0.n, idx: w0.idx }; });
+    // the fit's sign already points from the camera to the wall (D - t > 0); flipping it would mirror the wall
+    var raw = walls.map(function (w0) { var n = plane(w0.p); return { n: n, w: w0.n, idx: w0.idx }; });
     // one "up" for the whole room: along the floor's normal and square to every wall
     var M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], wsum = 0;
     function addOuter(v, k) { for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) M[r][c] += k * v[r] * v[c]; }
@@ -255,7 +256,6 @@
         var k = Math.round((rw.phi - th) / (Math.PI / 2)), snap = th + k * Math.PI / 2;
         if (Math.abs(rw.phi - snap) < 0.35) rw.phi = snap;
         rw.n = norm(add(scl(hx, Math.cos(rw.phi)), scl(hz, Math.sin(rw.phi))));
-        if (rw.n[2] < 0) rw.n = scl(rw.n, -1);
       });
     }
     // distances: the depth scale comes from the camera height over the floor
@@ -266,7 +266,32 @@
     var S = med(sv);
     var wl = raw.map(function (rw) {
       var dv = []; for (var k6 = 0; k6 < rw.idx.length; k6 += 2) { var i6 = rw.idx[k6]; if (D[i6] > t) dv.push(dot(rw.n, ray(i6)) * S / (D[i6] - t)); }
-      return { n: rw.n, d: Math.abs(med(dv)), px: rw.w };
+      return { n: rw.n, d: Math.abs(med(dv)), px: rw.w, idx: rw.idx };
+    });
+    // visible floor can never continue behind a wall: push a wall back to where the floor
+    // really ends, and drop it if it then no longer fits its own pixels (it was furniture)
+    var fpts = [];
+    for (var k7 = 0; k7 < F.inliers.length; k7 += 3) { var r7 = ray(F.inliers[k7]), dn7 = dot(nf, r7); if (dn7 > 1e-4) fpts.push(scl(r7, camH / dn7)); }
+    function pct(v, q) { if (!v.length) return 0; v.sort(function (p, q2) { return p - q2; }); return v[Math.min(v.length - 1, Math.floor(v.length * q))]; }
+    wl = wl.filter(function (w2) {
+      var e1 = norm(cross(up, w2.n)), hs = [], pts = [];
+      for (var k8 = 0; k8 < w2.idx.length; k8 += 2) { var i8 = w2.idx[k8]; if (D[i8] <= t) continue; var X = scl(ray(i8), S / (D[i8] - t)); pts.push(X); hs.push(dot(e1, X)); }
+      if (pts.length < 50) return false;
+      var lo = pct(hs.slice(), 0.03), hi = pct(hs.slice(), 0.97), span = hi - lo; lo -= span * 0.05; hi += span * 0.05;
+      // along the wall's width: in how many slices does the floor run on behind it?
+      // (a doorway is a slice or two; a plane fitted to furniture has floor behind most of it)
+      var NB = 16, binsAny = new Uint8Array(NB), binsBeyond = new Uint16Array(NB), v = [];
+      fpts.forEach(function (X) {
+        var h = dot(e1, X); if (h < lo || h > hi) return;
+        var b = Math.min(NB - 1, Math.floor((h - lo) / (hi - lo) * NB)), q = dot(w2.n, X); binsAny[b] = 1;
+        if (q > w2.d * 1.02) { binsBeyond[b]++; v.push(q); }
+      });
+      var seen = 0, behind = 0; for (var b2 = 0; b2 < NB; b2++) { if (binsAny[b2]) seen++; if (binsBeyond[b2] > 8) behind++; }
+      if (!seen || behind <= Math.max(2, seen * 0.3)) return true;
+      var dNew = pct(v, 0.98) * 1.01;
+      function support(d) { var c = 0; pts.forEach(function (X) { if (Math.abs(dot(w2.n, X) - d) < 0.06 * d) c++; }); return c; }
+      if (support(dNew) >= 0.5 * support(w2.d)) { w2.d = dNew; w2.pushed = true; return true; }
+      return true;                       // keep it where its own pixels put it (the room parser only gives true wall pixels)
     });
     var K = [[f, 0, cx], [0, f, cy], [0, 0, 1]];
     function Hfrom(e1, e2, X0) {
@@ -275,7 +300,7 @@
       for (var r2 = 0; r2 < 3; r2++) for (var c3 = 0; c3 < 3; c3++) Mh[r2][c3] = K[r2][0] * cols[c3][0] + K[r2][1] * cols[c3][1] + K[r2][2] * cols[c3][2];
       var s9 = Mh[2][2]; return Mh.map(function (row) { return row.map(function (v) { return v / s9; }); });
     }
-    var out = { f: f, t: t, floor: null, walls: [], dbg: { edges: edges && edges.support, a: a, walls: walls.map(function (q) { return q.p; }), dmin: dmin, range: range } };
+    var out = { f: f, t: t, S: S, up: up, camH: camH, cx: cx, cy: cy, depth: depth, floor: null, walls: [], dbg: { edges: edges && edges.support, a: a, walls: walls.map(function (q) { return q.p; }), dmin: dmin, range: range } };
     // floor axes run along the main wall, so tiles line up with the room
     var ref = wl.length ? wl.slice().sort(function (p, q) { return q.px - p.px; })[0] : null;
     var e1 = ref ? norm(cross(up, ref.n)) : hx;
