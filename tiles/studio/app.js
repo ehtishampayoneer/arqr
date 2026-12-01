@@ -122,7 +122,9 @@
         setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs, geo: geo });
         defaultLooks(S.pending); S.pending = null;
         busy(false); track('upload', geo ? 'measured' : m && m.found ? 'found' : 'manual');
-        if (m && m.found) toast('Floor and walls selected. Missed a spot? Use "Edit area" to fix it in seconds.');
+        var doubts = []; if (P && m && m.found) { try { doubts = findDoubts(P, W, H); } catch (e) { console.warn('doubts', e); } }
+        if (doubts.length) askAbout(doubts);
+        else if (m && m.found) toast('Floor and walls selected. Missed a spot? Use "Edit area" to fix it in seconds.');
         else { toast('Tap your floor to select it.'); openEdit(); }
       });
     }).catch(function (e) { console.error(e); busy(false); toast('That photo could not be opened.'); });
@@ -460,6 +462,7 @@
 
   /* ================================================================ room state */
   function setRoom(room) {
+    if (S.ask && S.ask.room !== room) { S.ask = null; $('#ask').hidden = true; }
     if (S.room) { engine.free(S.room.tex.photo); engine.free(S.room.tex.shade); engine.free(S.room.tex.gloss); S.room.surfaces.forEach(function (s) { engine.free(s.tex); }); (S.room.mirrors || []).forEach(function (m) { engine.free(m.tex); }); }
     S.room = room; S.looks = {}; S.compare = null; S.sel = room.surfaces[0].name;
     var lm = room.pre ? room.pre : lightMaps(room);
@@ -917,6 +920,7 @@
   S.tool = 'magic'; S.mode = 'add';
   $('#editBtn').addEventListener('click', openEdit);
   function openEdit() {
+    if (S.ask) endAsk();
     S.room.edited = true; track('edit', S.sel);
     $('#editBar').hidden = false; $('.stage-bar').hidden = true; $('#canvasWrap').classList.add('editing');
     S.room.surfaces.forEach(function (s) { if (!s.autoMask) s.autoMask = copyMask(s.maskCanvas); s.undo = s.undo || []; s.redo = s.redo || []; });
@@ -1059,8 +1063,105 @@
     s.quad = [pt(-half, L), pt(half, L), pt(half, 0), pt(-half, 0)];
     s.width = 2 * half; s.scale = 1; s.Hm = null;
   }
+  /* ---- "Is this part of your floor?"
+     After a customer's photo is read, two kinds of area are worth one tap of the shopper's time:
+     - a rug or carpet next to the floor: the AI leaves it out, but it may be fitted carpet they want to replace;
+     - a piece of floor cut off from the main floor: the AI keeps it, but it may be the next room through a door.
+     Biggest first, three at most. Each answer changes the floor at once and can be undone in Edit area. */
+  var RUG = 28;
+  function findDoubts(P, W, H) {
+    var fs = S.room.surfaces.filter(function (s) { return s.kind === 'floor'; })[0]; if (!fs) return [];
+    var w = P.w, h = P.h, n = w * h, c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'); g.drawImage(fs.maskCanvas, 0, 0, w, h);
+    var fd = g.getImageData(0, 0, w, h).data, fl = new Uint8Array(n), i;
+    for (i = 0; i < n; i++) fl[i] = fd[i * 4] > 127 ? 1 : 0;
+    function comps(on) {                       // 4-connected pieces of the pixels where on(i)
+      var lab = new Int32Array(n).fill(-1), out = [], st = new Int32Array(n);
+      for (var s = 0; s < n; s++) {
+        if (lab[s] >= 0 || !on(s)) continue;
+        var k = out.length, top = 0, px = []; st[top++] = s; lab[s] = k;
+        while (top) { var p = st[--top]; px.push(p); var x = p % w, y = (p / w) | 0;
+          [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(function (q) { if (q[0] < 0 || q[1] < 0 || q[0] >= w || q[1] >= h) return; var j = q[1] * w + q[0]; if (lab[j] < 0 && on(j)) { lab[j] = k; st[top++] = j; } }); }
+        out.push(px);
+      }
+      return out;
+    }
+    function near(px, dist) {                  // does this piece come within dist px of the floor?
+      for (var a = 0; a < px.length; a += 3) { var x = px[a] % w, y = (px[a] / w) | 0;
+        for (var dy = -dist; dy <= dist; dy += dist) for (var dx = -dist; dx <= dist; dx += dist) { var xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && fl[yy * w + xx]) return true; } }
+      return false;
+    }
+    var out = [], gap = Math.max(3, Math.round(w / 120));
+    comps(function (j) { return P.ids[j] === RUG && !fl[j]; }).forEach(function (px) {
+      if (px.length > n * 0.01 && near(px, gap)) out.push({ kind: 'rug', add: true, px: px });
+    });
+    var pieces = comps(function (j) { return fl[j] === 1; }).sort(function (a, b) { return b.length - a.length; });
+    // floor seen between furniture legs is floor; a piece framed by wall or a doorway may be the next room
+    var FRAME = [0, 14, 8, 58];                 // wall, door, window, glass door
+    function framed(px) {
+      var mine = new Set(px), f = 0, all = 0;
+      px.forEach(function (p) { var x = p % w, y = (p / w) | 0;
+        [[x - 2, y], [x + 2, y], [x, y - 2], [x, y + 2]].forEach(function (q) { if (q[0] < 0 || q[1] < 0 || q[0] >= w || q[1] >= h) return; var j = q[1] * w + q[0]; if (mine.has(j) || fl[j]) return; all++; if (FRAME.indexOf(P.ids[j]) >= 0) f++; }); });
+      return all > 0 && f / all >= 0.35;
+    }
+    pieces.slice(1).forEach(function (px) { if (px.length > n * 0.006 && framed(px)) out.push({ kind: 'island', add: false, px: px }); });
+    return out.sort(function (a, b) { return b.px.length - a.px.length; }).slice(0, 3).map(function (q) {
+      // the piece at photo size: a smooth byte mask, and an alpha picture of it for the overlay
+      var sc = document.createElement('canvas'); sc.width = w; sc.height = h; var sg = sc.getContext('2d'), id = sg.createImageData(w, h);
+      q.px.forEach(function (p) { id.data[p * 4] = id.data[p * 4 + 1] = id.data[p * 4 + 2] = 255; id.data[p * 4 + 3] = 255; });
+      sg.putImageData(id, 0, 0);
+      var a = document.createElement('canvas'); a.width = W; a.height = H; var ag = a.getContext('2d'); ag.imageSmoothingQuality = 'high'; ag.drawImage(sc, 0, 0, W, H);
+      var ad = ag.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H);
+      for (var k = 0; k < m.length; k++) m[k] = ad[k * 4 + 3];
+      var t = document.createElement('canvas'); t.width = W; t.height = H; var tg = t.getContext('2d'); tg.drawImage(a, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = '#E0682A'; tg.fillRect(0, 0, W, H);
+      var sy = 0; q.px.forEach(function (p) { sy += (p / w) | 0; });
+      return { kind: q.kind, add: q.add, m: m, alpha: a, tint: t, surf: fs, cy: sy / q.px.length / h };
+    });
+  }
+  function askAbout(list) { S.ask = { list: list, i: 0, room: S.room }; showAsk(); }
+  function showAsk() {
+    var A = S.ask; if (!A || A.room !== S.room || A.i >= A.list.length) { endAsk(); return; }
+    var q = A.list[A.i];
+    $('#askStep').textContent = A.list.length > 1 ? (A.i + 1) + ' of ' + A.list.length : 'One quick check';
+    $('#askWhy').textContent = q.kind === 'rug' ? 'This looks like a rug or carpet, so it was left out. Say yes if it is fitted carpet or floor you want covered.'
+      : 'This floor is separate from the rest, so it may be another room through a doorway. Say no to leave it as it is.';
+    $('#askYes').textContent = q.kind === 'rug' ? 'Yes, tile it' : 'Yes, keep it';
+    $('#askNo').textContent = q.kind === 'rug' ? 'No, it\'s a rug' : 'No, leave it out';
+    $('#ask').classList.toggle('top', q.cy > 0.45); $('#ask').hidden = false; overlay();
+  }
+  function endAsk() {
+    var had = !!S.ask; S.ask = null; $('#ask').hidden = true; overlay();
+    if (had) toast('Floor and walls selected. Missed a spot? Use "Edit area" to fix it in seconds.');
+  }
+  function answerAsk(yes) {
+    var A = S.ask; if (!A) return; var q = A.list[A.i], s = q.surf;
+    var change = q.add ? yes : !yes;           // a rug is added on yes; a separate piece is removed on no
+    if (change && S.room.surfaces.indexOf(s) >= 0) {
+      remember(s);
+      var c = s.maskCanvas, g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data, m = q.m;
+      for (var i = 0; i < m.length; i++) { if (!m[i]) continue; var v = q.add ? Math.max(d[i * 4], m[i]) : Math.round(d[i * 4] * (1 - m[i] / 255)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; }
+      g.putImageData(id, 0, 0);
+      if (q.add) claim(s, m);
+      engine.free(s.tex); s.tex = engine.texFrom(c); s._area = null;
+      if (!S.room.pre) { engine.free(S.room.tex.shade); engine.free(S.room.tex.gloss); var lm = lightMaps(S.room); S.room.tex.shade = engine.texFrom(lm.shade); S.room.tex.gloss = engine.texFrom(lm.gloss); }
+      details(); render();
+    }
+    track('edit', 'doubt-' + q.kind + '-' + (yes ? 'yes' : 'no'));
+    A.i++; showAsk();
+  }
+  $('#ask').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  $('#ask').addEventListener('click', function (e) { e.stopPropagation(); });
+  $('#askYes').addEventListener('click', function () { answerAsk(true); });
+  $('#askNo').addEventListener('click', function () { answerAsk(false); });
+  function drawAsk(g, c) {
+    var q = S.ask.list[S.ask.i]; if (!q) return;
+    g.save(); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'destination-out'; g.drawImage(q.alpha, 0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.42; g.drawImage(q.tint, 0, 0, c.width, c.height); g.restore();
+  }
   function overlay() {
     var c = $('#overlay'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+    if (S.ask) { drawAsk(g, c); return; }
     if (!$('#canvasWrap').classList.contains('editing')) return;
     var s = curSurf();
     g.save(); g.globalAlpha = 0.32; g.drawImage(tint(s.maskCanvas), 0, 0); g.restore();

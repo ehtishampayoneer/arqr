@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/tiles/studio/app.css?v=95">
+<link rel="stylesheet" href="/tiles/studio/app.css?v=96">
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -66,6 +66,12 @@
           <canvas id="view"></canvas>
           <canvas id="overlay"></canvas>
           <div class="split" id="split" hidden><i></i><span class="tag l" id="tagL"></span><span class="tag r" id="tagR"></span></div>
+          <div class="ask" id="ask" hidden role="dialog" aria-live="polite">
+            <small id="askStep"></small>
+            <b>Is this part of your floor?</b>
+            <p id="askWhy"></p>
+            <div class="row"><button class="btn dark" type="button" id="askYes">Yes, tile it</button><button class="btn line" type="button" id="askNo">No</button></div>
+          </div>
           <div class="busy" id="busy" hidden><div><i></i><b id="busyText">Working…</b><small id="busySub"></small></div></div>
         </div>
         <div class="stage-bar">
@@ -189,6 +195,6 @@
 <script src="/tiles/studio/engine.js?v=8"></script>
 <script src="/tiles/studio/glb.js?v=2"></script>
 <script src="/tiles/studio/geom.js?v=2"></script>
-<script src="/tiles/studio/app.js?v=28"></script>
+<script src="/tiles/studio/app.js?v=29"></script>
 </body>
 </html>
