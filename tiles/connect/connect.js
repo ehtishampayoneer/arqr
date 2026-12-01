@@ -149,7 +149,12 @@
       box: p.boxM2, colour: '', grid: [1, 1], grout: { color: '#E6E1D8', width: p.kind === 'laid' ? 0 : 2 }, layouts: lay, surfaces: p.surfaces.slice(), link: p.link };
   }
   function proxied(u) { if (/cdn\.shopify\.com|\/cdn\/shop\//.test(u)) u += (u.indexOf('?') < 0 ? '?' : '&') + 'width=1400'; return STORE + '/img?u=' + encodeURIComponent(u); }
-  function img(u) { return new Promise(function (res, rej) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('photo')); }; i.src = proxied(u); }); }
+  // straight from the shop when its image host allows it (Shopify does), through our proxy when it does not
+  function loadPic(src) { return new Promise(function (res, rej) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('photo')); }; i.src = src; }); }
+  function img(u) {
+    var direct = /cdn\.shopify\.com|\/cdn\/shop\//.test(u) ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'width=1400' : u;
+    return loadPic(direct).catch(function () { return loadPic(proxied(u)); });
+  }
   function blob(c, q) {
     return new Promise(function (res) { c.toBlob(function (b) { if (b && b.type === 'image/webp') return res(b); c.toBlob(res, 'image/jpeg', q); }, 'image/webp', q); });
   }
@@ -250,7 +255,7 @@
     if (!on.length) { status('#s3status', 'Tick at least one product with a photo.', true); return; }
     $('#buildBtn').disabled = true; $('#bar').hidden = false; $('#texgrid').innerHTML = ''; status('#s3status', 'Cutting tiles from your photos…');
     var out = [], failed = 0;
-    pool(on, 6, function (p) {
+    pool(on, 10, function (p) {
       return cut(p).then(function (b) {
         var m = meta(p); m.texBlob = b.texBlob; m.thumbBlob = b.thumbBlob; out.push(m);
         if (out.length <= 48) $('#texgrid').insertAdjacentHTML('beforeend', '<figure><img src="' + URL.createObjectURL(b.thumbBlob) + '" alt=""><figcaption>' + esc(p.name) + '</figcaption></figure>');
