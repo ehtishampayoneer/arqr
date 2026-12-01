@@ -890,11 +890,12 @@
         (S.calc ? '\nNeeds: ' + areaTxt(S.calc.m2) + ' ' + UL() + ', ' + S.calc.boxes + ' boxes, about ' + money(S.calc.cost) : '') +
         (f.get('address') ? '\nPost the sample to: ' + f.get('address') : '') + '\nOffers: ' + (f.get('optin') ? 'yes' : 'no') + '\n\n' + (f.get('note') || '');
       // the store's dashboard gets the request even if the email step fails
+      track('lead', kind);
       if (SHOP && SHOP !== 'preview') fetch(STORE + '/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop: SHOP, kind: kind, name: f.get('name'), email: f.get('email'), phone: f.get('phone'), product: p ? p.name : '', message: msg }) }).catch(function () {});
       fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.get('name'), email: f.get('email'), phone: f.get('phone'), message: msg, sample: kind === 'sample' }) })
         .then(function (r) { return r.json(); }).then(function (r) {
           if (!r.ok) throw new Error(r.error);
-          track('lead', kind); closeModal(); toast(kind === 'sample' ? 'Sample ordered. Check your email.' : 'Sent. The store will reply soon.');
+          closeModal(); toast(kind === 'sample' ? 'Sample ordered. Check your email.' : 'Sent. The store will reply soon.');
           if (kind === 'quote') { S.quote = []; store('quote', S.quote); details(); }
         }).catch(function () { btn.disabled = false; btn.textContent = 'Try again'; toast('That did not send. Try again.'); });
     });

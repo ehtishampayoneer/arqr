@@ -84,3 +84,4 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:13px}
   .grid2{grid-template-columns:1fr}
 }
 .flag.ok{background:#E3F2EA;color:#1E7F4F}
+@media (max-width:560px){.p>label,.p>.cell{grid-column:1/-1}.p .pr input{width:110px}.p .pr select{flex:1}}
