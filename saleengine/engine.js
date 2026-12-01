@@ -403,7 +403,7 @@ function vReports() {
 }
 /* ---------------------------------------------------------------- Tile & Floor Studio (sample data, like the rest of the demo) */
 var TILES = null;
-fetch('/tiles/products.json?v=2').then(function (r) { return r.json(); }).then(function (j) { TILES = j; if (S.view === 'studio') render(); }).catch(function () {});
+fetch('/tiles/products.json?v=3').then(function (r) { return r.json(); }).then(function (j) { TILES = j; if (S.view === 'studio') render(); }).catch(function () {});
 function seeded(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
 function vStudio() {
   var st = store(), n = S.range, k = n / 30, R = seeded(st.slug + ':' + n), Rp = seeded(st.slug + ':prev:' + n);

@@ -1651,5 +1651,956 @@
   "box": 15,
   "note": "2.5 L tin covers about 15 m² in two coats",
   "unit": "tin"
+ },
+ {
+  "id": "metro-gloss-white",
+  "name": "Metro Gloss White",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 24.9,
+  "box": 1.0,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4E0D8",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-cream",
+  "name": "Metro Cream",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 24.9,
+  "box": 1.0,
+  "colour": "Beige",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E2D8C4",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-sage",
+  "name": "Metro Sage",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 27.9,
+  "box": 1.0,
+  "colour": "Green",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4E0D8",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-duck-egg",
+  "name": "Metro Duck Egg",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 27.9,
+  "box": 1.0,
+  "colour": "Blue",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4E0D8",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-navy",
+  "name": "Metro Navy",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 27.9,
+  "box": 1.0,
+  "colour": "Blue",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#D8D4CC",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-forest",
+  "name": "Metro Forest Green",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 27.9,
+  "box": 1.0,
+  "colour": "Green",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#D8D4CC",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-charcoal",
+  "name": "Metro Charcoal",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 27.9,
+  "box": 1.0,
+  "colour": "Black",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#B8B4AC",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-blush",
+  "name": "Metro Blush",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 27.9,
+  "box": 1.0,
+  "colour": "Pink",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E8E0D8",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-clay",
+  "name": "Metro Terracotta Clay",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 27.9,
+  "box": 1.0,
+  "colour": "Orange",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E0D6C8",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-butter",
+  "name": "Metro Butter Yellow",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   15,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 27.9,
+  "box": 1.0,
+  "colour": "Yellow",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#ECE6D6",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-long-white",
+  "name": "Long Metro White",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   30,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 32.9,
+  "box": 1.0,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4E0D8",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-long-black",
+  "name": "Long Metro Black",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   30,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 32.9,
+  "box": 1.0,
+  "colour": "Black",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#8A8680",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "metro-long-grey",
+  "name": "Long Metro Dove Grey",
+  "collection": "Metro",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   30,
+   7.5
+  ],
+  "finish": "glazed",
+  "price": 32.9,
+  "box": 1.0,
+  "colour": "Grey",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4E0D8",
+   "width": 2
+  },
+  "layouts": [
+   "brick",
+   "straight",
+   "vertical",
+   "herringbone",
+   "third"
+  ],
+  "surfaces": [
+   "wall"
+  ]
+ },
+ {
+  "id": "zellige-blanc",
+  "name": "Zellige Blanc",
+  "collection": "Fes",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   10,
+   10
+  ],
+  "finish": "glazed",
+  "price": 89.9,
+  "box": 0.5,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#DCD6CA",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "note": "Handmade: every tile differs a little in colour and surface."
+ },
+ {
+  "id": "zellige-emerald",
+  "name": "Zellige Emerald",
+  "collection": "Fes",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   10,
+   10
+  ],
+  "finish": "glazed",
+  "price": 89.9,
+  "box": 0.5,
+  "colour": "Green",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#DCD6CA",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "note": "Handmade: every tile differs a little in colour and surface."
+ },
+ {
+  "id": "zellige-teal",
+  "name": "Zellige Teal",
+  "collection": "Fes",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   10,
+   10
+  ],
+  "finish": "glazed",
+  "price": 89.9,
+  "box": 0.5,
+  "colour": "Blue",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#DCD6CA",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "note": "Handmade: every tile differs a little in colour and surface."
+ },
+ {
+  "id": "zellige-sand",
+  "name": "Zellige Sand",
+  "collection": "Fes",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   10,
+   10
+  ],
+  "finish": "glazed",
+  "price": 89.9,
+  "box": 0.5,
+  "colour": "Beige",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#DCD6CA",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "note": "Handmade: every tile differs a little in colour and surface."
+ },
+ {
+  "id": "zellige-rose",
+  "name": "Zellige Rose",
+  "collection": "Fes",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   10,
+   10
+  ],
+  "finish": "glazed",
+  "price": 89.9,
+  "box": 0.5,
+  "colour": "Pink",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#DCD6CA",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "note": "Handmade: every tile differs a little in colour and surface."
+ },
+ {
+  "id": "zellige-cobalt",
+  "name": "Zellige Cobalt",
+  "collection": "Fes",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   10,
+   10
+  ],
+  "finish": "glazed",
+  "price": 89.9,
+  "box": 0.5,
+  "colour": "Blue",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#DCD6CA",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "wall"
+  ],
+  "note": "Handmade: every tile differs a little in colour and surface."
+ },
+ {
+  "id": "hex-white",
+  "name": "Hexagon Matt White",
+  "collection": "Geometrica",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   23
+  ],
+  "finish": "matt",
+  "price": 46.9,
+  "box": 0.86,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#A9A49B",
+   "width": 2
+  },
+  "layouts": [
+   "hex"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "hex-charcoal",
+  "name": "Hexagon Charcoal",
+  "collection": "Geometrica",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   23
+  ],
+  "finish": "matt",
+  "price": 46.9,
+  "box": 0.86,
+  "colour": "Black",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#D8D4CC",
+   "width": 2
+  },
+  "layouts": [
+   "hex"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "hex-sage",
+  "name": "Hexagon Sage",
+  "collection": "Geometrica",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   23
+  ],
+  "finish": "matt",
+  "price": 46.9,
+  "box": 0.86,
+  "colour": "Green",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4E0D8",
+   "width": 2
+  },
+  "layouts": [
+   "hex"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "hex-terracotta",
+  "name": "Hexagon Terracotta",
+  "collection": "Geometrica",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   23
+  ],
+  "finish": "matt",
+  "price": 46.9,
+  "box": 0.86,
+  "colour": "Orange",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#D8CCBC",
+   "width": 2
+  },
+  "layouts": [
+   "hex"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "hex-marble-white",
+  "name": "Hexagon Gloss White",
+  "collection": "Geometrica",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   23
+  ],
+  "finish": "glazed",
+  "price": 46.9,
+  "box": 0.86,
+  "colour": "White",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#D8D4CC",
+   "width": 2
+  },
+  "layouts": [
+   "hex"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "encaustic-azul",
+  "name": "Encaustic Azul",
+  "collection": "Hydraulic",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   20
+  ],
+  "finish": "matt",
+  "price": 64.9,
+  "box": 0.48,
+  "colour": "Blue",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4DED2",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "encaustic-noir",
+  "name": "Encaustic Noir",
+  "collection": "Hydraulic",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   20
+  ],
+  "finish": "matt",
+  "price": 64.9,
+  "box": 0.48,
+  "colour": "Black",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4DED2",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "encaustic-verde",
+  "name": "Encaustic Verde",
+  "collection": "Hydraulic",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   20
+  ],
+  "finish": "matt",
+  "price": 64.9,
+  "box": 0.48,
+  "colour": "Green",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4DED2",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "encaustic-terra",
+  "name": "Encaustic Terra",
+  "collection": "Hydraulic",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   20
+  ],
+  "finish": "matt",
+  "price": 64.9,
+  "box": 0.48,
+  "colour": "Orange",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4DED2",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "encaustic-grigio",
+  "name": "Encaustic Grigio",
+  "collection": "Hydraulic",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   20
+  ],
+  "finish": "matt",
+  "price": 64.9,
+  "box": 0.48,
+  "colour": "Grey",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4DED2",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
+ },
+ {
+  "id": "encaustic-rosa",
+  "name": "Encaustic Rosa",
+  "collection": "Hydraulic",
+  "category": "tile",
+  "kind": "tile",
+  "size": [
+   20,
+   20
+  ],
+  "finish": "matt",
+  "price": 64.9,
+  "box": 0.48,
+  "colour": "Pink",
+  "grid": [
+   2,
+   2
+  ],
+  "grout": {
+   "color": "#E4DED2",
+   "width": 1.5
+  },
+  "layouts": [
+   "straight",
+   "diagonal"
+  ],
+  "surfaces": [
+   "floor",
+   "wall"
+  ]
  }
 ]

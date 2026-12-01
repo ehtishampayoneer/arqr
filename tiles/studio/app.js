@@ -24,7 +24,7 @@
   var engine, texCache = {};
 
   /* ================================================================ data */
-  Promise.all([fetch(BASE + 'products.json?v=2').then(function (r) { return r.json(); }), fetch(BASE + 'rooms/rooms.json?v=2').then(function (r) { return r.json(); })])
+  Promise.all([fetch(BASE + 'products.json?v=3').then(function (r) { return r.json(); }), fetch(BASE + 'rooms/rooms.json?v=2').then(function (r) { return r.json(); })])
     .then(function (d) {
       S.products = d[0]; S.products.forEach(function (p) { S.byId[p.id] = p; });
       S.rooms = d[1];
