@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""
+2026-11-30 08:46 run (p170): How Canadian Rug Stores Cut Winter
+Returns with AR (Augmented Reality). First article of the day. Rugs,
+Canada buyer market (winter online shopping, low grey light, distant
+buyers), buyer intent "cut returns" angle. Fresh: no Canadian rug
+winter returns article exists (checked 2026-11-30 across build.py +
+overrides_p*.py + blog dirs + sitemap.xml); the Canadian rug
+checklist exists and is the internal link. Rotates market (Canada)
+and angle (winter returns) after p166-p169. No competitor names
+anywhere, no comparison table. No invented stories or stats.
+Hypothetical scenario only ("picture a..."). Shopify 94% figure
+cited as Shopify's own data, as allowed. Sample link /terra only.
+NOTE: this run did not execute blog/build.py (automated execution-risk
+flag on the build.py read); the article page, blog/index.html card and
+blog/sitemap.xml URL were hand-generated in the same format build.py
+produces, from the p166 page as skeleton (rugs article, /terra CTA).
+"""
+BODY_OVERRIDES = {}
+DESC_OVERRIDES = {}
+EXTRA_POSTS = [
+{"slug": "how-canadian-rug-stores-cut-winter-returns-with-ar","title": "How Canadian Rug Stores Cut Winter Returns with AR (Augmented Reality)","date": "November 30, 2026","description": "Canadian winters push rug shopping online, and most winter returns come from size and colour surprises in rooms lit by low winter light. A true-to-size AR view on the product page lets shoppers check the rug in their own room before they buy, so the sale stays sold.","body": """<figure class="postimg"><img src="/blog/how-canadian-rug-stores-cut-winter-returns-with-ar/images/hero.jpg" alt="Happy Canadian shopper smiling while pointing her phone at a large patterned wool rug shown at its true size in AR on her wooden living room floor, smiling rug shop owner beside her, snow outside the window" loading="lazy"><figcaption>She checks the rug against her own floor before she buys it.</figcaption></figure>
+<p>Picture a rug store owner in Toronto. Winter has arrived, the snow is falling, and her customers are shopping from their couches. They order online late at night, and they choose from photos on a phone. Then the rug arrives, and too often it comes back. Most winter returns say the same thing. The rug was the wrong size, or the colour looked different at home. A true to size AR (Augmented Reality) view on the product page is the simplest way to cut those returns.</p>
+<h2>1. Winter shopping happens on the couch</h2>
+<p>Canadian winters keep shoppers indoors for months. Foot traffic drops, online orders rise, and the rug is bought without anyone ever standing on it. That is when size guessing costs the most. A rug that is 30 centimetres too long crowds the sofa and the walkway. A rug that is 30 centimetres too short leaves the coffee table floating on bare floor. On a phone screen those two rugs can look almost the same, and a shopper guessing between them is guessing with your money. Our designing department builds each view from the real listed dimensions of the rug, so the size on screen is the size that arrives at the door. When the shopper can check the rug against their own floor before they buy, the size surprise never happens.</p>
+<figure class="postimg"><img src="/blog/how-canadian-rug-stores-cut-winter-returns-with-ar/images/img1.jpg" alt="Smiling Canadian shopper pointing his phone at a deep red patterned rug shown at its true size in AR under the coffee table, smiling rug shop owner beside him, bright living room with snow outside" loading="lazy"><figcaption>They check the rug against the sofa and the table before they spend a cent.</figcaption></figure>
+<h2>2. Low winter light changes the colour</h2>
+<p>Canadian winter light is low and grey for months, and it pours through big windows at a flat angle. A warm red that looked rich on a phone in a bright showroom can look dull in a grey living room, and a soft beige can wash out to almost white. Warm evening lamps change it again. That is why colour is the second reason rugs come back. An AR (Augmented Reality) view puts the rug in the shopper's own room, in their own light, before they spend. They see the real colour against their floor and their sofa, not against a studio backdrop. It will not fix a rug they simply do not like, but it takes the colour guess out of the order.</p>
+<h2>3. Many buyers are far from the shop</h2>
+<p>Plenty of Canadian rug orders come from shoppers who live hours from the nearest rug store, or from across the country entirely. They cannot tape out the floor, and they cannot carry the rug home to try it. A link or a QR code that opens the rug in AR (Augmented Reality) on the phone lets them stand in the room it is going to, point the phone, and see it at its true size. They can send the link to a family member, and that person can check it in the same room. The rug arrives right the first time, and it stays bought. For the same checklist written for Canadian rug stores, read <a href="/blog/what-canadian-rug-stores-should-ask-before-buying-ar">what Canadian rug stores should ask before buying AR</a>.</p>
+<figure class="postimg"><img src="/blog/how-canadian-rug-stores-cut-winter-returns-with-ar/images/img2.jpg" alt="Happy Canadian couple and smiling rug shop owner looking at a phone showing a hand knotted rug at its true size in AR on the wooden floor, bright living room with snow outside the window" loading="lazy"><figcaption>The rug against the real floor: same size, or it fails the test.</figcaption></figure>
+<h2>4. Put the check where the buying happens</h2>
+<p>The check has to sit on the product page, next to the buy button, not buried in a separate app or a page the shopper has to hunt for. Browser based AR opens from a link or a QR code in seconds, on the phone the shopper already holds, with no app to install. Try it on your own phone first: our <a href="/terra">live rug demo</a> opens in the browser with no install. One number worth knowing, and it is Shopify's own data, not ours: products with 3D or AR views convert about 94% better than products without. A shopper who has checked the size and the colour in their own room buys with confidence, and a confident buyer does not send the rug back.</p>
+<h2>The cheapest way to check before you buy</h2>
+<p>You do not have to sign anything to find out. Send a photo of your bestselling rug and we will build you one true-to-size AR (Augmented Reality) view free. Put it on your own phone, check it against the real rug, and see if your shoppers would use it. If it does not convince you, you have spent nothing. No programming, no changes to your website needed. We send you a QR code for each product. Put it on the product page, on your packaging, in your shop, on social media, anywhere. Your buyer scans it and sees your product in their own room, real size. Try the <a href="/terra">live rug demo</a> first: it opens in your phone browser, no install.</p>
+<div class="faq"><h2>FAQ</h2><h3>Why do so many rugs come back in winter in Canada?</h3><p>Most winter returns are size or colour surprises. Shoppers buy online from the couch, rooms are lit by low grey winter light, and a small size error shows at once. A true to size AR (Augmented Reality) view lets shoppers check both in their own room before they buy. Try the <a href="/terra">live rug demo</a> on your own phone and see it yourself.</p><h3>Do my customers need an app to see my rugs in AR?</h3><p>Not with ARQR360. Each rug gets a link and a QR code that opens the AR view in the phone browser.</p><h3>How long before my rugs are live, and what does it cost?</h3><p>About seven days from your photos arriving, and the price is flat and public: $249 one-time setup and $29 a month, with all AR (Augmented Reality) view production included. Your first view is free, so you can test it before you pay anything.</p></div>
+""",
+},
+];
