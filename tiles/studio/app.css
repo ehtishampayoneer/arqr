@@ -207,3 +207,6 @@ model-viewer{width:100%;height:min(62vh,520px);background:var(--soft);border-rad
 .seg.wrap{flex-wrap:wrap;border-radius:14px}
 .swatches.paints button{width:30px;height:30px}
 .swatches.paints button.keep{background:repeating-linear-gradient(45deg,#fff 0 6px,#eee 6px 12px)!important}
+
+.swatches.mixsw button{width:44px;height:44px;border-radius:8px;background-size:cover}
+#mixShare{margin:8px 0}

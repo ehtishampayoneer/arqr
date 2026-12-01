@@ -25,6 +25,7 @@
     'uniform float uSwap;          // 1 when the tile was turned long-side-first for herringbone, chevron and basket',
     'uniform vec3 uGroutCol;',
     'uniform float uSeed;',
+    'uniform float uMix, uMixMode, uMixK;   // two-tile mix: 1 = draw the first tile set, 2 = the second; mode 0 chequerboard, 1 random with share uMixK',
     '',
     'float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21) + uSeed); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
     'vec3 lin(vec3 c){ return pow(c, vec3(2.2)); }',
@@ -115,6 +116,10 @@
     '  else c = straight(q, t);',
     '  vec2 l = c.xy;',
     '  float id = c.z;',
+    '  if (uMix > 0.5) {',
+    '    float pk = uMixMode < 0.5 ? mod(floor(qd.x / t.x) + floor(qd.y / t.y), 2.0) : step(fract(id * 17.31 + 0.13), uMixK - 1e-4);',
+    '    if ((pk > 0.5) != (uMix > 1.5)) { o = photo; return; }',
+    '  }',
     '  float faces = uGrid.x * uGrid.y;',
     '  float f = floor(fract(id * 7.13) * faces);',
     '  vec2 uv = l / t;',
@@ -190,7 +195,7 @@
     var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
     this.u = {};
-    var names = ['uVR', 'uSwap', 'uFlip', 'uPhoto', 'uShade', 'uGloss', 'uMask', 'uAtlas', 'uImg', 'uHi', 'uTile', 'uGrid', 'uPlank', 'uSeamless', 'uLayout', 'uRot',
+    var names = ['uMix', 'uMixMode', 'uMixK', 'uVR', 'uSwap', 'uFlip', 'uPhoto', 'uShade', 'uGloss', 'uMask', 'uAtlas', 'uImg', 'uHi', 'uTile', 'uGrid', 'uPlank', 'uSeamless', 'uLayout', 'uRot',
       'uGrout', 'uGlossK', 'uHasGloss', 'uFlat', 'uMode', 'uSplit', 'uSide', 'uShift', 'uGroutCol', 'uSeed'];
     for (var i = 0; i < names.length; i++) this.u[names[i]] = gl.getUniformLocation(pr, names[i]);
     // two framebuffers to ping-pong surfaces on top of each other
@@ -295,6 +300,7 @@
         gl.uniform1f(u.uHasGloss, P.useGloss ? 1 : 0);
         gl.uniform1f(u.uFlat, P.flat ? 1 : 0);
         gl.uniform2f(u.uVR, P.vmin != null ? P.vmin : -1e4, P.vmax != null ? P.vmax : 1e4);
+        gl.uniform1f(u.uMix, P.mix || 0); gl.uniform1f(u.uMixMode, P.mixMode === 'random' ? 1 : 0); gl.uniform1f(u.uMixK, P.mixK != null ? P.mixK : 0.5);
       }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (!last) { src = this.fb[k].tex; k = 1 - k; }

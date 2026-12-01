@@ -480,7 +480,9 @@
   function lookFor(p, prev) {
     prev = prev || {};
     var lay = p.layouts.indexOf(prev.layout) >= 0 ? prev.layout : p.layouts[0];
-    return { id: p.id, layout: lay, rotation: prev.rotation || 0, groutColor: (p.grout && p.grout.color) || '#E6E1D8', groutWidth: p.grout ? p.grout.width : 0 };
+    var l = { id: p.id, layout: lay, rotation: prev.rotation || 0, groutColor: (p.grout && p.grout.color) || '#E6E1D8', groutWidth: p.grout ? p.grout.width : 0 };
+    if (prev.mix && prev.mixId !== p.id && mixFits(p, S.byId[prev.mixId])) { l.mix = prev.mix; l.mixId = prev.mixId; l.mixK = prev.mixK; if (l.mix === 'chequer' && !/^(straight|diagonal)$/.test(l.layout)) l.layout = 'straight'; }
+    return l;
   }
   function choose(p) {
     var prev = S.looks[S.sel];
@@ -506,7 +508,18 @@
       function pass(look, side) {
         if (!look) return; var p = S.byId[look.id]; if (!p || !texCache[p.id]) { if (p) loadTex(p).then(render); return; }
         var k = s.scale || 1, hgt = s.kind !== 'floor' && s.Hm && look.height ? look.height / k : null;
-        passes.push({ mask: s.tex, Hi: g.Hi, product: p, atlas: texCache[p.id], look: look, useGloss: s.kind === 'floor', side: side, vmax: hgt });
+        var pb = look.mix && S.byId[look.mixId];
+        if (pb && !texCache[pb.id]) { loadTex(pb).then(render); pb = null; }
+        function put(mask, Hi, gloss, extra) {
+          var o = { mask: mask, Hi: Hi, product: p, atlas: texCache[p.id], look: look, useGloss: gloss, side: side };
+          for (var k2 in extra) o[k2] = extra[k2];
+          if (!pb) { passes.push(o); return; }
+          var share = look.mix === 'chequer' ? 0.5 : (look.mixK || 0.5), b = {};
+          o.mix = 1; o.mixMode = look.mix; o.mixK = share; passes.push(o);
+          for (k2 in o) b[k2] = o[k2];
+          b.mix = 2; b.atlas = texCache[pb.id]; b.product = Object.assign({}, pb, { size: p.size }); passes.push(b);
+        }
+        put(s.tex, g.Hi, s.kind === 'floor', { vmax: hgt });
         if (hgt && look.above) {                       // paint on the wall above the tiles
           var pa = S.byId[look.above];
           if (pa && texCache[pa.id]) passes.push({ mask: s.tex, Hi: g.Hi, product: pa, atlas: texCache[pa.id], look: { id: pa.id, layout: 'laid', rotation: 0 }, useGloss: false, side: side, vmin: hgt });
@@ -516,7 +529,7 @@
         (R.mirrors || []).forEach(function (m) {
           if (m.of !== s.name) return;
           var gm = surfaceH({ Hm: m.Hm, scale: s.scale }, R.W, R.H);
-          passes.push({ mask: m.tex, Hi: gm.Hi, product: p, atlas: texCache[p.id], look: look, useGloss: false, side: side });
+          put(m.tex, gm.Hi, false, {});
         });
       }
       if (S.compare && s.name === S.sel) { pass(S.compare.left, 'left'); pass(S.looks[s.name], 'right'); }
@@ -526,7 +539,7 @@
     fitCanvas();
     overlay();
     var l = S.looks[S.sel], p = l && S.byId[l.id];
-    $('#current').innerHTML = (curSurf().label || SURF_NAMES[S.sel] || S.sel) + ': ' + (p ? '<b>' + esc(p.name) + '</b> · ' + esc(LAYOUT_NAMES[l.layout] || '') : 'original');
+    $('#current').innerHTML = (curSurf().label || SURF_NAMES[S.sel] || S.sel) + ': ' + (p ? '<b>' + esc(p.name) + '</b>' + (mixOf(l) ? ' + <b>' + esc(mixOf(l).name) + '</b>' : '') + ' · ' + esc(LAYOUT_NAMES[l.layout] || '') + (mixOf(l) ? (l.mix === 'chequer' ? ', chequerboard' : ', mixed') : '') : 'original');
   }
   function fitCanvas() {
     var wrap = $('#canvasWrap'), R = S.room, cw = wrap.clientWidth, ch = wrap.clientHeight;
@@ -609,6 +622,7 @@
     $('#layouts').innerHTML = all.map(function (k) { var ok = p.layouts.indexOf(k) >= 0; return '<button type="button" data-l="' + k + '"' + (ok ? '' : ' disabled') + ' class="' + (l.layout === k ? 'on' : '') + '"><canvas width="128" height="88" data-icon="' + k + '"></canvas>' + LAYOUT_NAMES[k] + '</button>'; }).join('');
     $$('#layouts canvas').forEach(function (c) { icon(c, c.dataset.icon); });
     $('#rot').value = l.rotation; $('#rotOut').textContent = l.rotation + '°';
+    mixPane(l, p);
     $('#groutBox').hidden = p.kind === 'laid';
     $('#grouts').innerHTML = GROUTS.map(function (g) { return '<button type="button" data-g="' + g + '" style="background:' + g + '" class="' + (l.groutColor.toLowerCase() === g.toLowerCase() ? 'on' : '') + '" aria-label="Grout ' + g + '"></button>'; }).join('') +
       '<label title="Any colour"><input type="color" id="gcustom" value="' + l.groutColor + '"></label>';
@@ -638,13 +652,53 @@
     else if (k === 'hex') { var r = 11; for (y = 0, i = 0; y < H + r; y += r * 1.5, i++) for (x = (i % 2) * r * 0.866; x < W + r; x += r * 1.732) { g.beginPath(); for (var t = 0; t < 6; t++) { var an = Math.PI / 6 + t * Math.PI / 3; g.lineTo(x + r * Math.cos(an), y + r * Math.sin(an)); } g.closePath(); g.stroke(); } }
   }
   function setLook(k, v) { var l = S.looks[S.sel]; if (!l) return; l[k] = v; render(); }
+  /* ---- two tiles in one pattern: a chequerboard, or a random mix. The second tile takes the
+     first one's size and grout, so it has to be the same size. */
+  function mixOf(l) { var b = l && l.mix && S.byId[l.mixId]; return b && mixFits(S.byId[l.id], b) ? b : null; }
+  function mixFits(a, b) { return !!(a && b && a.id !== b.id && a.kind === 'tile' && b.kind === 'tile' && a.size[0] === b.size[0] && a.size[1] === b.size[1]); }
+  function mixChoices(p) {
+    var kind = curSurf().kind === 'floor' ? 'floor' : 'wall';
+    return S.products.filter(function (q) { return mixFits(p, q) && q.surfaces.indexOf(kind) >= 0; })
+      .sort(function (a, b) { return (a.colour === p.colour) - (b.colour === p.colour); });   // other colours first: a mix is about contrast
+  }
+  function mixPane(l, p) {
+    var box = $('#mixBox'), opts = p.kind === 'tile' ? mixChoices(p) : [];
+    box.hidden = p.kind !== 'tile' || p.category === 'paint';
+    if (box.hidden) return;
+    var cheqOk = p.layouts.indexOf('straight') >= 0;
+    $$('#mixSeg button').forEach(function (b) { b.classList.toggle('on', (b.dataset.m || '') === (l.mix || '')); b.disabled = !!b.dataset.m && (!opts.length || (b.dataset.m === 'chequer' && !cheqOk)); });
+    $('#mixMore').hidden = !l.mix;
+    if (!opts.length) { $('#mixMore').hidden = false; $('#mixSw').innerHTML = ''; $('#mixShare').hidden = true; $('#mixHint').textContent = 'No other tile in the range comes in ' + p.size[0] + ' × ' + p.size[1] + ' cm, so this one can\'t be mixed.'; return; }
+    if (!l.mix) return;
+    $('#mixShare').hidden = l.mix !== 'random';
+    $$('#mixShare button').forEach(function (b) { b.classList.toggle('on', +b.dataset.k === (l.mixK || 0.5)); });
+    $('#mixSw').innerHTML = opts.map(function (q) { return '<button type="button" data-p="' + q.id + '" title="' + esc(q.name) + '" aria-label="' + esc(q.name) + '" style="background-image:url(' + BASE + 'products/' + q.id + '/thumb.webp)" class="' + (l.mixId === q.id ? 'on' : '') + '"></button>'; }).join('');
+    var b = S.byId[l.mixId];
+    $('#mixHint').textContent = b ? 'With ' + b.name + '. Both are ' + p.size[0] + ' × ' + p.size[1] + ' cm, so they share one grid.' : '';
+  }
+  $('#mixSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.disabled) return; var l = S.looks[S.sel], p = l && S.byId[l.id]; if (!p) return;
+    l.mix = b.dataset.m || null;
+    if (l.mix) {
+      if (!mixFits(p, S.byId[l.mixId])) l.mixId = mixChoices(p)[0].id;
+      if (l.mix === 'random' && !l.mixK) l.mixK = 0.5;
+      if (l.mix === 'chequer' && !/^(straight|diagonal)$/.test(l.layout)) l.layout = 'straight';
+      loadTex(S.byId[l.mixId]).then(render);
+    }
+    track('mix', l.mix || 'none'); layoutPane(); details(); render();
+  });
+  $('#mixShare').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; setLook('mixK', +b.dataset.k); layoutPane(); details(); });
+  $('#mixSw').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var q = S.byId[b.dataset.p];
+    loadTex(q).then(render); setLook('mixId', q.id); layoutPane(); details();
+  });
   $('#heightSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; setLook('height', +b.dataset.h || 0); layoutPane(); details(); });
   $('#aboveSw').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; var id = b.dataset.p || null;
     if (id && !texCache[id]) loadTex(S.byId[id]).then(render);
     setLook('above', id); layoutPane();
   });
-  $('#layouts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; setLook('layout', b.dataset.l); layoutPane(); details(); });
+  $('#layouts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; var l = S.looks[S.sel]; if (l && l.mix === 'chequer' && !/^(straight|diagonal)$/.test(b.dataset.l)) { l.mix = 'random'; l.mixK = l.mixK || 0.5; toast('A chequerboard needs a straight or diagonal grid, so this is now a random mix.'); } setLook('layout', b.dataset.l); layoutPane(); details(); });
   $('#rot').addEventListener('input', function (e) { $('#rotOut').textContent = e.target.value + '°'; setLook('rotation', +e.target.value); });
   $$('.quick button').forEach(function (b) { b.addEventListener('click', function () { setLook('rotation', +b.dataset.r); layoutPane(); }); });
   $('#grouts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; setLook('groutColor', b.dataset.g); layoutPane(); });
@@ -662,12 +716,12 @@
       '<div class="dhead"><img src="' + BASE + 'products/' + p.id + '/thumb.webp" alt="" data-zoom="' + p.id + '" title="See it close up"><div><small>' + esc(p.collection) + ' · ' + esc(CAT[p.category] || p.category) + '</small><h2>' + esc(p.name) + '</h2>' +
       '<div class="dprice">' + money(p.price) + ' <span>per m²</span></div></div></div>' +
       '<dl class="specs"><dt>Size</dt><dd>' + (p.kind === 'laid' ? (p.category === 'carpet' ? '4 m wide roll' : 'As laid') : p.size[0] + ' × ' + p.size[1] + ' cm') + '</dd><dt>Finish</dt><dd>' + esc(cap(p.finish)) + '</dd><dt>Colour</dt><dd>' + esc(p.colour) + '</dd>' +
-      '<dt>Suits</dt><dd>' + p.surfaces.map(function (x) { return SURF_NAMES[x] || x; }).join(', ') + '</dd><dt>' + (p.category === 'paint' ? 'Tin covers' : 'Box covers') + '</dt><dd>' + p.box + ' m²' + (p.category === 'paint' ? ' (two coats)' : '') + '</dd>' + (l.layout ? '<dt>Pattern</dt><dd>' + LAYOUT_NAMES[l.layout] + (l.rotation ? ', ' + l.rotation + '°' : '') + '</dd>' : '') + '</dl>' +
+      '<dt>Suits</dt><dd>' + p.surfaces.map(function (x) { return SURF_NAMES[x] || x; }).join(', ') + '</dd><dt>' + (p.category === 'paint' ? 'Tin covers' : 'Box covers') + '</dt><dd>' + p.box + ' m²' + (p.category === 'paint' ? ' (two coats)' : '') + '</dd>' + (l.layout ? '<dt>Pattern</dt><dd>' + LAYOUT_NAMES[l.layout] + (l.rotation ? ', ' + l.rotation + '°' : '') + (mixOf(l) ? ', ' + (l.mix === 'chequer' ? 'chequerboard' : 'random mix') + ' with ' + esc(mixOf(l).name) : '') + '</dd>' : '') + '</dl>' +
       '<div class="calc"><h3>How much do I need?</h3>' +
       '<div class="row">Area <input id="cArea" type="number" min="0.5" step="0.1" value="' + area + '"> m²</div>' +
       (typed ? '' : '<p class="calc-note">' + (s.kind === 'floor' ? 'The floor you can see in ' + (S.room.demo ? 'this photo' : 'your photo') + ', including under furniture' : 'The wall you can see in ' + (S.room.demo ? 'this photo' : 'your photo')) + (S.room.demo ? '' : ', so about right') + '. Change it if you know the exact size.</p>') +
       '<div class="row">Extra for cuts <select id="cWaste">' + [5, 10, 15, 20].map(function (w) { return '<option' + (w === waste ? ' selected' : '') + '>' + w + '</option>'; }).join('') + '</select> %</div>' +
-      '<div class="res"><div><b id="rM2"></b><small>m² to order</small></div><div><b id="rBox"></b><small>' + (p.category === 'carpet' ? 'm² (roll)' : p.category === 'paint' ? 'tins' : 'boxes') + '</small></div><div><b id="rCost"></b><small>estimate</small></div></div></div>' +
+      (mixOf(l) ? '<p class="calc-note" id="mixCalc"></p>' : '') + '<div class="res"><div><b id="rM2"></b><small>m² to order</small></div><div><b id="rBox"></b><small>' + (p.category === 'carpet' ? 'm² (roll)' : p.category === 'paint' ? 'tins' : 'boxes') + '</small></div><div><b id="rCost"></b><small>estimate</small></div></div></div>' +
       '<div class="acts">' +
       '<button class="btn" type="button" data-act="sample">Order a free sample</button>' +
       '<button class="btn dark" type="button" data-act="quote">Add to quote</button>' +
@@ -681,9 +735,16 @@
     $('#cWaste').addEventListener('input', calc);
     function calc() {
       var a = +$('#cArea').value || 0, w = +$('#cWaste').value / 100, need = a * (1 + w);
-      var boxes = p.category === 'carpet' ? Math.ceil(need * 10) / 10 : Math.ceil(need / p.box);
+      var pb = mixOf(l), sb = pb ? (l.mix === 'chequer' ? 0.5 : (l.mixK || 0.5)) : 0;
+      var boxes = p.category === 'carpet' ? Math.ceil(need * 10) / 10 : Math.ceil(need * (1 - sb) / p.box);
       var m2 = p.category === 'carpet' ? boxes : boxes * p.box;
-      $('#rM2').textContent = (Math.round(m2 * 10) / 10) + ''; $('#rBox').textContent = boxes; $('#rCost').textContent = money(m2 * p.price).replace(/\.\d+$/, '');
+      S.calcB = null;
+      if (pb) {
+        var bb = Math.ceil(need * sb / pb.box); S.calcB = { id: pb.id, name: pb.name, boxes: bb, m2: bb * pb.box, cost: bb * pb.box * pb.price };
+        $('#mixCalc').textContent = Math.round((1 - sb) * 100) + '% ' + p.name + ' (' + boxes + ' boxes) and ' + Math.round(sb * 100) + '% ' + pb.name + ' (' + bb + ' boxes).';
+      }
+      var cost = m2 * p.price + (S.calcB ? S.calcB.cost : 0);
+      $('#rM2').textContent = (Math.round((m2 + (S.calcB ? S.calcB.m2 : 0)) * 10) / 10) + ''; $('#rBox').textContent = boxes + (S.calcB ? ' + ' + S.calcB.boxes : ''); $('#rCost').textContent = money(cost).replace(/\.\d+$/, '');
       S.calc = { area: a, waste: w * 100, boxes: boxes, m2: m2, cost: m2 * p.price };
     }
   }
@@ -728,7 +789,9 @@
     var l = S.looks[S.sel], p = S.byId[l.id], a = b.dataset.act || 'zoom';
     if (a === 'sample') leadForm('sample', p);
     else if (a === 'contact') leadForm('contact', p);
-    else if (a === 'quote') { S.quote = S.quote.filter(function (x) { return x.id !== p.id; }); S.quote.push({ id: p.id, name: p.name, m2: S.calc.m2, boxes: S.calc.boxes, cost: S.calc.cost, layout: l.layout }); store('quote', S.quote); track('quote', p.id); toast('Added to your quote'); details(); }
+    else if (a === 'quote') { S.quote = S.quote.filter(function (x) { return x.id !== p.id; }); S.quote.push({ id: p.id, name: p.name, m2: S.calc.m2, boxes: S.calc.boxes, cost: S.calc.cost, layout: l.layout });
+      if (S.calcB) { S.quote = S.quote.filter(function (x) { return x.id !== S.calcB.id; }); S.quote.push({ id: S.calcB.id, name: S.calcB.name, m2: S.calcB.m2, boxes: S.calcB.boxes, cost: S.calcB.cost, layout: l.layout }); }
+      store('quote', S.quote); track('quote', p.id); toast('Added to your quote'); details(); }
     else if (a === 'sendquote') leadForm('quote', p);
     else if (a === 'ar') openAR();
     else if (a === 'store') showroom();
@@ -1089,11 +1152,12 @@
       track('share', S.room.id);
     });
   });
-  function stateStr() { return Object.keys(S.looks).map(function (k) { var l = S.looks[k]; return [k, l.id, l.layout, l.rotation, (l.groutColor || '').replace('#', ''), l.groutWidth].join(':'); }).join('|'); }
+  function stateStr() { return Object.keys(S.looks).map(function (k) { var l = S.looks[k]; return [k, l.id, l.layout, l.rotation, (l.groutColor || '').replace('#', ''), l.groutWidth, l.mix || '', l.mixId || '', l.mixK || ''].join(':'); }).join('|'); }
   function applyState(str) {
     str.split('|').forEach(function (part) {
       var a = part.split(':'), p = S.byId[a[1]]; if (!p) return;
       S.looks[a[0]] = { id: p.id, layout: a[2] || p.layouts[0], rotation: +a[3] || 0, groutColor: '#' + (a[4] || 'E6E1D8'), groutWidth: a[5] != null ? +a[5] : 2 };
+      if (a[6] && mixFits(p, S.byId[a[7]])) { S.looks[a[0]].mix = a[6]; S.looks[a[0]].mixId = a[7]; S.looks[a[0]].mixK = +a[8] || 0.5; loadTex(S.byId[a[7]]).then(render); }
       loadTex(p).then(render);
     });
     surfacesBar(); renderList(); layoutPane(); details(); render();
