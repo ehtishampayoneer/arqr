@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Put your range in the Tile Studio · ARQR360</title>
+<meta name="description" content="Paste your shop's web address and see your own tiles, wood, vinyl and carpet in customers' rooms in minutes. Works with Shopify, WooCommerce or a product list. Then add a See it in my room button to every product page.">
+<link rel="canonical" href="https://arqr360.com/tiles/connect">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tiles/connect/connect.css?v=1">
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/tiles"><b>ARQR</b><span>360</span><em>Tile &amp; Floor Studio</em></a>
+  <span class="grow"></span>
+  <a class="ghost" href="/tiles/studio/">Try the Studio</a>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">For tile and flooring stores</p>
+    <h1>Your range, in your customers' rooms.<br>Set up in minutes.</h1>
+    <p class="lead">Paste your shop's web address. We read your tiles, sizes, prices and photos, you check them, and your own Tile Studio is live, with a <b>See it in my room</b> button for every product page.</p>
+    <ol class="steps"><li><b>1</b>Load your range</li><li><b>2</b>Check it</li><li><b>3</b>Try it</li><li><b>4</b>Go live</li></ol>
+  </section>
+
+  <!-- 1. load -->
+  <section class="card" id="s1">
+    <h2><i>1</i> Load your range</h2>
+    <form id="urlForm" class="row">
+      <input id="url" type="text" inputmode="url" autocomplete="url" placeholder="yourshop.com" aria-label="Your shop's web address" required>
+      <button class="btn" type="submit" id="readBtn">Read my range</button>
+    </form>
+    <p class="hint">Works with <b>Shopify</b> and <b>WooCommerce</b> shops, or any product page that shows its product details to Google. We only read what your shop already shows the public.</p>
+    <details class="csv">
+      <summary>No online shop? Upload a product list instead</summary>
+      <p class="hint">A CSV file (Excel can save one) with these columns: <code>name, size, price, image, category, link</code>. Size like <code>60x60 cm</code> or <code>24x48 in</code>, image is a web address of the product photo, category is tile, wood, laminate, vinyl or carpet.</p>
+      <div class="row"><input type="file" id="csv" accept=".csv,text/csv"><a class="btn line" id="csvTemplate" download="arqr-tile-range.csv" href="#">Download an example</a></div>
+    </details>
+    <p class="status" id="s1status" role="status"></p>
+  </section>
+
+  <!-- 2. check -->
+  <section class="card" id="s2" hidden>
+    <h2><i>2</i> Check your products</h2>
+    <p class="hint">We ticked everything that looks like a floor or wall product. Check the size of anything marked <span class="flag">check</span>: it is what makes tiles the right size in the room.</p>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search" aria-label="Search products">
+      <select id="show" aria-label="Show"><option value="all">All products</option><option value="on">Ticked only</option><option value="check">Size to check</option></select>
+      <span class="grow"></span>
+      <span class="count" id="count"></span>
+      <button class="btn line small" type="button" id="tickAll">Tick all shown</button>
+      <button class="btn line small" type="button" id="untickAll">Untick all shown</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="more"><button class="btn line" type="button" id="moreBtn" hidden>Show more</button></div>
+  </section>
+
+  <!-- 3. try -->
+  <section class="card" id="s3" hidden>
+    <h2><i>3</i> Try it in the Studio</h2>
+    <p class="hint">We cut a tile from each product photo. Then open your range in the Studio and try it in a demo room or a photo of any room. Nothing is saved yet.</p>
+    <div class="row">
+      <button class="btn" type="button" id="buildBtn">Make my Studio</button>
+      <a class="btn line" id="tryBtn" href="/tiles/studio/?shop=preview" target="_blank" rel="noopener" hidden>Open my Studio</a>
+    </div>
+    <div class="bar" id="bar" hidden><i></i></div>
+    <p class="status" id="s3status" role="status"></p>
+    <div class="texgrid" id="texgrid"></div>
+  </section>
+
+  <!-- 4. live -->
+  <section class="card" id="s4" hidden>
+    <h2><i>4</i> Go live</h2>
+    <form id="liveForm" class="grid2">
+      <label>Shop name<input id="shopName" required maxlength="60" autocomplete="organization"></label>
+      <label>Email for customer requests<input id="shopEmail" type="email" required autocomplete="email"></label>
+      <label>Your shop's web address<input id="shopSite" type="url" placeholder="https://"></label>
+      <label>Brand colour<input id="shopColour" type="color" value="#E0682A"></label>
+      <button class="btn" type="submit" id="liveBtn">Put my Studio live</button>
+    </form>
+    <p class="status" id="s4status" role="status"></p>
+    <div class="done" id="done" hidden>
+      <h3>Your Studio is live</h3>
+      <p>Your customers' link:</p>
+      <div class="copy"><input readonly id="studioLink"><button class="btn line small" type="button" data-copy="studioLink">Copy</button></div>
+      <p>Add the <b>See it in my room</b> button to your product pages. Paste this one line into your product page template (on Shopify: <i>Online Store → Themes → Edit code → product template</i>, or a Custom Liquid block):</p>
+      <div class="copy"><textarea readonly id="snippet" rows="2"></textarea><button class="btn line small" type="button" data-copy="snippet">Copy</button></div>
+      <p>Your numbers, and every customer who asks for a sample or a quote:</p>
+      <div class="copy"><input readonly id="dashLink"><button class="btn line small" type="button" data-copy="dashLink">Copy</button></div>
+      <p class="hint warn">Keep the dashboard link private: it is the key to your numbers and your customers' requests. It is saved in this browser too, so coming back here lets you update your range.</p>
+      <div class="row"><a class="btn" id="openLive" target="_blank" rel="noopener">Open my Studio</a><a class="btn line" id="openDash" target="_blank" rel="noopener">Open my dashboard</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><a href="/tiles">Tile &amp; Floor Studio</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
+<script src="/tiles/connect/connect.js?v=1"></script>
+</body>
+</html>

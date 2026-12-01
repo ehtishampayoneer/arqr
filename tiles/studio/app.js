@@ -5,6 +5,21 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var BASE = '/tiles/';
+  /* A store's own range: ?shop=<name> loads its catalogue from the ARQR tile store; ?shop=preview is a range
+     being set up on /tiles/connect, held in this browser only. ?embed=1 is the Studio opened over a shop's page. */
+  var STORE = 'https://arqrinfo--arqr-tilestore-web.us-east.modal.run';
+  var QS = new URLSearchParams(location.search), SHOP = (QS.get('shop') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60) || null, EMBED = QS.get('embed') === '1';
+  // this page's address, keeping the store (and the embed) whatever else changes
+  function here(q, share) { var a = []; if (SHOP) a.push('shop=' + SHOP); if (EMBED && !share) a.push('embed=1'); if (q) a.push(q); return location.pathname + (a.length ? '?' + a.join('&') : ''); }
+  // US stores price and measure in square feet
+  var FT = 10.7639;
+  function sqft() { return !!(S.shop && S.shop.unit === 'sqft'); }
+  function UL() { return sqft() ? 'sq ft' : 'm²'; }
+  function perU(v) { return sqft() ? v / FT : v; }
+  function areaTxt(m2) { return sqft() ? Math.round(m2 * FT) : Math.round(m2 * 10) / 10; }
+  function abs(u) { return /^(https?:|blob:|data:)/.test(u) ? u : STORE + '/' + u; }
+  function texUrl(p) { return p.tex ? abs(p.tex) : BASE + 'products/' + p.id + '/tex.webp'; }
+  function thumbUrl(p) { if (typeof p === 'string') p = S.byId[p] || { id: p }; return p.thumb ? abs(p.thumb) : BASE + 'products/' + p.id + '/thumb.webp'; }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var money = function (n) { return '$' + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, ''); };
   function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('arqr.tiles.' + k) || 'null'); localStorage.setItem('arqr.tiles.' + k, JSON.stringify(v)); } catch (e) { return null; } }
@@ -24,7 +39,50 @@
   var engine, texCache = {};
 
   /* ================================================================ data */
-  Promise.all([fetch(BASE + 'products.json?v=4').then(function (r) { return r.json(); }), fetch(BASE + 'rooms/rooms.json?v=2').then(function (r) { return r.json(); })])
+  function demoRange() { return fetch(BASE + 'products.json?v=4').then(function (r) { return r.json(); }); }
+  function loadCatalogue() {
+    if (SHOP === 'preview') return previewCatalogue().catch(function () { SHOP = null; return demoRange(); });
+    if (SHOP) return fetch(STORE + '/shops/' + SHOP + '.json').then(function (r) { if (!r.ok) throw new Error('no shop'); return r.json(); })
+      .then(function (d) { S.shop = d; brand(d); return d.products; })
+      .catch(function () { SHOP = null; setTimeout(function () { toast('That store could not be found, so this is the demo range.'); }, 800); return demoRange(); });
+    return demoRange();
+  }
+  function previewCatalogue() {
+    return new Promise(function (res, rej) {
+      var rq = indexedDB.open('arqr-tiles', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('kv'); };
+      rq.onerror = rej;
+      rq.onsuccess = function () {
+        var g = rq.result.transaction('kv').objectStore('kv').get('preview');
+        g.onerror = rej;
+        g.onsuccess = function () {
+          var d = g.result; if (!d || !d.products || !d.products.length) return rej(new Error('no preview'));
+          S.shop = d; brand(d);
+          res(d.products.map(function (p) { var q = Object.assign({}, p); q.tex = URL.createObjectURL(p.texBlob); q.thumb = URL.createObjectURL(p.thumbBlob); delete q.texBlob; delete q.thumbBlob; return q; }));
+        };
+      };
+    });
+  }
+  // the product a shopper came from waits at the top of the start screen
+  function trying() {
+    var p = S.byId[S.pending], el = $('#trying'); if (!el) return;
+    if (!p) { el.hidden = true; return; }
+    el.innerHTML = '<img src="' + thumbUrl(p) + '" alt=""><div><small>You\'re trying</small><b>' + esc(p.name) + '</b></div>';
+    el.hidden = false;
+  }
+  if (EMBED) {
+    document.body.classList.add('embed');
+    var xb = document.createElement('button'); xb.className = 'embed-close'; xb.type = 'button'; xb.setAttribute('aria-label', 'Close'); xb.innerHTML = '&times;';
+    xb.addEventListener('click', function () { try { parent.postMessage({ arqr: 'close' }, '*'); } catch (e) {} });
+    document.body.appendChild(xb);
+  }
+  function brand(d) {
+    if (d.colour) { document.documentElement.style.setProperty('--accent', d.colour); document.documentElement.style.setProperty('--accent-d', d.colour); }
+    $$('.brand').forEach(function (b) { b.innerHTML = '<b>' + esc(d.name || 'Your store') + '</b><em>Tile &amp; Floor Studio</em>'; if (d.site) b.href = d.site; else b.removeAttribute('href'); });
+    document.title = 'Tile & Floor Studio · ' + (d.name || 'Your store');
+    var g = $('.top .ghost'); if (g) { if (d.site) { g.textContent = 'Back to the shop'; g.href = d.site; } else g.hidden = true; }
+  }
+  Promise.all([loadCatalogue(), fetch(BASE + 'rooms/rooms.json?v=2').then(function (r) { return r.json(); })])
     .then(function (d) {
       S.products = d[0]; S.products.forEach(function (p) { S.byId[p.id] = p; });
       S.rooms = d[1];
@@ -32,7 +90,8 @@
       var q = new URLSearchParams(location.search);
       if (q.get('send')) return phoneSender(q.get('send'));
       if (q.get('room')) { var r = S.rooms.filter(function (x) { return x.id === q.get('room'); })[0]; if (r) openDemo(r, q.get('s'), q.get('p')); }
-      else if (q.get('p')) { /* opened from a product page: choose a room first, product waits */ S.pending = q.get('p'); }
+      else if (q.get('p')) { /* opened from a product page: choose a room first, product waits */ S.pending = q.get('p'); trying(); }
+      if (EMBED) { track('button', q.get('p') || ''); warmAI(); }   // they clicked to see it in their room: a photo is coming
       if (q.get('kiosk')) kiosk();
     })
     .catch(function (e) { console.error(e); toast('Could not load. Refresh the page.'); });
@@ -61,7 +120,7 @@
 
   /* ================================================================ rooms */
   function showEditor() { $('#start').hidden = true; $('#editor').hidden = false; if (!engine) engine = new E.Engine($('#view')); }
-  $('#backBtn').addEventListener('click', function () { $('#editor').hidden = true; $('#start').hidden = false; history.replaceState(null, '', location.pathname); });
+  $('#backBtn').addEventListener('click', function () { $('#editor').hidden = true; $('#start').hidden = false; history.replaceState(null, '', here('')); });
 
   function grow(c, r) {
     var o = document.createElement('canvas'); o.width = c.width; o.height = c.height; var g = o.getContext('2d');
@@ -91,7 +150,7 @@
       if (sState) applyState(sState);
       else defaultLooks(pid || S.pending);
       S.pending = null;
-      history.replaceState(null, '', location.pathname + '?room=' + r.id); track('room', r.id);
+      history.replaceState(null, '', here('room=' + r.id)); track('room', r.id);
       busy(false);
     }).catch(function (e) { console.error(e); busy(false); toast('Could not open that room.'); });
   }
@@ -497,7 +556,7 @@
   }
   function loadTex(p) {
     if (texCache[p.id]) return Promise.resolve(texCache[p.id]);
-    return loadImg(BASE + 'products/' + p.id + '/tex.webp').then(function (im) { texCache[p.id] = engine.texFrom(im, true, null, p.kind === 'laid'); return texCache[p.id]; });
+    return loadImg(texUrl(p)).then(function (im) { texCache[p.id] = engine.texFrom(im, true, null, p.kind === 'laid'); return texCache[p.id]; });
   }
 
   /* ================================================================ render */
@@ -559,7 +618,7 @@
     if (!S.room) return;
     $('#surfaces').innerHTML = S.room.surfaces.map(function (s) {
       var l = S.looks[s.name];
-      return '<button type="button" role="tab" data-s="' + s.name + '" class="' + (s.name === S.sel ? 'on' : '') + '"><i style="' + (l ? 'background-image:url(' + BASE + 'products/' + l.id + '/thumb.webp)' : '') + '"></i>' + esc(s.label || SURF_NAMES[s.name] || s.name) + '</button>';
+      return '<button type="button" role="tab" data-s="' + s.name + '" class="' + (s.name === S.sel ? 'on' : '') + '"><i style="' + (l ? 'background-image:url(' + thumbUrl(l.id) + ')' : '') + '"></i>' + esc(s.label || SURF_NAMES[s.name] || s.name) + '</button>';
     }).join('');
   }
   $('#surfaces').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.sel = b.dataset.s; if (S.compare) toggleCompare(); surfacesBar(); renderList(); layoutPane(); details(); if ($('#canvasWrap').classList.contains('editing')) { setTool(S.tool); undoState(); } render(); });
@@ -578,7 +637,7 @@
 
   /* ================================================================ product list */
   (function () {
-    $('#catChips').innerHTML = Object.keys(CAT).map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (c === 'all' ? 'on' : '') + '">' + CAT[c] + '</button>'; }).join('');
+    $('#catChips').innerHTML = Object.keys(CAT).filter(function (c) { return c === 'all' || S.products.some(function (p) { return p.category === c; }); }).map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (c === 'all' ? 'on' : '') + '">' + CAT[c] + '</button>'; }).join('');
   })();
   $('#catChips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.cat = b.dataset.c; $$('#catChips button').forEach(function (x) { x.classList.toggle('on', x === b); }); renderList(); });
   ['#q', '#fColour', '#fFinish', '#fSort'].forEach(function (s) { $(s).addEventListener('input', renderList); });
@@ -599,9 +658,9 @@
   function card(p, on) {
     var fav = S.favs.indexOf(p.id) >= 0;
     return '<div class="prod' + (on ? ' on' : '') + '" data-p="' + p.id + '" role="button" tabindex="0">' +
-      '<img src="' + BASE + 'products/' + p.id + '/thumb.webp" alt="" loading="lazy">' +
+      '<img src="' + thumbUrl(p) + '" alt="" loading="lazy">' +
       '<button class="heart' + (fav ? ' on' : '') + '" type="button" data-fav="' + p.id + '" aria-label="Save to favourites"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" stroke="#191919" stroke-width="1.8" stroke-linejoin="round"/></svg></button>' +
-      '<div class="meta"><b>' + esc(p.name) + '</b><small>' + esc(p.collection) + ' · ' + sizeTxt(p) + '</small><div class="price">' + money(p.price) + ' / m²</div></div></div>';
+      '<div class="meta"><b>' + esc(p.name) + '</b><small>' + esc(p.collection) + ' · ' + sizeTxt(p) + '</small><div class="price">' + money(perU(p.price)) + ' / ' + UL() + '</div></div></div>';
   }
   function sizeTxt(p) { if (p.category === 'paint') return '2.5 L tin'; return p.kind === 'laid' ? (p.category === 'carpet' ? '4 m roll' : CAT[p.category] ? (p.category === 'tile' ? 'laid tile' : 'plank') : '') : p.size[0] + ' × ' + p.size[1] + ' cm'; }
   document.addEventListener('click', function (e) {
@@ -636,7 +695,7 @@
       $$('#heightSeg button').forEach(function (b) { b.classList.toggle('on', +b.dataset.h === (l.height || 0)); });
       $('#aboveBox').hidden = !l.height;
       $('#aboveSw').innerHTML = '<button type="button" class="keep' + (!l.above ? ' on' : '') + '" data-p="" title="Keep the wall as it is" aria-label="Keep the wall as it is"></button>' +
-        S.products.filter(function (q) { return q.category === 'paint'; }).map(function (q) { return '<button type="button" data-p="' + q.id + '" title="' + esc(q.name) + '" aria-label="' + esc(q.name) + '" style="background-image:url(' + BASE + 'products/' + q.id + '/thumb.webp);background-size:cover" class="' + (l.above === q.id ? 'on' : '') + '"></button>'; }).join('');
+        S.products.filter(function (q) { return q.category === 'paint'; }).map(function (q) { return '<button type="button" data-p="' + q.id + '" title="' + esc(q.name) + '" aria-label="' + esc(q.name) + '" style="background-image:url(' + thumbUrl(q) + ');background-size:cover" class="' + (l.above === q.id ? 'on' : '') + '"></button>'; }).join('');
     }
     $('#layoutHint').textContent = p.category === 'paint' ? 'A flat matt paint finish. The room\'s own light and shadows stay on it.' : p.kind === 'laid' ? 'This is a photo-scan of the real floor as laid. Turn it to run the planks or tiles another way.' :
       p.layouts.length < 5 ? 'Patterns that suit a ' + p.size[0] + ' × ' + p.size[1] + ' cm tile are switched on. Long tiles also take herringbone.' : '';
@@ -675,7 +734,7 @@
     if (!l.mix) return;
     $('#mixShare').hidden = l.mix !== 'random';
     $$('#mixShare button').forEach(function (b) { b.classList.toggle('on', +b.dataset.k === (l.mixK || 0.5)); });
-    $('#mixSw').innerHTML = opts.map(function (q) { return '<button type="button" data-p="' + q.id + '" title="' + esc(q.name) + '" aria-label="' + esc(q.name) + '" style="background-image:url(' + BASE + 'products/' + q.id + '/thumb.webp)" class="' + (l.mixId === q.id ? 'on' : '') + '"></button>'; }).join('');
+    $('#mixSw').innerHTML = opts.map(function (q) { return '<button type="button" data-p="' + q.id + '" title="' + esc(q.name) + '" aria-label="' + esc(q.name) + '" style="background-image:url(' + thumbUrl(q) + ')" class="' + (l.mixId === q.id ? 'on' : '') + '"></button>'; }).join('');
     var b = S.byId[l.mixId];
     $('#mixHint').textContent = b ? 'With ' + b.name + '. Both are ' + p.size[0] + ' × ' + p.size[1] + ' cm, so they share one grid.' : '';
   }
@@ -716,28 +775,29 @@
     var typed = store('area.' + S.room.id + '.' + s.name), area = typed || (s.kind === 'floor' ? floorArea(s, g) : visibleArea(s, g));
     var waste = /diagonal|herringbone|chevron|hex/.test(l.layout) ? 15 : 10;
     el.innerHTML =
-      '<div class="dhead"><img src="' + BASE + 'products/' + p.id + '/thumb.webp" alt="" data-zoom="' + p.id + '" title="See it close up"><div><small>' + esc(p.collection) + ' · ' + esc(CAT[p.category] || p.category) + '</small><h2>' + esc(p.name) + '</h2>' +
-      '<div class="dprice">' + money(p.price) + ' <span>per m²</span></div></div></div>' +
+      '<div class="dhead"><img src="' + thumbUrl(p) + '" alt="" data-zoom="' + p.id + '" title="See it close up"><div><small>' + esc(p.collection) + ' · ' + esc(CAT[p.category] || p.category) + '</small><h2>' + esc(p.name) + '</h2>' +
+      '<div class="dprice">' + money(perU(p.price)) + ' <span>per ' + UL() + '</span></div></div></div>' +
       '<dl class="specs"><dt>Size</dt><dd>' + (p.kind === 'laid' ? (p.category === 'carpet' ? '4 m wide roll' : 'As laid') : p.size[0] + ' × ' + p.size[1] + ' cm') + '</dd><dt>Finish</dt><dd>' + esc(cap(p.finish)) + '</dd><dt>Colour</dt><dd>' + esc(p.colour) + '</dd>' +
-      '<dt>Suits</dt><dd>' + p.surfaces.map(function (x) { return SURF_NAMES[x] || x; }).join(', ') + '</dd><dt>' + (p.category === 'paint' ? 'Tin covers' : 'Box covers') + '</dt><dd>' + p.box + ' m²' + (p.category === 'paint' ? ' (two coats)' : '') + '</dd>' + (l.layout ? '<dt>Pattern</dt><dd>' + LAYOUT_NAMES[l.layout] + (l.rotation ? ', ' + l.rotation + '°' : '') + (mixOf(l) ? ', ' + (l.mix === 'chequer' ? 'chequerboard' : 'random mix') + ' with ' + esc(mixOf(l).name) : '') + '</dd>' : '') + '</dl>' +
+      '<dt>Suits</dt><dd>' + p.surfaces.map(function (x) { return SURF_NAMES[x] || x; }).join(', ') + '</dd><dt>' + (p.category === 'paint' ? 'Tin covers' : 'Box covers') + '</dt><dd>' + areaTxt(p.box) + ' ' + UL() + (p.category === 'paint' ? ' (two coats)' : '') + '</dd>' + (l.layout ? '<dt>Pattern</dt><dd>' + LAYOUT_NAMES[l.layout] + (l.rotation ? ', ' + l.rotation + '°' : '') + (mixOf(l) ? ', ' + (l.mix === 'chequer' ? 'chequerboard' : 'random mix') + ' with ' + esc(mixOf(l).name) : '') + '</dd>' : '') + '</dl>' +
       '<div class="calc"><h3>How much do I need?</h3>' +
-      '<div class="row">Area <input id="cArea" type="number" min="0.5" step="0.1" value="' + area + '"> m²</div>' +
+      '<div class="row">Area <input id="cArea" type="number" min="0.5" step="' + (sqft() ? 1 : 0.1) + '" value="' + areaTxt(area) + '"> ' + UL() + '</div>' +
       (typed ? '' : '<p class="calc-note">' + (s.kind === 'floor' ? 'The floor you can see in ' + (S.room.demo ? 'this photo' : 'your photo') + ', including under furniture' : 'The wall you can see in ' + (S.room.demo ? 'this photo' : 'your photo')) + (S.room.demo ? '' : ', so about right') + '. Change it if you know the exact size.</p>') +
       '<div class="row">Extra for cuts <select id="cWaste">' + [5, 10, 15, 20].map(function (w) { return '<option' + (w === waste ? ' selected' : '') + '>' + w + '</option>'; }).join('') + '</select> %</div>' +
-      (mixOf(l) ? '<p class="calc-note" id="mixCalc"></p>' : '') + '<div class="res"><div><b id="rM2"></b><small>m² to order</small></div><div><b id="rBox"></b><small>' + (p.category === 'carpet' ? 'm² (roll)' : p.category === 'paint' ? 'tins' : 'boxes') + '</small></div><div><b id="rCost"></b><small>estimate</small></div></div></div>' +
+      (mixOf(l) ? '<p class="calc-note" id="mixCalc"></p>' : '') + '<div class="res"><div><b id="rM2"></b><small>' + UL() + ' to order</small></div><div><b id="rBox"></b><small>' + (p.category === 'carpet' ? 'm² (roll)' : p.category === 'paint' ? 'tins' : 'boxes') + '</small></div><div><b id="rCost"></b><small>estimate</small></div></div></div>' +
       '<div class="acts">' +
       '<button class="btn" type="button" data-act="sample">Order a free sample</button>' +
       '<button class="btn dark" type="button" data-act="quote">Add to quote</button>' +
       '<button class="btn line" type="button" data-act="ar">View live in AR</button>' +
       '<button class="btn line" type="button" data-act="zoom">See it close up</button>' +
       '<button class="btn line" type="button" data-act="contact">Ask the store</button>' +
-      '<button class="btn line" type="button" data-act="store">Find a showroom</button>' +
+      (p.link ? '<a class="btn line" href="' + esc(p.link) + '" target="_blank" rel="noopener">See it in the shop</a>' : '') +
+      '<button class="btn line" type="button" data-act="store">' + (S.shop && S.shop.site ? 'Visit the shop' : 'Find a showroom') + '</button>' +
       (S.quote.length ? '<button class="btn line full" type="button" data-act="sendquote">Send my quote (' + S.quote.length + ')</button>' : '') + '</div>';
     calc();
-    $('#cArea').addEventListener('input', function () { store('area.' + S.room.id + '.' + s.name, +$('#cArea').value); calc(); });
+    $('#cArea').addEventListener('input', function () { store('area.' + S.room.id + '.' + s.name, (+$('#cArea').value || 0) / (sqft() ? FT : 1)); calc(); });
     $('#cWaste').addEventListener('input', calc);
     function calc() {
-      var a = +$('#cArea').value || 0, w = +$('#cWaste').value / 100, need = a * (1 + w);
+      var a = (+$('#cArea').value || 0) / (sqft() ? FT : 1), w = +$('#cWaste').value / 100, need = a * (1 + w);
       var pb = mixOf(l), sb = pb ? (l.mix === 'chequer' ? 0.5 : (l.mixK || 0.5)) : 0;
       var boxes = p.category === 'carpet' ? Math.ceil(need * 10) / 10 : Math.ceil(need * (1 - sb) / p.box);
       var m2 = p.category === 'carpet' ? boxes : boxes * p.box;
@@ -747,7 +807,7 @@
         $('#mixCalc').textContent = Math.round((1 - sb) * 100) + '% ' + p.name + ' (' + boxes + ' boxes) and ' + Math.round(sb * 100) + '% ' + pb.name + ' (' + bb + ' boxes).';
       }
       var cost = m2 * p.price + (S.calcB ? S.calcB.cost : 0);
-      $('#rM2').textContent = (Math.round((m2 + (S.calcB ? S.calcB.m2 : 0)) * 10) / 10) + ''; $('#rBox').textContent = boxes + (S.calcB ? ' + ' + S.calcB.boxes : ''); $('#rCost').textContent = money(cost).replace(/\.\d+$/, '');
+      $('#rM2').textContent = areaTxt(m2 + (S.calcB ? S.calcB.m2 : 0)) + ''; $('#rBox').textContent = boxes + (S.calcB ? ' + ' + S.calcB.boxes : ''); $('#rCost').textContent = money(cost).replace(/\.\d+$/, '');
       S.calc = { area: a, waste: w * 100, boxes: boxes, m2: m2, cost: m2 * p.price };
     }
   }
@@ -813,7 +873,7 @@
     var titles = { sample: 'Order a free sample', contact: 'Ask the store', quote: 'Send my quote', list: 'Email me my list' };
     var lines = { sample: 'We post a sample of ' + p.name + ' so you can see it in your own light.', contact: 'A question about ' + p.name + '? The store replies within one working day.',
       quote: 'The store prices your list and replies within one working day.', list: 'Your favourites and designs, in your inbox.' };
-    var summary = kind === 'quote' ? S.quote.map(function (q) { return '• ' + q.name + ': ' + Math.round(q.m2 * 10) / 10 + ' m², ' + q.boxes + ' boxes (' + LAYOUT_NAMES[q.layout] + ')'; }).join('\n')
+    var summary = kind === 'quote' ? S.quote.map(function (q) { return '• ' + q.name + ': ' + areaTxt(q.m2) + ' ' + UL() + ', ' + q.boxes + ' boxes (' + LAYOUT_NAMES[q.layout] + ')'; }).join('\n')
       : kind === 'list' ? S.favs.map(function (id) { return '• ' + (S.byId[id] || {}).name; }).join('\n') : '';
     modal('<h2>' + titles[kind] + '</h2><p>' + esc(lines[kind]) + '</p><form class="form" id="lead">' +
       '<input name="name" required placeholder="Your name" autocomplete="name"><input name="email" type="email" required placeholder="Email" autocomplete="email">' +
@@ -821,14 +881,16 @@
       (kind === 'sample' ? '<input name="address" required placeholder="Postal address for the sample" autocomplete="street-address">' : '') +
       '<textarea name="note" placeholder="Anything to add? Room size, timing…">' + esc(summary) + '</textarea>' +
       '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--ink-soft)"><input type="checkbox" name="optin" style="width:auto;margin-top:3px"> Send me offers on the products I saved. You can stop any time.</label>' +
-      '<button class="btn" type="submit">' + (kind === 'sample' ? 'Send me the sample' : 'Send') + '</button><small style="color:var(--ink-soft)">Demo store: your request goes to the ARQR360 team.</small></form>');
+      '<button class="btn" type="submit">' + (kind === 'sample' ? 'Send me the sample' : 'Send') + '</button><small style="color:var(--ink-soft)">' + (S.shop ? 'Your request goes to ' + esc(S.shop.name || 'the store') + '.' : 'Demo store: your request goes to the ARQR360 team.') + '</small></form>');
     $('#lead').addEventListener('submit', function (e) {
       e.preventDefault(); var f = new FormData(e.target), btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending…';
       var l = S.looks[S.sel] || {};
-      var msg = 'Tile & Floor Studio: ' + titles[kind] + '\nProduct: ' + (p ? p.name + ' (' + p.id + ')' : '-') + '\nRoom: ' + (S.room ? S.room.label : '-') + ', ' + (SURF_NAMES[S.sel] || S.sel) +
+      var msg = (S.shop ? 'Store: ' + (S.shop.name || '') + ' (' + SHOP + ')\n' : '') + 'Tile & Floor Studio: ' + titles[kind] + '\nProduct: ' + (p ? p.name + ' (' + p.id + ')' : '-') + '\nRoom: ' + (S.room ? S.room.label : '-') + ', ' + (SURF_NAMES[S.sel] || S.sel) +
         '\nPattern: ' + (LAYOUT_NAMES[l.layout] || '-') + ', ' + (l.rotation || 0) + '°, grout ' + (l.groutColor || '-') + ' ' + (l.groutWidth || 0) + ' mm' +
-        (S.calc ? '\nNeeds: ' + Math.round(S.calc.m2 * 10) / 10 + ' m², ' + S.calc.boxes + ' boxes, about ' + money(S.calc.cost) : '') +
+        (S.calc ? '\nNeeds: ' + areaTxt(S.calc.m2) + ' ' + UL() + ', ' + S.calc.boxes + ' boxes, about ' + money(S.calc.cost) : '') +
         (f.get('address') ? '\nPost the sample to: ' + f.get('address') : '') + '\nOffers: ' + (f.get('optin') ? 'yes' : 'no') + '\n\n' + (f.get('note') || '');
+      // the store's dashboard gets the request even if the email step fails
+      if (SHOP && SHOP !== 'preview') fetch(STORE + '/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop: SHOP, kind: kind, name: f.get('name'), email: f.get('email'), phone: f.get('phone'), product: p ? p.name : '', message: msg }) }).catch(function () {});
       fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.get('name'), email: f.get('email'), phone: f.get('phone'), message: msg, sample: kind === 'sample' }) })
         .then(function (r) { return r.json(); }).then(function (r) {
           if (!r.ok) throw new Error(r.error);
@@ -838,6 +900,7 @@
     });
   }
   function showroom() {
+    if (S.shop && S.shop.site) { window.open(S.shop.site, '_blank', 'noopener'); return; }
     modal('<h2>Find a showroom</h2><p>This is a demo store. On a real store\'s site this lists its showrooms with opening hours and directions.</p>' +
       '<div class="specs" style="grid-template-columns:1fr"><b>Demo Tile & Floor Co.</b><span>Monday to Saturday, 9:00 to 18:00</span><span>See every product in this studio at full size, with samples to take home.</span></div>' +
       '<button class="btn" type="button" id="bookVisit">Book a showroom visit</button>');
@@ -847,7 +910,7 @@
     modal('<h2>' + esc(p.name) + ', close up</h2><p>Real photo-scan. Change the light the way it changes in a room through the day.</p><div class="zoom"><canvas id="zc" width="900" height="600"></canvas></div>' +
       '<div class="seg" id="zlight" style="margin-top:10px"><button class="on" data-l="day" type="button">Daylight</button><button data-l="warm" type="button">Warm lamps</button><button data-l="eve" type="button">Evening</button></div>' +
       '<label class="mini" style="margin-left:10px">Zoom <input type="range" id="zz" min="1" max="4" step="0.1" value="1.6"></label>', true);
-    loadImg(BASE + 'products/' + p.id + '/tex.webp').then(function (im) {
+    loadImg(texUrl(p)).then(function (im) {
       var c = $('#zc'), g = c.getContext('2d'), light = 'day';
       function drawZ() {
         var z = +$('#zz').value, sw = im.naturalWidth / z / (p.kind === 'tile' ? 2 : 1), sh = sw * c.height / c.width;
@@ -872,7 +935,7 @@
       if (!arEngine) arEngine = new E.Engine(c);
       var eng = arEngine, k = size / N;
       var atlas = eng.texFrom(null, false, [0, 0, 0]);
-      return loadImg(BASE + 'products/' + p.id + '/tex.webp').then(function (im) {
+      return loadImg(texUrl(p)).then(function (im) {
         var tex = eng.texFrom(im, true, null, p.kind === 'laid');
         eng.render({ w: N, h: N, photo: eng.white, shade: null, gloss: null, split: 0.5,
           passes: [{ mask: eng.white, Hi: [[k, 0, 0], [0, k, 0], [0, 0, 1]], product: p, atlas: tex, look: l, flat: true }] });
@@ -881,7 +944,7 @@
     }).then(function (buf) {
       var glb = window.ARQRTileGLB.patchGLB(new Uint8Array(buf), size, wall, p.finish === 'polished' ? 0.15 : p.finish === 'glazed' ? 0.25 : p.finish === 'satin' ? 0.45 : 0.8);
       var url = URL.createObjectURL(glb); busy(false); track('ar', p.id);
-      var link = location.origin + location.pathname + '?p=' + p.id;
+      var link = location.origin + here('p=' + p.id, true);
       modal('<h2>' + esc(p.name) + ' in your room</h2><p>A 2.4 × 2.4 m patch at true size. On your phone, tap the button and point at the ' + (wall ? 'wall' : 'floor') + '.</p>' +
         '<model-viewer id="mv" src="' + url + '" ar ar-modes="webxr scene-viewer quick-look" ar-placement="' + (wall ? 'wall' : 'floor') + '" ar-scale="fixed" camera-controls touch-action="pan-y" camera-orbit="0deg 60deg 4m" shadow-intensity="0.6" exposure="1">' +
         '<button slot="ar-button" class="btn" style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%)">Place it in my room</button></model-viewer>' +
@@ -1244,7 +1307,7 @@
     var c = snapshot(true), a = document.createElement('a'); a.download = 'my-room-' + (S.room.id) + '.png'; a.href = c.toDataURL('image/png'); a.click(); track('save', S.room.id); toast('Image saved');
   });
   $('#shareBtn').addEventListener('click', function () {
-    var url = location.origin + location.pathname + (S.room.demo ? '?room=' + S.room.id + '&s=' + encodeURIComponent(stateStr()) : '');
+    var url = location.origin + here(S.room.demo ? 'room=' + S.room.id + '&s=' + encodeURIComponent(stateStr()) : '', true);
     snapshot(true).toBlob(function (b) {
       var file = new File([b], 'my-room.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'My new floor', text: 'What do you think? ' + url }).catch(function () {});
@@ -1286,7 +1349,7 @@
   /* ================================================================ send a photo from your phone */
   function code() { var c = 'abcdefghjkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < 10; i++) s += c[Math.floor(Math.random() * c.length)]; return s; }
   function phoneReceiver() {
-    var k = code(), link = location.origin + location.pathname + '?send=' + k, qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+    var k = code(), link = location.origin + here('send=' + k, true), qr = qrcode(0, 'M'); qr.addData(link); qr.make();
     modal('<h2>Send a photo from your phone</h2><p>Scan with your phone camera, take a photo of your room, and it opens here.</p><div class="qr"><img alt="QR code" src="' + qr.createDataURL(6, 2) + '"><div><b>Waiting for your photo…</b><p style="margin-top:6px">Keep this page open. The photo is deleted from our server as soon as it arrives here.</p></div></div>');
     S.poll = setInterval(function () {
       fetch('/api/tiles-relay?code=' + k).then(function (r) { return r.status === 200 ? r.blob() : null; }).then(function (b) {
@@ -1320,6 +1383,7 @@
     ar: 'Studio: opened AR', share: 'Studio: shared a design', room: 'Studio: opened a demo room', upload: 'Studio: used own photo', edit: 'Studio: edited the area' };
   function track(type, v) {
     var a = store('events') || []; a.push({ t: type, v: v, at: Date.now(), room: S.room && S.room.id }); store('events', a.slice(-500));
+    if (SHOP !== 'preview') try { fetch(STORE + '/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({ shop: SHOP || 'arqr-demo', type: type, item: String(v || '').slice(0, 60), surface: S.sel || '' }) }).catch(function () {}); } catch (e) {}
     try { window.va('event', { name: EVENT_NAMES[type] || ('Studio: ' + type), data: { item: String(v || '').slice(0, 60), room: S.room ? String(S.room.id) : '', surface: S.sel || '' } }); } catch (e) {}
   }
 

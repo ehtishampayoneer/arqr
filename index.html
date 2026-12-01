@@ -1617,6 +1617,8 @@
   /* ---------------- Sales Engine: everything in one screen ---------------- */
   .se{padding:clamp(44px,5.5vw,76px) 0;background:#FBF8F3}
   .se-in{width:var(--wrap);margin-inline:auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,64px);align-items:center}
+  .se-tiles .se-in{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+  .se-tiles{padding-top:0}
   .se h2{margin:0;font-family:var(--f-head);font-weight:700;font-size:clamp(22px,2vw,30px);line-height:1.18;letter-spacing:-.01em;text-wrap:balance}
   .se-lead{color:var(--ink-soft);margin:12px 0 0;font-size:15px;line-height:1.6;max-width:48ch}
   .se-pts{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
@@ -1643,7 +1645,7 @@
   .se-chip-sales{left:-18px;bottom:16px}
   .se-chip-buy{right:-14px;top:22%}
   .se-chip-buy i{width:9px;height:9px;border-radius:50%;background:#1E7F4F;box-shadow:0 0 0 5px rgba(30,127,79,.14)}
-  @media(max-width:980px){.se-in{grid-template-columns:1fr}.se-chip-sales{left:8px}.se-chip-buy{right:8px}}
+  @media(max-width:980px){.se-in,.se-tiles .se-in{grid-template-columns:1fr}.se-chip-sales{left:8px}.se-chip-buy{right:8px}}
   @media(max-width:560px){.se-chip-buy{display:none}}
 
   /* ---------------- the Custom plan: full width under the three ---------------- */
@@ -2215,6 +2217,34 @@
         <span><b>Sales after AR</b>Increase your sales</span>
       </div>
       <div class="se-chip se-chip-buy" aria-hidden="true"><i></i><span><b>7 shoppers</b>ready to buy</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TILE & FLOOR STUDIO ================= -->
+<section class="se se-tiles" id="tiles">
+  <div class="se-in">
+    <div class="se-shot rev">
+      <div class="se-browser">
+        <div class="se-chrome" aria-hidden="true"><i></i><i></i><i></i><span>arqr360.com/tiles/studio</span></div>
+        <img src="/tiles/img/hero_after.webp" width="1400" height="933" loading="lazy" decoding="async" alt="A real kitchen photo with Carrara Bianco marble tiles laid on its floor by the ARQR360 Tile &amp; Floor Studio, its own light and shadows kept">
+      </div>
+      <div class="se-chip se-chip-buy" aria-hidden="true"><i></i><span><b>Their own room</b>photo in, tiles on</span></div>
+    </div>
+    <div class="se-copy">
+      <p class="sec-eyebrow rev">Tile &amp; Floor Studio</p>
+      <h2 class="rev">Tiles and floors, in your customer's own room.</h2>
+      <p class="se-lead rev">For tile and flooring stores. A shopper takes a photo of their room and sees your tiles, wood, vinyl and carpet on their floor, walls, splashback and shower, with their own light and shadows.</p>
+      <ul class="se-pts rev">
+        <li><b>Their room, selected for them</b><span>Floor, walls, splashback and shower found from one photo.</span></li>
+        <li><b>Your range in minutes</b><span>Paste your shop's address. Shopify, WooCommerce or a list.</span></li>
+        <li><b>A button on every product</b><span>"See it in my room", with one line of code.</span></li>
+        <li><b>Real numbers and requests</b><span>Rooms, products tried, samples and quotes.</span></li>
+      </ul>
+      <div class="se-cta rev">
+        <a class="btn btn-a" href="/tiles/connect">Put your range in it</a>
+        <a class="se-link" href="/tiles/studio">Try the Studio &rarr;</a>
+      </div>
     </div>
   </div>
 </section>

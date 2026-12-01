@@ -150,6 +150,15 @@ function shell() {
       '<a class="nav' + (S.view === n[0] || (S.view === 'product' && n[0] === 'products') ? ' on' : '') + '" href="#/' + n[0] + '">' + ic(n[2]) + n[1] + c + '</a>';
   }).join('');
   $('#avatar').textContent = st.name.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2);
+  // the Tile Studio page counts real visits: no 'Sample data' label there; a store's own dashboard has no demo parts at all
+  document.body.classList.toggle('realdata', S.view === 'studio'); document.body.classList.toggle('shopmode', !!TS.shop);
+  if (TS.shop) {                                   // a store's own dashboard: only its Studio, nothing from the demo stores
+    var nm = (TS.cat && TS.cat.name) || TS.shop;
+    $('#storeBtn').innerHTML = '<span class="storedot" style="background:#E0682A">' + esc(nm[0].toUpperCase()) + '</span><span style="flex:1;min-width:0"><b style="font-weight:600">' + esc(nm) + '</b><small>Tile &amp; Floor Studio</small></span>';
+    $('#storeMenu').innerHTML = '';
+    $('#nav').innerHTML = '<div class="navsec">Your Studio</div><a class="nav on" href="#/studio">' + ic('eye') + 'Tile Studio</a><a class="nav" href="/tiles/connect">' + ic('box') + 'Update your range</a>';
+    $('#avatar').textContent = nm.slice(0, 2).toUpperCase();
+  }
 }
 function isoOf(t) { return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
 function isoDay(back) { var t = new Date(); t.setDate(t.getDate() - back); return isoOf(t); }
@@ -191,7 +200,7 @@ function customModal() {
     '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" data-act="close">Cancel</button><button class="btn brand" data-act="applydates">Show these dates</button></div></div>';
   $('#modal').classList.add('open');
 }
-function head(title, crumb) { $('#title').textContent = title; $('#crumb').textContent = crumb || store().name; document.title = title + ' · ' + store().name + ' · ARQR360 Sales Engine'; }
+function head(title, crumb) { $('#title').textContent = title; $('#crumb').textContent = crumb || store().name; document.title = title + ' · ' + (crumb || store().name) + ' · ARQR360 Sales Engine'; }
 function delta(a, b) { if (!b) return '<span class="d muted">new</span>'; var x = pct(a - b, b); return '<span class="d ' + (x >= 0 ? 'up' : 'down') + '">' + (x >= 0 ? '▲ ' : '▼ ') + Math.abs(x).toFixed(1) + '% <span class="muted" style="font-weight:500">vs ' + (S.preset === 'today' ? 'yesterday' : S.preset === 'yesterday' ? 'the day before' : 'the ' + S.range + ' days before') + '</span></span>'; }
 function spark(vals, col) {
   var w = 200, h = 34, mx = Math.max.apply(null, vals) || 1, n = vals.length;
@@ -401,44 +410,95 @@ function vReports() {
       rows.map(function (it) { var s = sum(it, n); return '<tr class="click" data-go="#/product/' + it.slug + '"><td><div class="prod"><img class="thumb" src="' + img(st.slug, it.p) + '" alt="" loading="lazy"><div><b>' + esc(it.name) + '</b><span>' + esc(it.cat) + '</span></div></div></td><td class="r num">' + fmt(s.o) + '</td><td class="r num hide-m">' + fmt(s.qr) + '</td><td class="r num hide-m">' + fmt(s.carts) + '</td><td class="r num">' + fmt(s.orders) + '</td><td class="r num"><b>' + money(s.rev) + '</b></td></tr>'; }).join('') +
     '</tbody></table></div>';
 }
-/* ---------------------------------------------------------------- Tile & Floor Studio (sample data, like the rest of the demo) */
+/* ---------------------------------------------------------------- Tile & Floor Studio: real numbers
+   Every Studio event is counted on the ARQR tile store (arqr-tilestore on Modal). A store that set up its own Studio
+   on /tiles/connect opens /saleengine/?shop=<name>#/studio?key=<key> and sees only its own numbers and requests.
+   Without a key this page shows the public demo Studio's real numbers. Nothing here is made up. */
+var TSTORE = 'https://arqrinfo--arqr-tilestore-web.us-east.modal.run';
 var TILES = null;
+var TS = (function () {
+  var q = new URLSearchParams(location.search), shop = (q.get('shop') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60);
+  var m = location.hash.match(/key=([^&/]+)/), key = m ? decodeURIComponent(m[1]) : '';
+  try { if (shop && key) sessionStorage.setItem('arqr.ts.' + shop, key); else if (shop) key = sessionStorage.getItem('arqr.ts.' + shop) || ''; } catch (e) {}
+  return { shop: shop, key: key, data: null, n: 0, cat: null, err: '', busy: false };
+})();
 fetch('/tiles/products.json?v=4').then(function (r) { return r.json(); }).then(function (j) { TILES = j; if (S.view === 'studio') render(); }).catch(function () {});
-function seeded(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+if (TS.shop) fetch(TSTORE + '/shops/' + TS.shop + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { TS.cat = j; if (S.view === 'studio') render(); }).catch(function () {});
+function tsLoad() {
+  var n = S.range;
+  if (TS.busy || (TS.data && TS.n === n)) return;
+  TS.busy = true; TS.err = '';
+  fetch(TSTORE + '/stats?shop=' + (TS.shop || 'arqr-demo') + '&key=' + encodeURIComponent(TS.key) + '&days=' + Math.min(120, 2 * n))
+    .then(function (r) { if (r.status === 403) throw new Error('key'); if (!r.ok) throw new Error('net'); return r.json(); })
+    .then(function (j) { TS.data = j; TS.n = n; }, function (e) { TS.err = e.message; })
+    .then(function () { TS.busy = false; if (S.view === 'studio') render(); });
+}
+function tsSum(from, to) {                      // totals for days [from, to) back from today
+  var t = { room: 0, upload: 0, product: 0, quote: 0, button: 0, lead: 0, ar: 0, share: 0, items: {}, surf: {}, leads: { sample: 0, contact: 0, quote: 0, list: 0 } };
+  var days = (TS.data && TS.data.days) || {};
+  for (var i = from; i < to; i++) {
+    var d = days[isoUTC(i)]; if (!d) continue;
+    ['room', 'upload', 'product', 'quote', 'button', 'lead', 'ar', 'share'].forEach(function (k) { t[k] += d[k] || 0; });
+    Object.keys(d.items || {}).forEach(function (id) {
+      var it = d.items[id];
+      if (t.leads[id] != null && it.lead) { t.leads[id] += it.lead; return; }          // a request: counted by its kind
+      var a = t.items[id] || (t.items[id] = { product: 0, quote: 0 }); a.product += it.product || 0; a.quote += it.quote || 0;
+    });
+    Object.keys(d.surf || {}).forEach(function (s) { t.surf[s] = (t.surf[s] || 0) + d.surf[s]; });
+  }
+  return t;
+}
+function isoUTC(back) { var t = new Date(Date.now() - back * 86400000); return t.toISOString().slice(0, 10); }
+function tsDaily(n, k) { var days = (TS.data && TS.data.days) || {}, a = []; for (var i = n - 1; i >= 0; i--) { var d = days[isoUTC(i)]; a.push(d ? (k === 'open' ? (d.room || 0) + (d.upload || 0) : d[k] || 0) : 0); } return a; }
 function vStudio() {
-  var st = store(), n = S.range, k = n / 30, R = seeded(st.slug + ':' + n), Rp = seeded(st.slug + ':prev:' + n);
-  head('Tile Studio');
-  function num(base) { return Math.round(base * k * (0.85 + 0.3 * R())); }
-  function prev(v) { return Math.round(v * (0.78 + 0.3 * Rp())); }
-  var up = num(310), rooms = num(820), tried = num(5400), samples = num(118), quotes = num(64);
-  var spk = function (b) { var a = []; for (var i = 0; i < 14; i++) a.push(b * (0.7 + 0.6 * R())); return a; };
+  var n = S.range, shopName = TS.cat ? TS.cat.name : TS.shop;
+  head('Tile Studio', TS.shop ? shopName : 'ARQR360 demo Studio');
+  tsLoad();
+  if (TS.err === 'key') return '<div class="card"><div class="pad"><h2 style="margin-bottom:8px">This link\'s key does not match</h2><p class="muted">Open the dashboard link you were given when you put your Studio live on <a href="/tiles/connect">/tiles/connect</a>. It ends with a private key.</p></div></div>';
+  if (!TS.data) return rangeChips() + '<div class="card"><div class="pad muted">' + (TS.err ? 'Could not load the numbers. Refresh to try again.' : 'Loading your numbers…') + '</div></div>';
+  var c = tsSum(0, n), p = tsSum(n, 2 * n), opens = c.room + c.upload, opensP = p.room + p.upload;
+  var reqs = c.leads.sample + c.leads.contact + c.leads.quote, reqsP = p.leads.sample + p.leads.contact + p.leads.quote;
+  var note = TS.shop ? '' : '<div class="note" style="margin-bottom:16px">' + ic('bulb') + '<span>These are the real numbers of the public demo Studio at <a href="/tiles/studio/" target="_blank" rel="noopener">arqr360.com/tiles/studio</a>. A store that <a href="/tiles/connect">puts its own range in the Studio</a> gets this page for its own customers.</span></div>';
   var cards = '<div class="grid g4" style="margin-bottom:16px">' +
-    kpi('Own room photos', fmt(up), up, prev(up), 'eye', '#E0682A', spk(up)) +
-    kpi('Tiles tried on a surface', fmt(tried), tried, prev(tried), 'star', '#2F5FA8', spk(tried)) +
-    kpi('Free samples ordered', fmt(samples), samples, prev(samples), 'check', '#1E7F4F', spk(samples)) +
-    kpi('Quotes sent', fmt(quotes), quotes, prev(quotes), 'msg', '#8A5A2B', spk(quotes)) + '</div>';
-  if (!TILES) return rangeChips() + cards + '<div class="card"><div class="pad muted">Loading the range…</div></div>';
-  var range = TILES.filter(function (p) { return p.category !== 'paint'; });
-  var rows = range.map(function (p) { var t = Math.round(tried * (0.2 + R()) / range.length * 2.2); return { p: p, tries: t, samples: Math.round(t * (0.01 + 0.03 * R())), m2: Math.round(t * (0.4 + 0.8 * R())) }; })
-    .sort(function (a, b) { return b.tries - a.tries; }).slice(0, 8);
-  var surf = [['Floors', 0.62], ['Walls', 0.21], ['Splashbacks', 0.09], ['Shower walls', 0.05], ['Paint', 0.03]];
-  var funnel = [['Opened the Studio', rooms + up], ['Tried a tile', Math.round((rooms + up) * 0.82)], ['Opened the details', Math.round((rooms + up) * 0.34)], ['Asked for a sample or quote', samples + quotes]];
-  var who = [['Sarah M.', 'Carrara Bianco on her kitchen floor', '24 m² quote'], ['James T.', 'Oak Herringbone in his own living room photo', 'sample ordered'], ['Priya K.', 'Bardiglio Blue Grey shower wall, tiled to 2.1 m', 'quote 9 m²'], ['Lucas R.', 'Terrazzo Milano in the open kitchen-diner', 'sample ordered'], ['Aisha N.', 'Botticino splashback with Sage paint above', 'quote 4 m²']];
-  return '<div style="margin-bottom:16px">' + rangeChips() + '</div>' + cards +
+    kpi('Rooms opened', fmt(opens), opens, opensP, 'eye', '#E0682A', tsDaily(n, 'open')) +
+    kpi('Own room photos', fmt(c.upload), c.upload, p.upload, 'star', '#2F5FA8', tsDaily(n, 'upload')) +
+    kpi('Products tried', fmt(c.product), c.product, p.product, 'check', '#1E7F4F', tsDaily(n, 'product')) +
+    kpi('Requests sent', fmt(reqs), reqs, reqsP, 'msg', '#8A5A2B', tsDaily(n, 'lead')) + '</div>';
+  if (!opens && !c.product && !reqs) return '<div style="margin-bottom:16px">' + rangeChips() + '</div>' + note + cards +
+    '<div class="card"><div class="pad"><h2 style="margin-bottom:6px">No visits yet in ' + periodName() + '</h2><p class="muted">Share your Studio link, or add the <b>See it in my room</b> button to your product pages. Every room, photo, product tried and request shows here as it happens.</p></div></div>';
+  var fun = [['Opened the Studio', opens], ['Tried a product', c.product], ['Added to a quote', c.quote], ['Asked for a sample, quote or call', reqs]];
+  var top = fun[0][1] || 1;
+  var cat = (TS.cat && TS.cat.products) || TILES || [], byId = {}; cat.forEach(function (x) { byId[x.id] = x; });
+  var rows = Object.keys(c.items).map(function (id) { return { id: id, p: byId[id], tries: c.items[id].product, quote: c.items[id].quote }; })
+    .filter(function (r) { return r.tries || r.quote; }).sort(function (a, b) { return b.tries - a.tries; }).slice(0, 8);
+  var SN = { floor: 'Floors', wall: 'Walls', wall2: 'Walls', wall3: 'Walls', splash: 'Splashbacks', shower: 'Shower walls', shower_floor: 'Shower floors' };
+  var sf = {}; Object.keys(c.surf).forEach(function (k) { var nm = SN[k] || (/^splash/.test(k) ? 'Splashbacks' : /^shower/.test(k) ? 'Shower walls' : /^zone/.test(k) ? 'Floors' : /^wall/.test(k) ? 'Walls' : 'Other'); sf[nm] = (sf[nm] || 0) + c.surf[k]; });
+  var stot = Object.keys(sf).reduce(function (a, k) { return a + sf[k]; }, 0) || 1;
+  var surf = Object.keys(sf).sort(function (a, b) { return sf[b] - sf[a]; });
+  function img(r) { return r.p ? (r.p.thumb ? TSTORE + '/' + r.p.thumb : '/tiles/products/' + r.id + '/thumb.webp') : ''; }
+  var leads = (TS.data.leads || []).slice(0, 8);
+  var K = { sample: 'sample', contact: 'question', quote: 'quote', list: 'list' };
+  return '<div style="margin-bottom:16px">' + rangeChips() + '</div>' + note + cards +
     '<div class="grid g2" style="margin-bottom:16px">' +
-      '<div class="card"><div class="ch"><h2>From a look to a request</h2><span class="sub">everyone who opened the Studio</span></div><div class="pad fun">' +
-        funnel.map(function (f, i) { return '<div class="st"><span class="small">' + f[0] + '</span><div class="b"><i style="width:' + Math.max(2, 100 * f[1] / funnel[0][1]) + '%;opacity:' + (1 - i * 0.15) + '"></i></div><span class="num small" style="text-align:right">' + fmt(f[1]) + '</span></div>'; }).join('') +
+      '<div class="card"><div class="ch"><h2>From a look to a request</h2><span class="sub">' + periodName() + '</span></div><div class="pad fun">' +
+        fun.map(function (f, i) { return '<div class="st"><span class="small">' + f[0] + '</span><div class="b"><i style="width:' + Math.max(2, 100 * f[1] / top) + '%;opacity:' + (1 - i * 0.15) + '"></i></div><span class="num small" style="text-align:right">' + fmt(f[1]) + '</span></div>'; }).join('') +
+        (c.button ? '<div class="note" style="margin-top:10px">' + ic('bulb') + '<span><b>' + fmt(c.button) + '</b> came from the <b>See it in my room</b> button on product pages.</span></div>' : '') +
       '</div></div>' +
-      '<div class="card"><div class="ch"><h2>Where shoppers put your tiles</h2></div><div class="pad" style="display:grid;gap:12px">' +
-        surf.map(function (x) { return '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>' + x[0] + '</span><span class="num"><b>' + Math.round(x[1] * 100) + '%</b></span></div><div class="bar"><i style="width:' + Math.round(x[1] * 100) + '%"></i></div></div>'; }).join('') +
-        '<div class="note" style="margin-top:6px">' + ic('bulb') + '<span><b>' + Math.round(up / (rooms + up) * 100) + '%</b> of shoppers use a photo of their own room. They ask for a sample about 2× as often as shoppers who only use the demo rooms.</span></div>' +
+      '<div class="card"><div class="ch"><h2>Where shoppers put your products</h2></div><div class="pad" style="display:grid;gap:12px">' +
+        (surf.length ? surf.map(function (k) { var v = Math.round(100 * sf[k] / stot); return '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>' + k + '</span><span class="num"><b>' + v + '%</b></span></div><div class="bar"><i style="width:' + v + '%"></i></div></div>'; }).join('') : '<p class="muted small">Shows once shoppers try products.</p>') +
+        (opens ? '<div class="note" style="margin-top:6px">' + ic('bulb') + '<span><b>' + Math.round(100 * c.upload / opens) + '%</b> of visits used a photo of the shopper\'s own room.</span></div>' : '') +
       '</div></div></div>' +
-    '<div class="grid g2" style="margin-bottom:16px"><div class="card tblwrap"><div class="ch"><h2>Most tried</h2><span class="sub">last ' + n + ' days</span></div><table class="tbl"><thead><tr><th>Product</th><th class="r">Tried</th><th class="r">Samples</th><th class="r hide-m">m² quoted</th></tr></thead><tbody>' +
-      rows.map(function (r) { return '<tr><td><div class="prod"><img class="thumb" src="/tiles/products/' + r.p.id + '/thumb.webp" alt="" loading="lazy"><div><b>' + esc(r.p.name) + '</b><span>' + esc(r.p.collection) + '</span></div></div></td><td class="r num">' + fmt(r.tries) + '</td><td class="r num">' + fmt(r.samples) + '</td><td class="r num hide-m">' + fmt(r.m2) + '</td></tr>'; }).join('') +
-    '</tbody></table></div>' +
-    '<div class="card"><div class="ch"><span class="livedot"></span><h2>Asked to be contacted</h2><span class="sub">from the Studio</span></div><div class="pad" style="display:grid;gap:12px">' +
-      who.map(function (w) { return '<div style="display:flex;gap:10px;align-items:flex-start"><span class="storedot" style="background:#E0682A;flex:none">' + w[0][0] + '</span><div style="flex:1;min-width:0"><b style="font-weight:600">' + w[0] + '</b><div class="small muted">' + w[1] + '</div></div><span class="pill live" style="white-space:nowrap">' + w[2] + '</span></div>'; }).join('') +
-      '<a class="btn" href="/tiles/studio/" target="_blank" rel="noopener" style="justify-self:start;margin-top:4px">' + ic('ext') + 'Open the Tile Studio</a>' +
+    '<div class="grid g2" style="margin-bottom:16px"><div class="card tblwrap"><div class="ch"><h2>Most tried</h2><span class="sub">' + periodName() + '</span></div>' +
+      (rows.length ? '<table class="tbl"><thead><tr><th>Product</th><th class="r">Tried</th><th class="r">Added to quote</th></tr></thead><tbody>' +
+        rows.map(function (r) { return '<tr><td><div class="prod">' + (img(r) ? '<img class="thumb" src="' + img(r) + '" alt="" loading="lazy">' : '') + '<div><b>' + esc(r.p ? r.p.name : r.id) + '</b><span>' + esc(r.p ? r.p.collection || '' : '') + '</span></div></div></td><td class="r num">' + fmt(r.tries) + '</td><td class="r num">' + fmt(r.quote) + '</td></tr>'; }).join('') +
+        '</tbody></table>' : '<div class="pad muted small">Shows once shoppers try products.</div>') + '</div>' +
+    '<div class="card"><div class="ch"><span class="livedot"></span><h2>Asked to be contacted</h2><span class="sub">' + (TS.shop ? 'your customers' : 'requests in ' + periodName()) + '</span></div><div class="pad" style="display:grid;gap:12px">' +
+      (TS.shop ? (leads.length ? leads.map(function (l) {
+        return '<div style="display:flex;gap:10px;align-items:flex-start"><span class="storedot" style="background:#E0682A;flex:none">' + esc((l.name || '?')[0].toUpperCase()) + '</span><div style="flex:1;min-width:0"><b style="font-weight:600">' + esc(l.name) + '</b> <span class="small muted">' + esc(niceDay(new Date(l.at * 1000).toISOString().slice(0, 10))) + '</span>' +
+          '<div class="small muted">' + esc(l.product || '') + '</div><div class="small"><a href="mailto:' + esc(l.email) + '">' + esc(l.email) + '</a>' + (l.phone ? ' · ' + esc(l.phone) : '') + '</div></div><span class="pill live" style="white-space:nowrap">' + (K[l.kind] || l.kind) + '</span></div>';
+      }).join('') : '<p class="muted small">Requests for samples, quotes and questions appear here, with the customer\'s details.</p>')
+      : '<div class="small">Samples <b class="num">' + fmt(c.leads.sample) + '</b> · Quotes <b class="num">' + fmt(c.leads.quote) + '</b> · Questions <b class="num">' + fmt(c.leads.contact) + '</b></div><p class="muted small">Customer details are only shown to the store they asked.</p>') +
+      '<a class="btn" href="/tiles/studio/' + (TS.shop ? '?shop=' + TS.shop : '') + '" target="_blank" rel="noopener" style="justify-self:start;margin-top:4px">' + ic('ext') + 'Open ' + (TS.shop ? 'your' : 'the') + ' Tile Studio</a>' +
     '</div></div></div>';
 }
 
@@ -628,7 +688,7 @@ function offerModal(id) {
 
 /* ---------------------------------------------------------------- router */
 function route() {
-  var h = (location.hash || '#/overview').slice(2).split('/'); S.view = h[0] || 'overview'; S.arg = h[1] ? decodeURIComponent(h[1]) : null;
+  var h = (location.hash || '#/overview').slice(2).split('?')[0].split('/'); S.view = TS.shop ? 'studio' : h[0] || 'overview'; S.arg = h[1] ? decodeURIComponent(h[1]) : null;
   if (S.view === 'qr' && S.arg) S.qr.slug = S.arg;
   render();
 }
