@@ -58,9 +58,9 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
 @media(max-width:900px){.hero,.store{grid-template-columns:1fr}.steps,.steps.four,.feat{grid-template-columns:1fr 1fr}.gal{grid-template-columns:1fr 1fr}.nav{display:none}}
 @media(max-width:560px){.steps,.steps.four,.feat{grid-template-columns:1fr}.hero{padding-top:20px}}
 #demo,#your-range,#stores,#how{scroll-margin-top:72px}
-.demo{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#FAF7F2;box-shadow:0 18px 50px rgba(0,0,0,.08)}
-.demo iframe{display:block;width:100%;height:min(86vh,820px);min-height:620px;border:0}
-@media(max-width:700px){.demo iframe{height:88vh;min-height:560px}}
+.demo{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#FAF7F2;box-shadow:0 18px 50px rgba(0,0,0,.08);width:calc(100vw - 48px);max-width:1880px;position:relative;left:50%;transform:translateX(-50%)}
+.demo iframe{display:block;width:100%;height:calc(100vh - 110px);min-height:640px;max-height:1100px;border:0}
+@media(max-width:700px){.demo{width:calc(100vw - 16px);border-radius:12px}.demo iframe{height:88vh;min-height:560px}}
 </style>
 </head>
 <body>
