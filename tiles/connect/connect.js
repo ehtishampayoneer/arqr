@@ -81,14 +81,75 @@
         size: p.size || (laid ? [19, 150] : [60, 60]), sizeSure: !!p.size && p.size_sure, sizeFound: !!p.size, price: p.price || 0,
         per: source.currency === 'USD' ? 'sqft' : 'm2', boxM2: laid ? 2 : 1, kind: laid ? 'laid' : 'tile', laidCm: p.category === 'carpet' ? 100 : 150,
         finish: /polish|gloss|lappat|mirror/i.test(p.name) ? 'polished' : /glaz|zellige|subway|metro/i.test(p.name) ? 'glazed' : /satin|honed|semi/i.test(p.name) ? 'satin' : 'matt',
-        images: p.images || [], link: p.link || '' };
+        images: p.images || [], pick: 0, picked: (p.images || []).length < 2, link: p.link || '' };
     });
     // the first 300 likely ones stay ticked: enough for a full range, small enough to set up in a few minutes
     var n = 0; P.forEach(function (p) { if (p.on && ++n > 300) p.on = false; });
     P = P.filter(function (p) { return p.on; }).concat(P.filter(function (p) { return !p.on; }));   // ticked first
     shown = 60; $('#s2').hidden = false; $('#s3').hidden = false; built = null; $('#tryBtn').hidden = true; $('#s4').hidden = true;
     render(); $('#s2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    pickAll();
   }
+
+  /* ------------------------------------------------------------ choosing the tile's own photo
+     Shops show a product with several photos: the tile on its own, and the tile laid in a room. Only the first is
+     any use for the Studio. Each photo is scored on a small copy: a tile (or a flat run of tiles) looks the same
+     all over, a room does not (walls above, floor below, furniture), and the file name often says which it is. */
+  var HINT_TILE = /swatch|chip|close-?up|detail|flat|texture|single|tile-?only|face|sample|_sw\b|top-?view|overhead|cutout|cut-out/i;
+  var HINT_ROOM = /room|lifestyle|scene|in-?situ|install|kitchen|bath|shower|living|bedroom|interior|project|ambient|setting|styled|vignette|mood|space|_rs\b|inspo|gallery|wall-?shot/i;
+  function sample(u) {
+    if (/cdn\.shopify\.com|\/cdn\/shop\//.test(u)) return u + (u.indexOf('?') < 0 ? '?' : '&') + 'width=160';
+    return u;
+  }
+  function flatness(im) {
+    var N = 72, c = document.createElement('canvas'); c.width = c.height = N; var g = c.getContext('2d');
+    g.drawImage(im, 0, 0, N, N);
+    var r = trim(c), x0 = Math.round(r[0]), y0 = Math.round(r[1]), w = Math.max(6, Math.round(r[2])), h = Math.max(6, Math.round(r[3]));
+    var d = g.getImageData(x0, y0, w, h).data, cells = [], sum = 0, sq = 0, n = w * h;
+    for (var k = 0; k < 9; k++) cells.push([0, 0, 0, 0]);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var i = (y * w + x) * 4, L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2], cc = cells[Math.min(2, (3 * y / h) | 0) * 3 + Math.min(2, (3 * x / w) | 0)];
+      cc[0] += d[i]; cc[1] += d[i + 1]; cc[2] += d[i + 2]; cc[3]++; sum += L; sq += L * L;
+    }
+    var mean = sum / n, sd = Math.sqrt(Math.max(0, sq / n - mean * mean)), spread = 0, mr = 0, mg = 0, mb = 0;
+    cells.forEach(function (cc) { mr += cc[0] / cc[3] / 9; mg += cc[1] / cc[3] / 9; mb += cc[2] / cc[3] / 9; });
+    cells.forEach(function (cc) { spread += (Math.abs(cc[0] / cc[3] - mr) + Math.abs(cc[1] / cc[3] - mg) + Math.abs(cc[2] / cc[3] - mb)) / 3 / 9; });
+    // the same all over -> 1; walls above and floor below, a sofa in one corner -> towards 0
+    return Math.max(0, 1 - spread / (sd * 0.55 + 10));
+  }
+  function scorePhoto(u) {
+    var h = (HINT_TILE.test(u) ? 0.3 : 0) - (HINT_ROOM.test(u) ? 0.3 : 0);
+    return loadPic(sample(u)).catch(function () { return loadPic(proxied(u)); })
+      .then(function (im) { return flatness(im) + h; }, function () { return -1; });
+  }
+  var picking = 0;
+  function pickAll() {
+    var run = ++picking, todo = P.filter(function (p) { return !p.picked; });
+    todo.sort(function (a, b) { return b.on - a.on; });                     // the ticked ones first
+    var done = 0;
+    if (todo.length) status('#s1status', $('#s1status').textContent.replace(/ Choosing.*$/, '') + ' Choosing each product\'s tile photo…');
+    pool(todo, 8, function (p) {
+      if (run !== picking) return Promise.resolve();
+      return Promise.all(p.images.slice(0, 6).map(scorePhoto)).then(function (sc) {
+        if (run !== picking || p.picked) return;
+        var best = 0; sc.forEach(function (v, k) { if (v > sc[best]) best = k; });
+        p.pick = best; p.picked = true; p.roomOnly = sc[best] < 0.45;
+        var row = document.querySelector('.p[data-i="' + P.indexOf(p) + '"]');
+        if (row) { var im = row.querySelector('.ph img'); if (im) im.src = small(p.images[best]); }
+      });
+    }, function () {
+      if (run !== picking) return;
+      done++;
+      if (done % 20 === 0 || done === todo.length) status('#s1status', $('#s1status').textContent.replace(/ Choosing.*$/, '') + (done < todo.length ? ' Choosing each product\'s tile photo… ' + done + ' of ' + todo.length : ' Tile photos chosen.'));
+      if (done === todo.length) render();
+    });
+  }
+  $('#list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-photos]');
+    if (b) { var p = P[+b.dataset.photos]; if (p.images.length > 1) { p.choosing = !p.choosing; render(); } return; }
+    var u = e.target.closest('[data-use]');
+    if (u) { var a = u.dataset.use.split(':'), q = P[+a[0]]; q.pick = +a[1]; q.picked = true; q.roomOnly = false; q.choosing = false; built = null; $('#tryBtn').hidden = true; render(); }
+  });
 
   /* ------------------------------------------------------------ 2. check */
   function small(u) { if (!u) return ''; return /cdn\.shopify\.com|\/cdn\/shop\//.test(u) ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'width=200' : u; }
@@ -103,8 +164,9 @@
       var i = P.indexOf(p);
       return '<div class="p' + (p.on ? '' : ' off') + '" data-i="' + i + '">' +
         '<input type="checkbox" class="tick" data-k="on"' + (p.on ? ' checked' : '') + ' aria-label="Include ' + esc(p.name) + '">' +
-        (p.images[0] ? '<img src="' + esc(small(p.images[0])) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<img alt="">') +
-        '<div class="nm"><b>' + esc(p.name) + '</b>' + (p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener">view in shop</a>' : '') + (p.images.length ? '' : ' <span class="flag">no photo</span>') + '</div>' +
+        (p.images.length ? '<button type="button" class="ph" data-photos="' + i + '" title="' + (p.images.length > 1 ? 'Choose which photo shows the tile' : '') + '"><img src="' + esc(small(p.images[p.pick])) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' + (p.images.length > 1 ? '<i>' + p.images.length + '</i>' : '') + '</button>' : '<img alt="">') +
+        '<div class="nm"><b>' + esc(p.name) + '</b>' + (p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener">view in shop</a>' : '') + (p.images.length ? '' : ' <span class="flag">no photo</span>') + (p.roomOnly ? ' <span class="flag">only room photos: tap the picture to choose</span>' : '') +
+        (p.choosing ? '<div class="strip">' + p.images.map(function (u, k) { return '<button type="button" data-use="' + i + ':' + k + '" class="' + (k === p.pick ? 'on' : '') + '"><img src="' + esc(small(u)) + '" alt="" loading="lazy" referrerpolicy="no-referrer"></button>'; }).join('') + '</div>' : '') + '</div>' +
         '<label>Type<select data-k="category">' + Object.keys(CATS).map(function (c) { return '<option value="' + c + '"' + (p.category === c ? ' selected' : '') + '>' + CATS[c] + '</option>'; }).join('') + '</select>' +
           '<select data-k="kind" title="What the product photo shows"><option value="tile"' + (p.kind === 'tile' ? ' selected' : '') + '>Photo of one tile</option><option value="laid"' + (p.kind === 'laid' ? ' selected' : '') + '>Photo of a laid floor</option></select></label>' +
         (p.kind === 'tile'
@@ -210,7 +272,7 @@
     return { r: [G.x0 + sx[0], G.y0 + sy[0], sx[1], sy[1]], size: [Math.round(sx[1] * cmPx * 10) / 10, Math.round(sy[1] * cmPx * 10) / 10] };
   }
   function cut(p) {
-    return img(p.images[0]).then(function (im) {
+    return img(p.images[p.pick || 0]).then(function (im) {
       var cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0);
       var tex = document.createElement('canvas'), r;
       var G = p.kind === 'tile' && p.sizeFound ? gridOf(cv) : null;
@@ -287,6 +349,18 @@
     // the name and colour typed below show in the preview too
     if (built) savePreview({ name: $('#shopName').value || 'Your store', colour: $('#shopColour').value, site: $('#shopSite').value || source.site, products: built });
     track('preview');
+  });
+
+  /* ------------------------------------------------------------ or: we set it up for them */
+  $('#sendForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = new FormData(e.target), btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Sending…';
+    var msg = 'Tile Studio: please set up our range\nShop: ' + f.get('shop') + '\nCollection / list / photos: ' + f.get('link') + '\n\n' + (f.get('note') || '');
+    fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.get('name'), email: f.get('email'), phone: f.get('phone'), message: msg }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error(r.error); status('#sendStatus', 'Sent. We will email you your Studio links, usually within one working day.'); e.target.reset(); track('send-us'); })
+      .catch(function () { status('#sendStatus', 'That did not send. Try again, or email us.', true); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Send us my collection'; });
   });
 
   /* ------------------------------------------------------------ 4. live */

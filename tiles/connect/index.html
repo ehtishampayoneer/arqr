@@ -3,39 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Put your range in the Tile Studio · ARQR360</title>
+<title>Try your store free · ARQR360 Tile Studio</title>
 <meta name="description" content="Paste your shop's web address and see your own tiles, wood, vinyl and carpet in customers' rooms in minutes. Works with Shopify, WooCommerce or a product list. Then add a See it in my room button to every product page.">
 <link rel="canonical" href="https://arqr360.com/tiles/connect">
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/tiles/connect/connect.css?v=2">
+<link rel="stylesheet" href="/tiles/connect/connect.css?v=3">
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <header class="top">
   <a class="brand" href="/tiles"><b>ARQR</b><span>360</span><em>Tile &amp; Floor Studio</em></a>
   <span class="grow"></span>
-  <a class="ghost" href="/tiles/studio/">Try the Studio</a>
+  <a class="ghost" href="/tiles#demo">Sample Studio</a>
 </header>
 
 <main>
   <section class="hero">
-    <p class="eyebrow">For tile and flooring stores</p>
-    <h1>Your range, in your customers' rooms.<br>Set up in minutes.</h1>
-    <p class="lead">Paste your shop's web address. We read your tiles, sizes, prices and photos, you check them, and your own Tile Studio is live, with a <b>See it in my room</b> button for every product page.</p>
+    <p class="eyebrow">Try your store free</p>
+    <h1>Your own tiles, in your customers' rooms.<br>Set up in minutes.</h1>
+    <p class="lead">Share the link to your tiles collection. We read your tiles, sizes, prices and the tile photo of each one, you check them, and your own Tile Studio is live, with a <b>See it in my room</b> button for every product page.</p>
     <ol class="steps"><li><b>1</b>Load your range</li><li><b>2</b>Check it</li><li><b>3</b>Try it</li><li><b>4</b>Go live</li></ol>
   </section>
 
   <!-- 1. load -->
   <section class="card" id="s1">
-    <h2><i>1</i> Load your range</h2>
+    <h2><i>1</i> Share your tiles collection</h2>
+    <ol class="guide">
+      <li>Open your online shop and go to the page that lists your <b>tiles</b> (your tiles collection or category).</li>
+      <li>Copy that page's address from the top of your browser.</li>
+      <li>Paste it here. Your whole shop's address works too.</li>
+    </ol>
     <form id="urlForm" class="row">
-      <input id="url" type="text" inputmode="url" autocomplete="url" placeholder="yourshop.com" aria-label="Your shop's web address" required>
-      <button class="btn" type="submit" id="readBtn">Read my range</button>
+      <input id="url" type="text" inputmode="url" autocomplete="url" placeholder="yourshop.com/collections/tiles" aria-label="The link to your tiles collection" required>
+      <button class="btn" type="submit" id="readBtn">Read my tiles</button>
     </form>
-    <p class="hint">Works with <b>Shopify</b> and <b>WooCommerce</b> shops, or any product page that shows its product details to Google. We only read what your shop already shows the public.</p>
+    <p class="hint">Works with <b>Shopify</b> and <b>WooCommerce</b> shops, or any product page that shows its product details to Google. We only read what your shop already shows the public, and we use the photo of the tile itself, not photos of rooms.</p>
+    <details class="csv" id="sendUs">
+      <summary>Rather we set it up for you? Send us your tile collection</summary>
+      <p class="hint">Send the link to your collection, or tell us where your product list or photos are (a shared folder, a price list). We put your range in the Studio and email you your links, usually within one working day.</p>
+      <form id="sendForm" class="grid2">
+        <label>Your name<input name="name" required autocomplete="name"></label>
+        <label>Email<input name="email" type="email" required autocomplete="email"></label>
+        <label>Shop name<input name="shop" required autocomplete="organization"></label>
+        <label>Phone or WhatsApp (optional)<input name="phone" autocomplete="tel"></label>
+        <label style="grid-column:1/-1">Link to your tile collection, product list or photos<input name="link" required placeholder="https://"></label>
+        <label style="grid-column:1/-1">Anything to add?<textarea name="note" rows="3" placeholder="How many products, which ones first…"></textarea></label>
+        <button class="btn" type="submit">Send us my collection</button>
+      </form>
+      <p class="status" id="sendStatus" role="status"></p>
+    </details>
     <details class="csv">
       <summary>No online shop? Upload a product list instead</summary>
       <p class="hint">A CSV file (Excel can save one) with these columns: <code>name, size, price, image, category, link</code>. Size like <code>60x60 cm</code> or <code>24x48 in</code>, image is a web address of the product photo, category is tile, wood, laminate, vinyl or carpet.</p>
@@ -99,6 +118,6 @@
 </main>
 
 <footer class="foot"><a href="/tiles">Tile &amp; Floor Studio</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
-<script src="/tiles/connect/connect.js?v=2"></script>
+<script src="/tiles/connect/connect.js?v=3"></script>
 </body>
 </html>

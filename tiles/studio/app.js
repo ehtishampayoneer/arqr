@@ -70,6 +70,8 @@
     el.innerHTML = '<img src="' + thumbUrl(p) + '" alt=""><div><small>You\'re trying</small><b>' + esc(p.name) + '</b></div>';
     el.hidden = false;
   }
+  // ?inline=1: the Sample Studio built into the /tiles page. No close button; links leave the frame.
+  if (QS.get('inline') === '1') { document.body.classList.add('embed', 'inline'); $$('a[href]').forEach(function (l) { l.target = '_top'; }); }
   if (EMBED) {
     document.body.classList.add('embed');
     var xb = document.createElement('button'); xb.className = 'embed-close'; xb.type = 'button'; xb.setAttribute('aria-label', 'Close'); xb.innerHTML = '&times;';
@@ -85,6 +87,7 @@
   Promise.all([loadCatalogue(), fetch(BASE + 'rooms/rooms.json?v=2').then(function (r) { return r.json(); })])
     .then(function (d) {
       S.products = d[0]; S.products.forEach(function (p) { S.byId[p.id] = p; });
+      catChips();
       S.rooms = d[1];
       startScreen();
       var q = new URLSearchParams(location.search);
@@ -637,7 +640,13 @@
 
   /* ================================================================ product list */
   (function () {
+    catChips();
+  })();
+  // only the categories this range has (rebuilt once the range has loaded)
+  function catChips() {
     $('#catChips').innerHTML = Object.keys(CAT).filter(function (c) { return c === 'all' || S.products.some(function (p) { return p.category === c; }); }).map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (c === 'all' ? 'on' : '') + '">' + CAT[c] + '</button>'; }).join('');
+  }
+  (function () {
   })();
   $('#catChips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.cat = b.dataset.c; $$('#catChips button').forEach(function (x) { x.classList.toggle('on', x === b); }); renderList(); });
   ['#q', '#fColour', '#fFinish', '#fSort'].forEach(function (s) { $(s).addEventListener('input', renderList); });

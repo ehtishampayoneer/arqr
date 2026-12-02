@@ -57,13 +57,17 @@ section{padding:clamp(40px,6vw,80px) 0}
 footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);font-size:13px}
 @media(max-width:900px){.hero,.store{grid-template-columns:1fr}.steps,.steps.four,.feat{grid-template-columns:1fr 1fr}.gal{grid-template-columns:1fr 1fr}.nav{display:none}}
 @media(max-width:560px){.steps,.steps.four,.feat{grid-template-columns:1fr}.hero{padding-top:20px}}
+#demo,#your-range,#stores,#how{scroll-margin-top:72px}
+.demo{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#FAF7F2;box-shadow:0 18px 50px rgba(0,0,0,.08)}
+.demo iframe{display:block;width:100%;height:min(86vh,820px);min-height:620px;border:0}
+@media(max-width:700px){.demo iframe{height:88vh;min-height:560px}}
 </style>
 </head>
 <body>
 <header class="bar"><div class="bar-in">
   <a class="brand" href="/">ARQR<span>360</span></a><span class="grow"></span>
-  <nav class="nav"><a href="#how">How it works</a><a href="#features">Features</a><a href="#your-range">Your range</a><a href="#stores">For stores</a><a href="/saleengine" target="_blank" rel="noopener">Sales Engine</a></nav>
-  <a class="btn" href="/tiles/studio">Open the Studio</a>
+  <nav class="nav"><a href="#how">How it works</a><a href="#demo">Sample Studio</a><a href="#your-range">Your range</a><a href="#stores">For stores</a><a href="/saleengine" target="_blank" rel="noopener">Sales Engine</a></nav>
+  <a class="btn" href="#demo">Sample Studio</a>
 </div></header>
 
 <div class="hero">
@@ -71,7 +75,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
     <p class="eyebrow">Tile &amp; Floor Studio</p>
     <h1>Your floors and tiles, in your customer's own room.</h1>
     <p>Shoppers take a photo or pick a room, then see your tiles, wood, vinyl, laminate and carpet on their floor and walls, with their own light and shadows. Then they order a sample, ask for a quote, or place it live in AR.</p>
-    <div class="ctas"><a class="btn" href="/tiles/studio">Try it now</a><a class="btn line" href="/tiles/connect">Put your range in it</a></div>
+    <div class="ctas"><a class="btn" href="#demo">Sample Studio</a><a class="btn line" href="/tiles/connect">Try your store free</a></div>
   </div>
   <div class="ba" id="ba">
     <img src="/tiles/img/hero_before.webp" alt="A real navy kitchen with its original chevron wood floor" width="1400" height="933">
@@ -89,24 +93,10 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
   </div>
 </div></section>
 
-<section id="features" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="in">
-  <div class="sh"><h2>Everything a tile and flooring visualizer does. Plus live AR.</h2></div>
-  <div class="feat">
-    <div><h3>Photo visualizer</h3><p>Upload, take a photo, drag and drop, or send from a phone by QR. AI finds floor and walls in seconds.</p></div>
-    <div><h3>Demo rooms</h3><p>Real photographed kitchens, bathrooms, living rooms, dining rooms and bedrooms, filtered by room.</p></div>
-    <div><h3>Floor, walls, splashback, shower</h3><p>Tap any surface in the photo to change it. Each surface keeps its own product and pattern.</p></div>
-    <div><h3>Real light and reflections</h3><p>The room's own shadows fall on the new floor, and polished finishes reflect the room.</p></div>
-    <div><h3>Patterns</h3><p>Straight, brick, one-third offset, diagonal, vertical, herringbone, chevron, basket weave and hexagon.</p></div>
-    <div><h3>Direction and grout</h3><p>Turn the layout to any angle. Pick grout colour and width to the half millimetre.</p></div>
-    <div><h3>Compare</h3><p>A slider for before and after, or two products side by side in the same room.</p></div>
-    <div><h3>How much do I need</h3><p>Visible area measured from the photo, waste allowance by pattern, boxes and cost.</p></div>
-    <div><h3>Samples and quotes</h3><p>Free sample orders, a quote basket and questions to the store, straight to your inbox.</p></div>
-    <div><h3>Close-up view</h3><p>The real material up close, under daylight, warm lamps or evening light.</p></div>
-    <div><h3>Save, share, favourites</h3><p>Download the picture, share it, keep favourites and saved designs, email the list.</p></div>
-    <div><h3>Live AR at true size</h3><p>A true-size patch of the product on the floor or wall through the phone camera. Others stop at a photo.</p></div>
-    <div><h3>Fine-tune the area</h3><p>Paint or erase the covered area and adjust perspective with a guide grid.</p></div>
-    <div><h3>Showroom kiosk</h3><p>Full-screen mode for a showroom screen that clears itself after five minutes idle.</p></div>
-    <div><h3>Search and filters</h3><p>By category, colour, finish and price, across tiles, wood, laminate, vinyl and carpet.</p></div>
+<section id="demo" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="in">
+  <div class="sh"><h2>Sample Studio. Try it right here.</h2><p>Pick a demo room or upload a photo of any room, then change the floor and walls. Everything you can do for your customers, on this page.</p></div>
+  <div class="demo">
+    <iframe id="demoFrame" title="ARQR360 Tile &amp; Floor Studio, sample" data-src="/tiles/studio/?inline=1" allow="camera; fullscreen; xr-spatial-tracking; clipboard-write" loading="lazy"></iframe>
   </div>
 </div></section>
 
@@ -130,7 +120,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
     <div class="step"><b>3</b><h3>Try it</h3><p>Open your range in the Studio straight away, in a demo room or a photo of any room, before anything is saved.</p></div>
     <div class="step"><b>4</b><h3>Go live</h3><p>Your own Studio link, one line of code for a "See it in my room" button on every product page, and your own dashboard.</p></div>
   </div>
-  <p style="margin-top:22px;text-align:center"><a class="btn" href="/tiles/connect">Put your range in the Studio</a></p>
+  <p style="margin-top:22px;text-align:center"><a class="btn" href="/tiles/connect">Try your store free</a></p>
 </div></section>
 
 <section class="dark" id="stores"><div class="in store">
@@ -143,7 +133,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
       <li>Real numbers: rooms opened, own-room photos, products tried, requests</li>
       <li>Showroom kiosk mode and QR codes for every product</li>
     </ul>
-    <p style="margin-top:22px"><a class="btn" href="/tiles/connect">Set up your Studio</a> <a class="btn line" href="/?from=tiles#contact" style="margin-left:8px">Talk to us</a></p>
+    <p style="margin-top:22px"><a class="btn" href="/tiles/connect">Try your store free</a> <a class="btn line" href="/?from=tiles#contact" style="margin-left:8px">Talk to us</a></p>
   </div>
   <div>
     <p style="color:#B9B2A8;margin:0 0 8px;font-size:13px">One line in your product page template. On Shopify and WooCommerce the button appears under "Add to cart" by itself:</p>
@@ -157,7 +147,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
 <section class="cta"><div class="in">
   <h2>See your range on real floors.</h2>
   <p>Send us your product list and photos. We set up your Studio and you try it before you pay anything.</p>
-  <div class="ctas" style="justify-content:center"><a class="btn" href="/tiles/studio">Open the Studio</a><a class="btn line" href="/?from=tiles#contact">Talk to us</a></div>
+  <div class="ctas" style="justify-content:center"><a class="btn" href="#demo">Sample Studio</a><a class="btn line" href="/tiles/connect">Try your store free</a></div>
 </div></section>
 
 <footer><div class="in">© 2026 ARQR360 · Demo room photos from Pexels · Materials photo-scanned by Poly Haven and ambientCG (CC0)</div></footer>
@@ -166,6 +156,16 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
 function set(x){var r=ba.getBoundingClientRect(),k=Math.max(0,Math.min(1,(x-r.left)/r.width));a.style.clipPath='inset(0 0 0 '+(k*100)+'%)';h.style.left=(k*100)+'%';}
 ba.addEventListener('pointerdown',function(e){drag=true;ba.setPointerCapture(e.pointerId);set(e.clientX);});
 ba.addEventListener('pointermove',function(e){if(drag)set(e.clientX);});ba.addEventListener('pointerup',function(){drag=false;});})();
+</script>
+<script>
+// the Sample Studio loads when it comes near the screen, not with the page
+(function () {
+  var f = document.getElementById('demoFrame'); if (!f) return;
+  function go() { if (!f.src) f.src = f.getAttribute('data-src'); }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { go(); o.disconnect(); } }, { rootMargin: '600px' }).observe(f); else go();
+  if (location.hash === '#demo') go();
+  document.addEventListener('click', function (e) { var a = e.target.closest('a[href="#demo"]'); if (a) go(); });
+})();
 </script>
 </body>
 </html>
