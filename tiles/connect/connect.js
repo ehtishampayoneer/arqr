@@ -81,7 +81,7 @@
         size: p.size || (laid ? [19, 150] : [60, 60]), sizeSure: !!p.size && p.size_sure, sizeFound: !!p.size, price: p.price || 0,
         per: source.currency === 'USD' ? 'sqft' : 'm2', boxM2: laid ? 2 : 1, kind: laid ? 'laid' : 'tile', laidCm: p.category === 'carpet' ? 100 : 150,
         finish: /polish|gloss|lappat|mirror/i.test(p.name) ? 'polished' : /glaz|zellige|subway|metro/i.test(p.name) ? 'glazed' : /satin|honed|semi/i.test(p.name) ? 'satin' : 'matt',
-        images: p.images || [], pick: 0, picked: (p.images || []).length < 2, link: p.link || '' };
+        images: p.images || [], pick: 0, picked: !(p.images || []).length, link: p.link || '' };
     });
     // the first 300 likely ones stay ticked: enough for a full range, small enough to set up in a few minutes
     var n = 0; P.forEach(function (p) { if (p.on && ++n > 300) p.on = false; });
@@ -105,7 +105,11 @@
     var N = 72, c = document.createElement('canvas'); c.width = c.height = N; var g = c.getContext('2d');
     g.drawImage(im, 0, 0, N, N);
     var r = trim(c), x0 = Math.round(r[0]), y0 = Math.round(r[1]), w = Math.max(6, Math.round(r[2])), h = Math.max(6, Math.round(r[3]));
-    var d = g.getImageData(x0, y0, w, h).data, cells = [], sum = 0, sq = 0, n = w * h;
+    var all = g.getImageData(0, 0, N, N).data, cs = [0, N - 1, N * (N - 1), N * N - 1].map(function (q) { return [all[q * 4], all[q * 4 + 1], all[q * 4 + 2]]; });
+    var bg = [0, 1, 2].map(function (k) { return (cs[0][k] + cs[1][k] + cs[2][k] + cs[3][k]) / 4; });
+    var d = g.getImageData(x0, y0, w, h).data, cells = [], sum = 0, sq = 0, n = w * h, filled = 0;
+    for (var q = 0; q < n; q++) if (Math.abs(d[q * 4] - bg[0]) + Math.abs(d[q * 4 + 1] - bg[1]) + Math.abs(d[q * 4 + 2] - bg[2]) > 36) filled++;
+    var cutout = w * h < N * N * 0.92 && filled / n < 0.8;     // an object on a plain background that is not a rectangle of tile
     for (var k = 0; k < 9; k++) cells.push([0, 0, 0, 0]);
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
       var i = (y * w + x) * 4, L = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2], cc = cells[Math.min(2, (3 * y / h) | 0) * 3 + Math.min(2, (3 * x / w) | 0)];
@@ -115,34 +119,40 @@
     cells.forEach(function (cc) { mr += cc[0] / cc[3] / 9; mg += cc[1] / cc[3] / 9; mb += cc[2] / cc[3] / 9; });
     cells.forEach(function (cc) { spread += (Math.abs(cc[0] / cc[3] - mr) + Math.abs(cc[1] / cc[3] - mg) + Math.abs(cc[2] / cc[3] - mb)) / 3 / 9; });
     // the same all over -> 1; walls above and floor below, a sofa in one corner -> towards 0
-    return Math.max(0, 1 - spread / (sd * 0.55 + 10));
+    return cutout ? 0.1 : Math.max(0, 1 - spread / (sd * 0.55 + 10));
   }
-  function scorePhoto(u) {
+  function scorePhoto(u, shaped) {
     var h = (HINT_TILE.test(u) ? 0.3 : 0) - (HINT_ROOM.test(u) ? 0.3 : 0);
     return loadPic(sample(u)).catch(function () { return loadPic(proxied(u)); })
-      .then(function (im) { return flatness(im) + h; }, function () { return -1; });
+      .then(function (im) { var f = flatness(im); if (shaped && f === 0.1) f = 0.6; return f + h; }, function () { return -1; });
   }
   var picking = 0;
+  // the server fetches and scores the photos of 50 products at a time, near the shop's own servers
   function pickAll() {
     var run = ++picking, todo = P.filter(function (p) { return !p.picked; });
     todo.sort(function (a, b) { return b.on - a.on; });                     // the ticked ones first
+    var groups = []; for (var k = 0; k < todo.length; k += 50) groups.push(todo.slice(k, k + 50));
     var done = 0;
     if (todo.length) status('#s1status', $('#s1status').textContent.replace(/ Choosing.*$/, '') + ' Choosing each product\'s tile photo…');
-    pool(todo, 8, function (p) {
+    pool(groups, 3, function (grp) {
       if (run !== picking) return Promise.resolve();
-      return Promise.all(p.images.slice(0, 6).map(scorePhoto)).then(function (sc) {
-        if (run !== picking || p.picked) return;
-        var best = 0; sc.forEach(function (v, k) { if (v > sc[best]) best = k; });
-        p.pick = best; p.picked = true; p.roomOnly = sc[best] < 0.45;
-        var row = document.querySelector('.p[data-i="' + P.indexOf(p) + '"]');
-        if (row) { var im = row.querySelector('.ph img'); if (im) im.src = small(p.images[best]); }
-      });
-    }, function () {
-      if (run !== picking) return;
-      done++;
-      if (done % 20 === 0 || done === todo.length) status('#s1status', $('#s1status').textContent.replace(/ Choosing.*$/, '') + (done < todo.length ? ' Choosing each product\'s tile photo… ' + done + ' of ' + todo.length : ' Tile photos chosen.'));
-      if (done === todo.length) render();
-    });
+      return fetch(STORE + '/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: grp.map(function (p) { return p.images.slice(0, 6); }) }) })
+        .then(function (r) { return r.ok ? r.json() : { scores: [] }; }, function () { return { scores: [] }; })
+        .then(function (j) {
+          if (run !== picking) return;
+          grp.forEach(function (p, gi) {
+            var raw = (j.scores || [])[gi]; if (!raw || p.picked) return;
+            var shaped = /hex|penny|fish ?scale|scallop|arabesque|lantern|star|cross|picket|chevron|herringbone|mosaic|octagon|round/i.test(p.name);   // tiles that are not rectangles
+            var sc = raw.map(function (f, k) { if (f < 0) return -1; if (shaped && f === 0.1) f = 0.6; var u = p.images[k]; return f + (HINT_TILE.test(u) ? 0.3 : 0) - (HINT_ROOM.test(u) ? 0.3 : 0); });
+            var best = 0; sc.forEach(function (v, k) { if (v > sc[best]) best = k; });
+            p.pick = best; p.picked = true; p.roomOnly = sc[best] < 0.45 && sc[best] > -1;
+
+          });
+          done += grp.length;
+          status('#s1status', $('#s1status').textContent.replace(/ Choosing.*$/, '') + (done < todo.length ? ' Choosing each product\'s tile photo… ' + done + ' of ' + todo.length : ' Tile photos chosen.'));
+          render();
+        });
+    }, function () {});
   }
   $('#list').addEventListener('click', function (e) {
     var b = e.target.closest('[data-photos]');
@@ -165,7 +175,7 @@
       return '<div class="p' + (p.on ? '' : ' off') + '" data-i="' + i + '">' +
         '<input type="checkbox" class="tick" data-k="on"' + (p.on ? ' checked' : '') + ' aria-label="Include ' + esc(p.name) + '">' +
         (p.images.length ? '<button type="button" class="ph" data-photos="' + i + '" title="' + (p.images.length > 1 ? 'Choose which photo shows the tile' : '') + '"><img src="' + esc(small(p.images[p.pick])) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' + (p.images.length > 1 ? '<i>' + p.images.length + '</i>' : '') + '</button>' : '<img alt="">') +
-        '<div class="nm"><b>' + esc(p.name) + '</b>' + (p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener">view in shop</a>' : '') + (p.images.length ? '' : ' <span class="flag">no photo</span>') + (p.roomOnly ? ' <span class="flag">only room photos: tap the picture to choose</span>' : '') +
+        '<div class="nm"><b>' + esc(p.name) + '</b>' + (p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener">view in shop</a>' : '') + (p.images.length ? '' : ' <span class="flag">no photo</span>') + (p.roomOnly ? ' <span class="flag">only room photos: tap the picture to choose</span>' : '') + (p.notTile ? ' <span class="flag">doesn\'t look like a tile</span>' : '') +
         (p.choosing ? '<div class="strip">' + p.images.map(function (u, k) { return '<button type="button" data-use="' + i + ':' + k + '" class="' + (k === p.pick ? 'on' : '') + '"><img src="' + esc(small(u)) + '" alt="" loading="lazy" referrerpolicy="no-referrer"></button>'; }).join('') + '</div>' : '') + '</div>' +
         '<label>Type<select data-k="category">' + Object.keys(CATS).map(function (c) { return '<option value="' + c + '"' + (p.category === c ? ' selected' : '') + '>' + CATS[c] + '</option>'; }).join('') + '</select>' +
           '<select data-k="kind" title="What the product photo shows"><option value="tile"' + (p.kind === 'tile' ? ' selected' : '') + '>Photo of one tile</option><option value="laid"' + (p.kind === 'laid' ? ' selected' : '') + '>Photo of a laid floor</option></select></label>' +
