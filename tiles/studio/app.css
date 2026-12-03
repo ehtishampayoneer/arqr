@@ -227,3 +227,9 @@ model-viewer{width:100%;height:min(62vh,520px);background:var(--soft);border-rad
 .embed .top .ghost{display:none}
 .embed .etop{padding-right:56px}
 .inline .etop{padding-right:12px}
+.inline .start-left h1{margin-bottom:22px}
+.link-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.link-row input{flex:1;min-width:220px;height:52px;border:1.5px solid #d3c9bb;border-radius:14px;padding:0 16px;font-size:16px;background:#fff}
+.link-row input:focus{outline:2px solid rgba(224,104,42,.35);border-color:#E0682A}
+.link-row .btn{height:52px}
+.btn.wide{width:100%;height:52px;justify-content:center}

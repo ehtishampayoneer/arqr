@@ -72,6 +72,21 @@
   }
   // ?inline=1: the Sample Studio built into the /tiles page. No close button; links leave the frame.
   if (QS.get('inline') === '1') { document.body.classList.add('embed', 'inline'); $$('a[href]').forEach(function (l) { l.target = '_top'; }); }
+  // on the /tiles page the Studio speaks to stores: paste your store link, or try the sample rooms
+  if (QS.get('inline') === '1') {
+    var sl = document.querySelector('.start-left');
+    if (sl) {
+      sl.innerHTML = '<h1>Paste your store link</h1>' +
+        '<form class="link-row" id="inlineLink"><input id="inlineUrl" type="text" inputmode="url" autocomplete="url" placeholder="yourshop.com/collections/tiles" aria-label="Your store link" required>' +
+        '<button class="btn" type="submit">Try your tiles free</button></form>' +
+        '<button class="btn line wide" id="inlineDemo" type="button">Try the Sample Studio</button>';
+      $('#inlineLink').addEventListener('submit', function (e) {
+        e.preventDefault(); var u = $('#inlineUrl').value.trim(); if (!u) return;
+        window.top.location.href = '/tiles/connect?url=' + encodeURIComponent(u);
+      });
+      $('#inlineDemo').addEventListener('click', function () { var r = S.rooms.filter(function (x) { return x.id === 'living-cg'; })[0] || S.rooms[0]; if (r) openDemo(r); });
+    }
+  }
   if (EMBED) {
     document.body.classList.add('embed');
     var xb = document.createElement('button'); xb.className = 'embed-close'; xb.type = 'button'; xb.setAttribute('aria-label', 'Close'); xb.innerHTML = '&times;';

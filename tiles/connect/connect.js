@@ -424,4 +424,7 @@
     var b = e.target.closest('[data-copy]'); if (!b) return; var el = document.getElementById(b.dataset.copy);
     el.select(); (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.resolve(document.execCommand('copy'))).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });
   });
+  // arriving from the /tiles page with a store link: read it straight away
+  var pre = new URLSearchParams(location.search).get('url');
+  if (pre) { $('#url').value = pre; setTimeout(function () { $('#readBtn').click(); }, 300); }
 })();
