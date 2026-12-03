@@ -61,6 +61,8 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
 .demo{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#FAF7F2;box-shadow:0 18px 50px rgba(0,0,0,.08);width:calc(100vw - 48px);max-width:1880px;position:relative;left:50%;transform:translateX(-50%)}
 .demo iframe{display:block;width:100%;height:calc(100vh - 110px);min-height:640px;max-height:1100px;border:0}
 @media(max-width:700px){.demo{width:calc(100vw - 16px);border-radius:12px}.demo iframe{height:88vh;min-height:560px}}
+.tut{max-width:1100px;margin:0 auto 26px;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.10);background:#FAF7F2}
+.tut video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#FAF7F2}
 </style>
 </head>
 <body>
@@ -114,6 +116,11 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
 
 <section id="your-range"><div class="in">
   <div class="sh"><h2>Your range, live in minutes.</h2><p>Paste your shop's web address. Your own tiles, wood, vinyl and carpet are in the Studio before your coffee is cold.</p></div>
+  <div class="tut">
+    <video id="tutVideo" controls muted playsinline preload="none" poster="/tiles/video/tile-studio-tutorial.webp" aria-label="How Try your store free works: paste your tiles collection link, check your tiles, try them in the sample rooms and go live">
+      <source src="/tiles/video/tile-studio-tutorial.mp4" type="video/mp4">
+    </video>
+  </div>
   <div class="steps four">
     <div class="step"><b>1</b><h3>Load your range</h3><p>From your Shopify or WooCommerce shop, any product page, or a product list. Names, sizes, prices and photos come across.</p></div>
     <div class="step"><b>2</b><h3>Check it</h3><p>Sizes we could not be sure of are marked. Photos of tiles already laid are measured from their grout lines, so they come out the right size.</p></div>
@@ -165,6 +172,13 @@ ba.addEventListener('pointermove',function(e){if(drag)set(e.clientX);});ba.addEv
   if ('IntersectionObserver' in window) new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { go(); o.disconnect(); } }, { rootMargin: '600px' }).observe(f); else go();
   if (location.hash === '#demo') go();
   document.addEventListener('click', function (e) { var a = e.target.closest('a[href="#demo"]'); if (a) go(); });
+})();
+</script>
+<script>
+// the tour plays, muted, once it is on screen; the controls are there to unmute or replay
+(function () {
+  var v = document.getElementById('tutVideo'); if (!v || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(function (e) { e.forEach(function (x) { if (x.isIntersecting) { v.preload = 'auto'; v.play().catch(function () {}); } else if (!v.paused && v.muted) v.pause(); }); }, { threshold: 0.5 }).observe(v);
 })();
 </script>
 </body>

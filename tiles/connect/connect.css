@@ -95,3 +95,5 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:13px}
 .guide{margin:0 0 14px;padding-left:20px;color:#45413c}.guide li{margin:4px 0}
 #sendUs .grid2{margin-top:12px}
 #sendUs textarea{resize:vertical}
+.tour{margin-top:16px}.tour summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.tour video{display:block;width:100%;max-width:900px;margin-top:12px;border-radius:14px;border:1px solid var(--line);aspect-ratio:16/9;background:#FAF7F2}
