@@ -63,6 +63,9 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
 @media(max-width:700px){.demo{width:calc(100vw - 16px);border-radius:12px}.demo iframe{height:88vh;min-height:560px}}
 .tut{max-width:1100px;margin:0 auto 26px;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.10);background:#FAF7F2}
 .tut video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#FAF7F2}
+.hero-ad{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 30px 70px -36px rgba(40,25,10,.5);aspect-ratio:16/9;background:#F4EEE5}
+.hero-ad video{display:block;width:100%;height:100%;object-fit:cover}
+.hero-ad .snd{position:absolute;right:12px;bottom:12px;border:0;border-radius:999px;background:rgba(25,25,25,.72);color:#fff;font-weight:600;font-size:12px;line-height:1;font-family:inherit;padding:8px 12px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -79,10 +82,11 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
     <p>Shoppers take a photo or pick a room, then see your tiles, wood, vinyl, laminate and carpet on their floor and walls, with their own light and shadows. Then they order a sample, ask for a quote, or place it live in AR.</p>
     <div class="ctas"><a class="btn" href="#demo">Sample Studio</a><a class="btn line" href="/tiles/connect">Try your store free</a></div>
   </div>
-  <div class="ba" id="ba">
-    <img src="/tiles/img/hero_before.webp" alt="A real navy kitchen with its original chevron wood floor" width="1400" height="933">
-    <img class="after" src="/tiles/img/hero_after.webp?v=2" alt="The same kitchen with Carrara Bianco marble tiles, its own light and shadows kept" width="1400" height="933">
-    <span class="h"></span><span class="t l">Before</span><span class="t r">Carrara Bianco</span>
+  <div class="hero-ad">
+    <video id="heroAd" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="/tiles/video/tile-studio-ad.webp" aria-label="A tile shop pastes its collection link, its tiles arrive, they are shown in sample rooms, and its customers see them in a room with the See it in my room button">
+      <source src="/tiles/video/tile-studio-ad.mp4" type="video/mp4">
+    </video>
+    <button type="button" class="snd" id="heroSnd" aria-label="Turn the sound on">Sound on</button>
   </div>
 </div>
 
@@ -159,7 +163,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--ink-soft);fon
 
 <footer><div class="in">© 2026 ARQR360 · Demo room photos from Pexels · Materials photo-scanned by Poly Haven and ambientCG (CC0)</div></footer>
 <script>
-(function(){var ba=document.getElementById('ba'),a=ba.querySelector('.after'),h=ba.querySelector('.h'),drag=false;
+(function(){var ba=document.getElementById('ba');if(!ba)return;var a=ba.querySelector('.after'),h=ba.querySelector('.h'),drag=false;
 function set(x){var r=ba.getBoundingClientRect(),k=Math.max(0,Math.min(1,(x-r.left)/r.width));a.style.clipPath='inset(0 0 0 '+(k*100)+'%)';h.style.left=(k*100)+'%';}
 ba.addEventListener('pointerdown',function(e){drag=true;ba.setPointerCapture(e.pointerId);set(e.clientX);});
 ba.addEventListener('pointermove',function(e){if(drag)set(e.clientX);});ba.addEventListener('pointerup',function(){drag=false;});})();
@@ -181,5 +185,6 @@ ba.addEventListener('pointermove',function(e){if(drag)set(e.clientX);});ba.addEv
   new IntersectionObserver(function (e) { e.forEach(function (x) { if (x.isIntersecting) { v.preload = 'auto'; v.play().catch(function () {}); } else if (!v.paused && v.muted) v.pause(); }); }, { threshold: 0.5 }).observe(v);
 })();
 </script>
+<script>(function(){var v=document.getElementById('heroAd'),b=document.getElementById('heroSnd');if(!v||!b)return;b.addEventListener('click',function(){v.muted=!v.muted;if(!v.muted){v.currentTime=0;v.play();}b.textContent=v.muted?'Sound on':'Sound off';});})();</script>
 </body>
 </html>
