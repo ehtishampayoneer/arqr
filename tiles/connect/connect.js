@@ -374,6 +374,8 @@
   });
 
   /* ------------------------------------------------------------ 4. live */
+  // ?fresh=1 always makes a NEW Studio (our outreach makes one per store from the same browser)
+  if (new URLSearchParams(location.search).get('fresh') === '1') localStorage.removeItem('arqr-tiles-shop');
   var saved = null; try { saved = JSON.parse(localStorage.getItem('arqr-tiles-shop') || 'null'); } catch (e) {}
   if (saved) {
     $('#shopName').value = saved.name || ''; $('#shopEmail').value = saved.email || ''; $('#shopSite').value = saved.site || ''; if (saved.colour) $('#shopColour').value = saved.colour;
