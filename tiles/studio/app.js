@@ -522,7 +522,8 @@
       for (var i = 0; i < w * h; i++) M[i] = md[i * 4] / 255;
       var Ls = s.kind !== 'floor' ? twoTone(s, L, M, w, h, k, room) : L;
       for (i = 0; i < w * h; i++) LM[i] = Ls[i] * M[i];
-      var rad = Math.max(3, Math.round(w * 0.018)), r2 = Math.max(1, Math.round(w * 0.004));
+      // an area of one polished dark material (a marble-clad box) mirrors the room: keep only its broad light
+      var rad = Math.max(3, Math.round(w * (s.smoothLight ? 0.07 : 0.018))), r2 = Math.max(1, Math.round(w * 0.004));
       var bm = blur(M, w, h, rad), bl = blur(LM, w, h, rad);
       var sm = blur(M, w, h, r2), sl = blur(LM, w, h, r2);
       var vals = []; for (i = 0; i < w * h; i += 7) if (M[i] > 0.6) vals.push(bl[i] / Math.max(bm[i], 1e-4));
@@ -533,7 +534,7 @@
         var E1 = Math.min(1.6, Math.max(0.15, (bl[i] / Math.max(bm[i], 1e-4)) / med * base));
         // near furniture and skirting keep the photo's sharp contact shadows; in the open
         // floor the old pattern stays filtered out
-        var near = Math.min(1, Math.max(0, (1 - bm[i]) * 5));
+        var near = s.smoothLight ? 0 : Math.min(1, Math.max(0, (1 - bm[i]) * 5));
         if (near > 0) { var ratio = Math.min(1, (sl[i] / Math.max(sm[i], 1e-4)) / Math.max(1e-4, bl[i] / Math.max(bm[i], 1e-4))); E1 *= Math.max(0.55, 1 - near * (1 - Math.pow(ratio, 1.2))); }   // a contact shadow; never as dark as a black border inlay
         // floor right against a wall: a dark border strip there (black inlay, skirting) is not shadow
         if (s.kind === 'floor' && wallNear[i] > 0.02) E1 = Math.max(E1, base * 0.8);
@@ -1509,5 +1510,19 @@
   }
 
   // for setting up the demo rooms: ARQRStudio.config() prints the current surfaces
-  window.ARQRStudio = { config: function () { return JSON.stringify(S.room.surfaces.map(function (s) { return { name: s.name, kind: s.kind, quad: s.quad.map(function (p) { return [Math.round(p[0]), Math.round(p[1])]; }), width: Math.round((s.width || 3) * (s.scale || 1) * 100) / 100 }; })); }, S: S };
+  window.ARQRStudio = { config: function () { return JSON.stringify(S.room.surfaces.map(function (s) { return { name: s.name, kind: s.kind, quad: s.quad.map(function (p) { return [Math.round(p[0]), Math.round(p[1])]; }), width: Math.round((s.width || 3) * (s.scale || 1) * 100) / 100 }; })); }, S: S,
+    // for setting up pictures: a flat area at its own angle (a boxed-in cistern, a pillar), given by its outline and
+    // the four corners of a rectangle on it (top-left, top-right, bottom-right, bottom-left) that is `width` metres wide
+    addArea: function (o) {
+      var R = S.room, c = document.createElement('canvas'); c.width = R.W; c.height = R.H; var g = c.getContext('2d');
+      g.fillStyle = '#000'; g.fillRect(0, 0, R.W, R.H);
+      function poly(pts, col) { g.fillStyle = col; g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.fill(); }
+      (o.polys || []).forEach(function (p) { poly(p, '#fff'); });
+      (o.holes || []).forEach(function (p) { poly(p, '#000'); });
+      var s = { name: o.name, label: o.label, kind: o.kind || 'wall', maskCanvas: c, quad: o.quad, width: o.width, scale: 1, undo: [], redo: [], smoothLight: !!o.smoothLight };
+      s.autoMask = copyMask(c); s.tex = engine.texFrom(c); claim(s, s.autoMask);
+      R.surfaces.push(s);
+      engine.free(R.tex.shade); engine.free(R.tex.gloss); var lm = lightMaps(R); R.tex.shade = engine.texFrom(lm.shade); R.tex.gloss = engine.texFrom(lm.gloss);
+      surfacesBar(); render(); return s.name;
+    } };
 })();
