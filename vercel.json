@@ -3,6 +3,14 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/try/:id",
+      "destination": "https://arqrinfo--arqr-robot-web.us-east.modal.run/p/:id"
+    },
+    {
+      "source": "/try/:id/:file",
+      "destination": "https://arqrinfo--arqr-robot-web.us-east.modal.run/p/:id/:file"
+    },
+    {
       "source": "/r/:slug",
       "destination": "/api/r?slug=:slug"
     },
