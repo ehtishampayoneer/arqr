@@ -180,6 +180,7 @@
           if (m && m.wall) surfs.push({ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 });
         }
         if (P) surfs.forEach(function (sf) { if (sf.kind === 'wall') straightenCeiling(sf.maskCanvas, P); });
+        if (P) { var flr = surfs.filter(function (sf) { return sf.kind === 'floor'; })[0]; surfs.forEach(function (sf) { if (sf.kind === 'wall') { try { straightenFloorLine(sf.maskCanvas, flr && flr.maskCanvas, P); } catch (e) { console.warn('floor line', e); } } }); }
         if (P && m && m.found) { try { surfs = addZones(surfs, P, W, H, geo); } catch (e) { console.warn('zones', e); } }
         setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs, geo: geo });
         defaultLooks(S.pending); S.pending = null;
@@ -268,6 +269,50 @@
      wobble, so: find the columns where the wall's top edge touches ceiling, fit one straight
      line through them, and snap the edge to it. Curtains or cabinets that reach the ceiling
      are left alone (their edge does not touch ceiling). */
+  /* Where a wall meets the floor the line is straight too. Behind shower glass or under clutter the AI's edge
+     can step up and down, so the same straight-line fit is used at the bottom of each wall: above the line is
+     wall, below it is floor (the floor's own selection is filled in to the line, so no gap is left). Objects
+     standing there are never painted over. */
+  function straightenFloorLine(c, fc, P) {
+    if (!P || !P.ids) return;
+    var W = c.width, H = c.height, g = c.getContext('2d'), id = g.getImageData(0, 0, W, H), d = id.data;
+    var fg = fc && fc.getContext('2d'), fid = fg && fg.getImageData(0, 0, W, H), fd = fid && fid.data;
+    function lab(x, y) { return P.ids[Math.min(P.h - 1, Math.floor(y * P.h / H)) * P.w + Math.min(P.w - 1, Math.floor(x * P.w / W))]; }
+    var pts = [], bots = new Int32Array(W).fill(-1), below = new Uint8Array(W), probe = Math.max(4, Math.round(H / 150));
+    for (var x = 0; x < W; x++) {
+      for (var y = H - 1; y >= 0; y--) if (d[(y * W + x) * 4] > 127) { bots[x] = y; break; }
+      if (bots[x] < 0 || bots[x] + probe >= H) continue;
+      var Lb = lab(x, bots[x] + probe);
+      if (Lb === ADE.floor || Lb === 58) { below[x] = 1; if (x % 2 === 0) pts.push([x, bots[x]]); }
+    }
+    if (pts.length < 40) return;
+    var best = null, bestN = 0, tol = Math.max(3, H / 300), seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var it = 0; it < 300; it++) {
+      var p1 = pts[(rnd() * pts.length) | 0], p2 = pts[(rnd() * pts.length) | 0]; if (Math.abs(p1[0] - p2[0]) < W * 0.05) continue;
+      var a = (p2[1] - p1[1]) / (p2[0] - p1[0]), b = p1[1] - a * p1[0], n = 0;
+      for (var k = 0; k < pts.length; k++) if (Math.abs(a * pts[k][0] + b - pts[k][1]) < tol) n++;
+      if (n > bestN) { bestN = n; best = [a, b]; }
+    }
+    if (!best || bestN < pts.length * 0.4) return;
+    var Sx = 0, Sy = 0, Sxx = 0, Sxy = 0, m = 0, x0 = W, x1 = 0;
+    pts.forEach(function (q) { if (Math.abs(best[0] * q[0] + best[1] - q[1]) < tol) { Sx += q[0]; Sy += q[1]; Sxx += q[0] * q[0]; Sxy += q[0] * q[1]; m++; if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; } });
+    var A = (m * Sxy - Sx * Sy) / (m * Sxx - Sx * Sx), B = (Sy - A * Sx) / m;
+    if (!isFinite(A)) return;
+    var band = Math.max(12, Math.round(H / 35));
+    for (x = Math.max(0, x0 - 4); x <= Math.min(W - 1, x1 + 4); x++) {
+      if (!below[x] || Math.abs(bots[x] - (A * x + B)) > band) continue;
+      var yl = A * x + B;
+      for (y = Math.max(0, Math.floor(yl - band)); y < Math.min(H, Math.ceil(yl + band)); y++) {
+        var L = lab(x, y); if (L !== ADE.floor && L !== ADE.wall && L !== 58) continue;     // never paint over an object
+        var cov = Math.max(0, Math.min(1, yl + 0.5 - y)), i = (y * W + x) * 4, v = Math.round(255 * cov);
+        d[i] = d[i + 1] = d[i + 2] = v;                                     // above the line: wall
+        if (fd) { var fv = Math.max(fd[i], 255 - v); fd[i] = fd[i + 1] = fd[i + 2] = fv; }   // below it: floor
+      }
+    }
+    g.putImageData(id, 0, 0);
+    if (fg) fg.putImageData(fid, 0, 0);
+  }
   function straightenCeiling(c, P) {
     if (!P || !P.ids) return;
     var W = c.width, H = c.height, g = c.getContext('2d'), id = g.getImageData(0, 0, W, H), d = id.data;
@@ -464,9 +509,19 @@
       L[i] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
     var shade = new Float32Array(w * h).fill(0.5), cover = new Float32Array(w * h);
+    // where the walls are, spread a little: floor within a few centimetres of a wall
+    var wallM = new Float32Array(w * h);
+    room.surfaces.forEach(function (s) {
+      if (s.kind === 'floor') return;
+      var wd = canvasFrom(s.maskCanvas, w, h).getContext('2d').getImageData(0, 0, w, h).data;
+      for (var q = 0; q < w * h; q++) if (wd[q * 4] > 127) wallM[q] = 1;
+    });
+    var wallNear = blur(wallM, w, h, Math.max(2, Math.round(w * 0.012)));
     room.surfaces.forEach(function (s) {
       var md = canvasFrom(s.maskCanvas, w, h).getContext('2d').getImageData(0, 0, w, h).data, M = new Float32Array(w * h), LM = new Float32Array(w * h);
-      for (var i = 0; i < w * h; i++) { M[i] = md[i * 4] / 255; LM[i] = L[i] * M[i]; }
+      for (var i = 0; i < w * h; i++) M[i] = md[i * 4] / 255;
+      var Ls = s.kind !== 'floor' ? twoTone(s, L, M, w, h, k, room) : L;
+      for (i = 0; i < w * h; i++) LM[i] = Ls[i] * M[i];
       var rad = Math.max(3, Math.round(w * 0.018)), r2 = Math.max(1, Math.round(w * 0.004));
       var bm = blur(M, w, h, rad), bl = blur(LM, w, h, rad);
       var sm = blur(M, w, h, r2), sl = blur(LM, w, h, r2);
@@ -479,7 +534,9 @@
         // near furniture and skirting keep the photo's sharp contact shadows; in the open
         // floor the old pattern stays filtered out
         var near = Math.min(1, Math.max(0, (1 - bm[i]) * 5));
-        if (near > 0) { var ratio = Math.min(1, (sl[i] / Math.max(sm[i], 1e-4)) / Math.max(1e-4, bl[i] / Math.max(bm[i], 1e-4))); E1 *= 1 - near * (1 - Math.pow(ratio, 1.2)); }
+        if (near > 0) { var ratio = Math.min(1, (sl[i] / Math.max(sm[i], 1e-4)) / Math.max(1e-4, bl[i] / Math.max(bm[i], 1e-4))); E1 *= Math.max(0.55, 1 - near * (1 - Math.pow(ratio, 1.2))); }   // a contact shadow; never as dark as a black border inlay
+        // floor right against a wall: a dark border strip there (black inlay, skirting) is not shadow
+        if (s.kind === 'floor' && wallNear[i] > 0.02) E1 = Math.max(E1, base * 0.8);
         // shade is stored as sRGB of E/2: the shader doubles it back
         if (M[i] >= cover[i]) { shade[i] = E1 / 2; cover[i] = M[i]; }
       }
@@ -494,13 +551,20 @@
     if (fl) {
       var fm = canvasFrom(fl.maskCanvas, w, h).getContext('2d').getImageData(0, 0, w, h).data;
       var gd = gc.getContext('2d').createImageData(w, h);
+      // walls are being re-tiled, so the floor must not mirror the old wall in the photo; furniture it still mirrors
+      var wm = new Uint8Array(w * h);
+      room.surfaces.forEach(function (s2) {
+        if (s2.kind === 'floor') return;
+        var wd2 = canvasFrom(s2.maskCanvas, w, h).getContext('2d').getImageData(0, 0, w, h).data;
+        for (var q = 0; q < w * h; q++) if (wd2[q * 4] > 127) wm[q] = 1;
+      });
       for (var x = 0; x < w; x++) {
         var base = -1;
         for (var y = 0; y < h; y++) {
           var j = y * w + x, isF = fm[j * 4] > 140;
           if (!isF) { base = y; continue; }
           if (base < 0) continue;
-          var sy = 2 * base - y; if (sy < 0) continue;
+          var sy = 2 * base - y; if (sy < 0 || wm[sy * w + x]) continue;
           // fade with distance from what is reflected; applied in linear light, stored as sRGB
           var fade = Math.pow(Math.exp(-(y - base) / (h * 0.3)), 1 / 2.2);
           var si = (sy * w + x) * 4;
@@ -512,6 +576,53 @@
       gbx.filter = 'blur(1.6px)'; gbx.drawImage(gc, 0, 0); gc = gb;
     }
     return { shade: sc, gloss: gc };
+  }
+  /* A wall in two materials (black marble to dado height, white above; tiles below, paint above) is not a
+     wall in shadow. Its darker part is found by brightness, and it counts as a second material only when the
+     split follows a height on the wall: then the darker part is brightened to match, so a new tile is not
+     darkened there. Sunlight and shadows do not follow a height line, so they are kept. */
+  function twoTone(s, L, M, w, h, k, room) {
+    if (!s.Hm) return L;
+    var Hi = surfaceH(s, room.W, room.H).Hi, n = w * h, i;
+    var rz = Math.max(2, Math.round(w * 0.012)), zl0 = new Float32Array(n);
+    for (i = 0; i < n; i++) zl0[i] = L[i] * M[i];
+    var zm = blur(M, w, h, rz), zl = blur(zl0, w, h, rz), lg = new Float32Array(n), vv = new Float32Array(n), pts = [];
+    for (i = 0; i < n; i++) {
+      if (M[i] < 0.6) continue;
+      lg[i] = Math.log(Math.max(1e-4, zl[i] / Math.max(zm[i], 1e-4)));
+      var x = (i % w) / k, y = ((i / w) | 0) / k, d = Hi[2][0] * x + Hi[2][1] * y + Hi[2][2];
+      vv[i] = (Hi[1][0] * x + Hi[1][1] * y + Hi[1][2]) / d;
+      if (i % 3 === 0) pts.push(i);
+    }
+    if (pts.length < 200) return L;
+    // two brightness levels (Otsu)
+    var sorted = pts.map(function (q) { return lg[q]; }).sort(function (a, b) { return a - b; }), N = sorted.length, best = -1, t = 0, mLo = 0, mHi = 0, fLo = 0;
+    var pre = [0]; for (i = 0; i < N; i++) pre.push(pre[i] + sorted[i]);
+    for (var qn = 1; qn < 40; qn++) {
+      var c = Math.floor(N * qn / 40), lo = pre[c] / c, hi = (pre[N] - pre[c]) / (N - c), wl = c / N, bv = wl * (1 - wl) * (hi - lo) * (hi - lo);
+      if (bv > best) { best = bv; t = sorted[c]; mLo = lo; mHi = hi; fLo = wl; }
+    }
+    if (mHi - mLo < Math.log(2.2) || fLo < 0.08 || fLo > 0.92) return L;
+    // does the split follow height on the wall?
+    var vmin = Infinity, vmax = -Infinity;
+    pts.forEach(function (q) { if (vv[q] < vmin) vmin = vv[q]; if (vv[q] > vmax) vmax = vv[q]; });
+    if (!(vmax - vmin > 0.3)) return L;
+    var B = 24, cnt = new Float32Array(B), low = new Float32Array(B);
+    pts.forEach(function (q) { var bi = Math.min(B - 1, Math.floor((vv[q] - vmin) / (vmax - vmin) * B)); cnt[bi]++; if (lg[q] < t) low[bi]++; });
+    var pure = 0, tot = 0;
+    for (i = 0; i < B; i++) { if (!cnt[i]) continue; var f = low[i] / cnt[i]; tot += cnt[i]; if (f < 0.18 || f > 0.82) pure += cnt[i]; }
+    if (pure / tot < 0.75) return L;
+    // the darker material keeps only its broad light: polished black marble mirrors the room, and those
+    // reflections are not light that falls on the new tile
+    var gain = Math.exp(mHi - mLo), out = new Float32Array(L), Z = new Float32Array(n), ZL = new Float32Array(n);
+    for (i = 0; i < n; i++) if (M[i] > 0.01 && lg[i] < t && lg[i] !== 0) Z[i] = 1;
+    // right at the join the averaged brightness is in between: a dark pixel next to the dark material is that material
+    var near = blur(Z, w, h, rz);
+    for (i = 0; i < n; i++) if (M[i] > 0.01 && !Z[i] && near[i] > 0.04 && Math.log(Math.max(1e-4, L[i])) < t) Z[i] = 1;
+    for (i = 0; i < n; i++) if (Z[i]) ZL[i] = L[i];
+    var R = Math.max(6, Math.round(w * 0.06)), bz = blur(Z, w, h, R), bzl = blur(ZL, w, h, R);
+    for (i = 0; i < n; i++) if (Z[i]) out[i] = bzl[i] / Math.max(bz[i], 1e-4) * gain;
+    return out;
   }
   function blur(a, w, h, r) {   // separable box blur, three passes ~ gaussian
     var t = new Float32Array(a), u = new Float32Array(a.length);
