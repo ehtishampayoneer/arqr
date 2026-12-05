@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tile & Floor Studio · ARQR360</title>
-<meta name="description" content="See tiles, wood, vinyl, laminate and carpet on your own floor and walls: upload a photo or open a demo room, change pattern and grout, compare, then order a sample or see it live in AR.">
+<meta name="description" content="See tiles, wood, vinyl, laminate and carpet on a whole floor and walls in real rooms: change pattern and grout, compare, then order a sample or see it live in AR.">
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/tiles/studio/app.css?v=99">
+<link rel="stylesheet" href="/tiles/studio/app.css?v=100">
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -24,27 +24,18 @@
     </header>
     <div class="start-in">
       <div class="start-left">
-        <h1>See it on your floor<br>before you buy it.</h1>
-        <p class="lead">Tiles, wood, vinyl, laminate and carpet on your own floor, walls, splashback and shower. Your room's light and shadows stay exactly where they are.</p>
+        <h1>See the whole floor<br>before you buy it.</h1>
+        <p class="lead">Tiles, wood, vinyl, laminate and carpet on a whole floor, walls, splashback and shower, in real rooms with real light and shadows.</p>
         <div class="trying" id="trying" hidden></div>
-        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload a photo of your room">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M4 16.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2.5M12 4v11m0-11-4 4m4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <b>Drop a photo of your room</b>
-          <span>or <u>choose a file</u> · JPG, PNG or HEIC from your phone</span>
-          <input type="file" id="file" accept="image/*" hidden>
-        </div>
-        <div class="start-row">
-          <label class="btn line" id="cameraBtn"><input type="file" accept="image/*" capture="environment" hidden id="camera">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.8"/></svg>
-            Take a photo</label>
-          <button class="btn line" id="phoneBtn" type="button">
-            <svg viewBox="0 0 24 24" fill="none"><rect x="7" y="2.8" width="10" height="18.4" rx="2.2" stroke="currentColor" stroke-width="1.8"/><path d="M10.8 18h2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            Send from my phone</button>
-        </div>
-        <p class="tip">Best results: stand in a corner, hold the phone at chest height and get as much floor in as you can. Lights on.</p>
+        <form class="link-row" id="linkForm" hidden>
+          <input id="linkUrl" type="text" inputmode="url" autocomplete="url" placeholder="yourshop.com/collections/tiles" aria-label="Your store link" required>
+          <button class="btn" type="submit">Try your tiles free</button>
+        </form>
+        <p class="tip" id="linkTip" hidden>Paste the link to your tiles collection (or your whole shop). We read your tiles and show them in these rooms, in about a minute.</p>
+        <p class="tip" id="pickTip">Pick a room, then tap any product to see it on the whole floor or wall.</p>
       </div>
       <div class="start-right">
-        <div class="rooms-head"><h2>Or start in a demo room</h2></div>
+        <div class="rooms-head"><h2>Pick a room</h2></div>
         <div class="chips" id="roomChips"></div>
         <div class="rooms" id="rooms"></div>
       </div>
@@ -196,6 +187,6 @@
 <script src="/tiles/studio/engine.js?v=8"></script>
 <script src="/tiles/studio/glb.js?v=2"></script>
 <script src="/tiles/studio/geom.js?v=2"></script>
-<script src="/tiles/studio/app.js?v=38"></script>
+<script src="/tiles/studio/app.js?v=39"></script>
 </body>
 </html>

@@ -82,7 +82,7 @@
         '<button class="btn line wide" id="inlineDemo" type="button">Try the Sample Studio</button>';
       $('#inlineLink').addEventListener('submit', function (e) {
         e.preventDefault(); var u = $('#inlineUrl').value.trim(); if (!u) return;
-        window.top.location.href = '/tiles/connect?url=' + encodeURIComponent(u);
+        window.top.location.href = '/tiles/connect/?fresh=1&url=' + encodeURIComponent(u);
       });
       $('#inlineDemo').addEventListener('click', function () { var r = S.rooms.filter(function (x) { return x.id === 'living-cg'; })[0] || S.rooms[0]; if (r) openDemo(r); });
     }
@@ -109,7 +109,7 @@
       if (q.get('send')) return phoneSender(q.get('send'));
       if (q.get('room')) { var r = S.rooms.filter(function (x) { return x.id === q.get('room'); })[0]; if (r) openDemo(r, q.get('s'), q.get('p')); }
       else if (q.get('p')) { /* opened from a product page: choose a room first, product waits */ S.pending = q.get('p'); trying(); }
-      if (EMBED) { track('button', q.get('p') || ''); warmAI(); }   // they clicked to see it in their room: a photo is coming
+      if (EMBED) track('button', q.get('p') || '');               // they clicked See it in a room on a product page
       if (q.get('kiosk')) kiosk();
     })
     .catch(function (e) { console.error(e); toast('Could not load. Refresh the page.'); });
@@ -126,15 +126,16 @@
   $('#roomChips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.roomCat = b.dataset.c; startScreen(); });
   $('#rooms').addEventListener('click', function (e) { var b = e.target.closest('.room'); if (!b) return; openDemo(S.rooms.filter(function (r) { return r.id === b.dataset.room; })[0]); });
 
-  var drop = $('#drop');
-  drop.addEventListener('click', function () { $('#file').click(); });
-  drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') $('#file').click(); });
-  ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
-  ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
-  drop.addEventListener('drop', function (e) { var f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) openUpload(f); });
-  $('#file').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
-  $('#camera').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
-  $('#phoneBtn').addEventListener('click', phoneReceiver);
+  // No room photos (6 Dec 2026): shoppers pick one of the real sample rooms. On the plain Studio (no store), a store
+  // owner pastes their store link instead and sees their own tiles in these rooms (the connect page reads them).
+  if (!SHOP && !EMBED && QS.get('inline') !== '1') {
+    $('#linkForm').hidden = false; $('#linkTip').hidden = false; $('#pickTip').hidden = true;
+    $('.start-left h1').innerHTML = 'Paste your store link.<br>See your own tiles here.';
+    $('#linkForm').addEventListener('submit', function (e) {
+      e.preventDefault(); var u = $('#linkUrl').value.trim(); if (!u) return;
+      location.href = '/tiles/connect/?fresh=1&url=' + encodeURIComponent(u);
+    });
+  }
 
   /* ================================================================ rooms */
   function showEditor() { $('#start').hidden = true; $('#editor').hidden = false; if (!engine) engine = new E.Engine($('#view')); }
