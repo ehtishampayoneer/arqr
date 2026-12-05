@@ -233,3 +233,13 @@ model-viewer{width:100%;height:min(62vh,520px);background:var(--soft);border-rad
 .link-row input:focus{outline:2px solid rgba(224,104,42,.35);border-color:#E0682A}
 .link-row .btn{height:52px}
 .btn.wide{width:100%;height:52px;justify-content:center}
+
+/* the row of rooms under the picture */
+.room-strip{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 10px;background:#fff;border-top:1px solid var(--line);scrollbar-width:thin}
+.room-strip .rs{flex:0 0 auto;width:112px;padding:0;border:2px solid transparent;border-radius:10px;background:none;cursor:pointer;text-align:left;font:inherit}
+.room-strip .rs img{display:block;width:100%;height:64px;object-fit:cover;border-radius:8px}
+.room-strip .rs span{display:block;font-size:11px;line-height:1.25;margin:4px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#555}
+.room-strip .rs.on{border-color:#111}
+.room-strip .rs.on span{color:#111;font-weight:600}
+.stage-bar[hidden]~.room-strip{display:none}
+@media (max-width:760px){.room-strip .rs{width:88px}.room-strip .rs img{height:52px}}

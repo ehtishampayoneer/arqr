@@ -107,8 +107,15 @@
       startScreen();
       var q = new URLSearchParams(location.search);
       if (q.get('send')) return phoneSender(q.get('send'));
+      roomStrip();
       if (q.get('room')) { var r = S.rooms.filter(function (x) { return x.id === q.get('room'); })[0]; if (r) openDemo(r, q.get('s'), q.get('p')); }
-      else if (q.get('p')) { /* opened from a product page: choose a room first, product waits */ S.pending = q.get('p'); trying(); }
+      else if (q.get('p') && EMBED) { /* opened from a product page: choose a room first, product waits */ S.pending = q.get('p'); trying(); }
+      else if (SHOP && !EMBED && QS.get('inline') !== '1') {
+        // a store's own Studio opens straight into a room with one of its floors already laid, not on a grid of empty rooms
+        var first = (q.get('p') && S.byId[q.get('p')]) || S.products.filter(function (x) { return (x.surfaces || []).indexOf('floor') >= 0; })[0] || S.products[0];
+        var room = S.rooms.filter(function (x) { return x.id === 'living-cg'; })[0] || S.rooms[0];
+        if (first && room) openDemo(room, null, first.id);
+      }
       if (EMBED) track('button', q.get('p') || '');               // they clicked See it in a room on a product page
       if (q.get('kiosk')) kiosk();
     })
@@ -124,6 +131,23 @@
     }).join('');
   }
   $('#roomChips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.roomCat = b.dataset.c; startScreen(); });
+  // the row of rooms under the picture: switch room in one tap and keep the tile that is on the floor
+  function roomStrip() {
+    $('#roomStrip').innerHTML = S.rooms.map(function (r) {
+      return '<button class="rs" type="button" data-room="' + r.id + '" title="' + esc(r.label) + '"><img src="' + BASE + 'rooms/' + r.id + '/thumb.webp" alt="" loading="lazy"><span>' + esc(r.label) + '</span></button>';
+    }).join('');
+  }
+  function markStrip() {
+    Array.prototype.forEach.call(document.querySelectorAll('#roomStrip .rs'), function (b) {
+      var on = !!(S.room && b.dataset.room === S.room.id); b.classList.toggle('on', on);
+      if (on) { var st = b.parentNode; st.scrollLeft = b.offsetLeft - (st.clientWidth - b.offsetWidth) / 2; }
+    });
+  }
+  $('#roomStrip').addEventListener('click', function (e) {
+    var b = e.target.closest('.rs'); if (!b || (S.room && S.room.id === b.dataset.room)) return;
+    var cur = S.looks && (S.looks.floor || S.looks[S.sel]), pid = cur && cur.id;
+    openDemo(S.rooms.filter(function (r) { return r.id === b.dataset.room; })[0], null, pid);
+  });
   $('#rooms').addEventListener('click', function (e) { var b = e.target.closest('.room'); if (!b) return; openDemo(S.rooms.filter(function (r) { return r.id === b.dataset.room; })[0]); });
 
   // No room photos (6 Dec 2026): shoppers pick one of the real sample rooms. On the plain Studio (no store), a store
@@ -169,7 +193,7 @@
       if (sState) applyState(sState);
       else defaultLooks(pid || S.pending);
       S.pending = null;
-      history.replaceState(null, '', here('room=' + r.id)); track('room', r.id);
+      history.replaceState(null, '', here('room=' + r.id)); track('room', r.id); markStrip();
       busy(false);
     }).catch(function (e) { console.error(e); busy(false); toast('Could not open that room.'); });
   }
