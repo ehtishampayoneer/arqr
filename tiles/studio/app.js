@@ -44,7 +44,7 @@
     if (SHOP === 'preview') return previewCatalogue().catch(function () { SHOP = null; return demoRange(); });
     if (SHOP) return fetch(STORE + '/shops/' + SHOP + '.json').then(function (r) { if (!r.ok) throw new Error('no shop'); return r.json(); })
       .then(function (d) { S.shop = d; brand(d); return d.products; })
-      .catch(function () { SHOP = null; setTimeout(function () { toast('That store could not be found, so this is the demo range.'); }, 800); return demoRange(); });
+      .catch(function () { track('error', 'store catalogue would not load'); SHOP = null; setTimeout(function () { toast('That store could not be found, so this is the demo range.'); }, 800); return demoRange(); });
     return demoRange();
   }
   function previewCatalogue() {
@@ -119,7 +119,7 @@
       if (EMBED) track('button', q.get('p') || '');               // they clicked See it in a room on a product page
       if (q.get('kiosk')) kiosk();
     })
-    .catch(function (e) { console.error(e); toast('Could not load. Refresh the page.'); });
+    .catch(function (e) { console.error(e); track('error', 'studio would not load'); toast('Could not load. Refresh the page.'); });
 
   /* ================================================================ start screen */
   function startScreen() {
@@ -195,7 +195,7 @@
       S.pending = null;
       history.replaceState(null, '', here('room=' + r.id)); track('room', r.id); markStrip();
       busy(false);
-    }).catch(function (e) { console.error(e); busy(false); toast('Could not open that room.'); });
+    }).catch(function (e) { console.error(e); track('error', 'room would not open: ' + (r && r.id)); busy(false); toast('Could not open that room.'); });
   }
 
   function openUpload(file) {
@@ -1543,9 +1543,15 @@
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   var EVENT_NAMES = { product: 'Studio: tried a product', favourite: 'Studio: saved a favourite', quote: 'Studio: added to quote', lead: 'Studio: sent a request',
     ar: 'Studio: opened AR', share: 'Studio: shared a design', room: 'Studio: opened a demo room', upload: 'Studio: used own photo', edit: 'Studio: edited the area' };
+  // our own visits never count as the store's: Muse's check (?check=1) and any device marked with ?me=1 once
+  try { if (QS.get('me') === '1') localStorage.setItem('arqr_me', '1'); } catch (e) {}
+  var OURS = QS.get('check') === '1'; try { OURS = OURS || localStorage.getItem('arqr_me') === '1'; } catch (e) {}
+  // a crash on a store's Studio shows on the founder's daily results
+  var errs = 0;
+  window.addEventListener('error', function (e) { if (SHOP && errs++ < 3) track('error', 'page: ' + (e.message || '')); });
   function track(type, v) {
     var a = store('events') || []; a.push({ t: type, v: v, at: Date.now(), room: S.room && S.room.id }); store('events', a.slice(-500));
-    if (SHOP !== 'preview') try { fetch(STORE + '/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({ shop: SHOP || 'arqr-demo', type: type, item: String(v || '').slice(0, 60), surface: S.sel || '' }) }).catch(function () {}); } catch (e) {}
+    if (SHOP !== 'preview' && !OURS) try { fetch(STORE + '/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({ shop: SHOP || 'arqr-demo', type: type, item: String(v || '').slice(0, 60), surface: S.sel || '' }) }).catch(function () {}); } catch (e) {}
     try { window.va('event', { name: EVENT_NAMES[type] || ('Studio: ' + type), data: { item: String(v || '').slice(0, 60), room: S.room ? String(S.room.id) : '', surface: S.sel || '' } }); } catch (e) {}
   }
 
