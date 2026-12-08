@@ -224,6 +224,33 @@
 
   function abs(u) { return new URL(u, location.href).href; }
 
+  // model-viewer says only "failed"; the real reason goes to console.error (NotAllowedError = no
+  // camera or the tap ran out, NotSupportedError = this browser can't). Keep it for the report.
+  var lastXrErr = '';
+  try {
+    var oe = console.error;
+    console.error = function () {
+      try {
+        for (var i = 0; i < arguments.length; i++) {
+          var a = arguments[i];
+          if (a && a.name && /Error|Exception/.test(a.name)) { lastXrErr = String(a.name).slice(0, 24); break; }
+        }
+      } catch (e) {}
+      return oe.apply(console, arguments);
+    };
+  } catch (e) {}
+  function cameraState() {
+    try {
+      if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve('?');
+      return navigator.permissions.query({ name: 'camera' }).then(function (p) { return p.state; }, function () { return '?'; });
+    } catch (e) { return Promise.resolve('?'); }
+  }
+  // start AR, noting whether the browser still counted the tap (it must, or the camera is refused)
+  function startAR(mv) {
+    try { mv._act = navigator.userActivation ? (navigator.userActivation.isActive ? 'tap' : 'notap') : '?'; } catch (e) {}
+    mv.activateAR();
+  }
+
   function hasWebXR() {
     if (!xrCheck) {
       xrCheck = (navigator.xr && navigator.xr.isSessionSupported)
@@ -316,8 +343,23 @@
       if (st === 'object-placed') { clearTimeout(landTimer); report('t0-on-floor'); }
       if (st === 'not-presenting') clearTimeout(landTimer);
       if (st === 'failed') {
-        report('t0-failed');
-        showBar('The room view didn’t open. Tap “Try again” to open it another way.', true, 'Try again', function () { go(1); });
+        // 9 Dec 2026: a store's Android phone failed here and the bar sent it to Google's viewer,
+        // which is the broken route. Now: say why (camera blocked?), let a fresh tap retry AR in the
+        // browser (a late tap is the usual cause), and only after a second miss go the other way.
+        mv._fails = (mv._fails || 0) + 1;
+        var why = lastXrErr || 'noerr'; lastXrErr = '';
+        cameraState().then(function (cam) {
+          report('t0-failed-' + mv._fails + '-' + why + '-cam:' + cam + '-' + (mv._act || '?'));
+          if (cam === 'denied') {
+            showBar('Your browser is blocking the camera for this page. Tap the lock next to the web address, allow Camera, then tap “Try again”.',
+                    true, 'Try again', function () { hideBar(); startAR(mv); });
+          } else if (mv._fails === 1) {
+            showBar('The room view didn’t start. Tap below to try once more' + (cam === 'prompt' ? ' and allow the camera when asked.' : '.'),
+                    true, 'Try again', function () { hideBar(); startAR(mv); });
+          } else {
+            showBar('The room view didn’t open. Tap “Try again” to open it another way.', true, 'Try again', function () { go(1); });
+          }
+        });
       }
     });
     document.body.appendChild(mv);
@@ -393,7 +435,7 @@
         return waitFor(function () { return mv.loaded; }, 60000).then(function (loaded) {
           if (!loaded) { report('t3-noload'); offer3D(url); return; }
           showBar('It’s ready. Tap below and point your phone at the floor.', true, 'Place it in my room', function () {
-            hideBar(); report('t3-tap'); mv.activateAR();
+            hideBar(); report('t3-tap'); startAR(mv);
           });
         });
       });
@@ -419,8 +461,8 @@
           // for about 5 s, so a quick tap on a slow connection would reach the camera too late and be
           // refused. Start AR from this tap only if the rug is in within the window; otherwise say
           // it's coming, then ask for one more tap (a fresh tap always counts).
-          var ready = function () { hideBar(); mv.activateAR(); };
-          if (mv.loaded && Date.now() - tapped < TAP_WINDOW) { mv.activateAR(); return; }
+          var ready = function () { hideBar(); startAR(mv); };
+          if (mv.loaded && Date.now() - tapped < TAP_WINDOW) { startAR(mv); return; }
           showBar('Getting your rug ready…', false);
           return waitFor(function () { return mv.loaded; }, Math.max(0, TAP_WINDOW - (Date.now() - tapped))).then(function (inTime) {
             if (inTime && Date.now() - tapped < TAP_WINDOW) { ready(); return; }
