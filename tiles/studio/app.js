@@ -821,7 +821,7 @@
     return '<div class="prod' + (on ? ' on' : '') + '" data-p="' + p.id + '" role="button" tabindex="0">' +
       '<img src="' + thumbUrl(p) + '" alt="" loading="lazy">' +
       '<button class="heart' + (fav ? ' on' : '') + '" type="button" data-fav="' + p.id + '" aria-label="Save to favourites"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" stroke="#191919" stroke-width="1.8" stroke-linejoin="round"/></svg></button>' +
-      '<div class="meta"><b>' + esc(p.name) + '</b><small>' + esc(p.collection) + ' · ' + sizeTxt(p) + '</small><div class="price">' + money(perU(p.price)) + ' / ' + UL() + '</div></div></div>';
+      '<div class="meta"><b>' + esc(p.name) + '</b><small>' + (p.collection ? esc(p.collection) + ' · ' : '') + sizeTxt(p) + '</small>' + (p.price > 0 ? '<div class="price">' + money(perU(p.price)) + ' / ' + UL() + '</div>' : '') + '</div></div>';
   }
   function sizeTxt(p) { if (p.category === 'paint') return '2.5 L tin'; return p.kind === 'laid' ? (p.category === 'carpet' ? '4 m roll' : CAT[p.category] ? (p.category === 'tile' ? 'laid tile' : 'plank') : '') : p.size[0] + ' × ' + p.size[1] + ' cm'; }
   document.addEventListener('click', function (e) {
@@ -937,7 +937,7 @@
     var waste = /diagonal|herringbone|chevron|hex/.test(l.layout) ? 15 : 10;
     el.innerHTML =
       '<div class="dhead"><img src="' + thumbUrl(p) + '" alt="" data-zoom="' + p.id + '" title="See it close up"><div><small>' + esc(p.collection) + ' · ' + esc(CAT[p.category] || p.category) + '</small><h2>' + esc(p.name) + '</h2>' +
-      '<div class="dprice">' + money(perU(p.price)) + ' <span>per ' + UL() + '</span></div></div></div>' +
+      (p.price > 0 ? '<div class="dprice">' + money(perU(p.price)) + ' <span>per ' + UL() + '</span></div>' : '') + '</div></div>' +
       '<dl class="specs"><dt>Size</dt><dd>' + (p.kind === 'laid' ? (p.category === 'carpet' ? '4 m wide roll' : 'As laid') : p.size[0] + ' × ' + p.size[1] + ' cm') + '</dd><dt>Finish</dt><dd>' + esc(cap(p.finish)) + '</dd><dt>Colour</dt><dd>' + esc(p.colour) + '</dd>' +
       '<dt>Suits</dt><dd>' + p.surfaces.map(function (x) { return SURF_NAMES[x] || x; }).join(', ') + '</dd><dt>' + (p.category === 'paint' ? 'Tin covers' : 'Box covers') + '</dt><dd>' + areaTxt(p.box) + ' ' + UL() + (p.category === 'paint' ? ' (two coats)' : '') + '</dd>' + (l.layout ? '<dt>Pattern</dt><dd>' + LAYOUT_NAMES[l.layout] + (l.rotation ? ', ' + l.rotation + '°' : '') + (mixOf(l) ? ', ' + (l.mix === 'chequer' ? 'chequerboard' : 'random mix') + ' with ' + esc(mixOf(l).name) : '') + '</dd>' : '') + '</dl>' +
       '<div class="calc"><h3>How much do I need?</h3>' +
