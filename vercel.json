@@ -7,6 +7,10 @@
       "destination": "https://arqrinfo--arqr-robot-web.us-east.modal.run/p/:id"
     },
     {
+      "source": "/shop/:id",
+      "destination": "https://arqrinfo--arqr-robot-web.us-east.modal.run/c/:id"
+    },
+    {
       "source": "/try/:id/:file",
       "destination": "https://arqrinfo--arqr-robot-web.us-east.modal.run/p/:id/:file"
     },
