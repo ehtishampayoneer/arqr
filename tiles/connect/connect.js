@@ -5,7 +5,7 @@
    its product-page button and its dashboard link. */
 (function () {
   'use strict';
-  var STORE = 'https://arqrinfo--arqr-tilestore-web.us-east.modal.run';
+  var STORE = 'https://tiles.34-132-149-182.sslip.io';
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var P = [], shown = 60, source = { site: '', currency: 'USD' }, built = null;

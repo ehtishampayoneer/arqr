@@ -4,15 +4,15 @@
   "rewrites": [
     {
       "source": "/try/:id",
-      "destination": "https://arqrinfo--arqr-robot-web.us-east.modal.run/p/:id"
+      "destination": "https://robot.34-132-149-182.sslip.io/p/:id"
     },
     {
       "source": "/shop/:id",
-      "destination": "https://arqrinfo--arqr-robot-web.us-east.modal.run/c/:id"
+      "destination": "https://robot.34-132-149-182.sslip.io/c/:id"
     },
     {
       "source": "/try/:id/:file",
-      "destination": "https://arqrinfo--arqr-robot-web.us-east.modal.run/p/:id/:file"
+      "destination": "https://robot.34-132-149-182.sslip.io/p/:id/:file"
     },
     {
       "source": "/r/:slug",

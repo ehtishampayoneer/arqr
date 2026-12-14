@@ -414,7 +414,7 @@ function vReports() {
    Every Studio event is counted on the ARQR tile store (arqr-tilestore on Modal). A store that set up its own Studio
    on /tiles/connect opens /saleengine/?shop=<name>#/studio?key=<key> and sees only its own numbers and requests.
    Without a key this page shows the public demo Studio's real numbers. Nothing here is made up. */
-var TSTORE = 'https://arqrinfo--arqr-tilestore-web.us-east.modal.run';
+var TSTORE = 'https://tiles.34-132-149-182.sslip.io';
 var TILES = null;
 var TS = (function () {
   var q = new URLSearchParams(location.search), shop = (q.get('shop') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60);

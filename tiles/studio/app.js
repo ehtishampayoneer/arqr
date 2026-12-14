@@ -7,7 +7,7 @@
   var BASE = '/tiles/';
   /* A store's own range: ?shop=<name> loads its catalogue from the ARQR tile store; ?shop=preview is a range
      being set up on /tiles/connect, held in this browser only. ?embed=1 is the Studio opened over a shop's page. */
-  var STORE = 'https://arqrinfo--arqr-tilestore-web.us-east.modal.run';
+  var STORE = 'https://tiles.34-132-149-182.sslip.io';
   var QS = new URLSearchParams(location.search), SHOP = (QS.get('shop') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60) || null, EMBED = QS.get('embed') === '1';
   // this page's address, keeping the store (and the embed) whatever else changes
   function here(q, share) { var a = []; if (SHOP) a.push('shop=' + SHOP); if (EMBED && !share) a.push('embed=1'); if (q) a.push(q); return location.pathname + (a.length ? '?' + a.join('&') : ''); }
