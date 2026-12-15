@@ -107,6 +107,16 @@
   ],
   "redirects": [
     {
+      "source": "/try/cairngorm-artists-5aa72c",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/try/cairngorm-artists-5aa72c/:file*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/catalog",
       "destination": "/catalogue",
       "permanent": true
