@@ -257,7 +257,7 @@
   /* The room is read on our GPU server (roomseg on Modal): a strong room-parsing AI
      (OneFormer, ADE20K) finds floor, walls and every object; a depth AI measures the
      room. Nothing is stored. It wakes up when the shopper reaches for a photo. */
-  var PARSER = 'https://arqrinfo--arqr-roomseg-parser-web.us-east.modal.run', warmed = false;
+  var PARSER = 'https://ehtishampayoneer--arqr-roomseg-parser-web.modal.run', warmed = false;
   function warmAI() { if (warmed) return; warmed = true; fetch(PARSER + '/warm').catch(function () { warmed = false; }); }
   ['#drop', '#cameraBtn', '#phoneBtn'].forEach(function (sel) {
     var el = document.querySelector(sel); if (!el) return;
