@@ -268,7 +268,7 @@
       var lens = window.ARQRGeom ? ARQRGeom.focalFromFile(file, W, H) : Promise.resolve(null);
       return Promise.all([parseRoom(photo), lens]).then(function (r) {
         var P = r[0], m = P && masksFrom(P, W, H), geo = null;
-        step('ai ' + (P ? 'ok' : 'FAILED') + ' floor ' + !!(m && m.floor) + ' wall ' + !!(m && m.wall) + ' lens ' + (r[1] ? Math.round(r[1]) : 'none'));
+        step('ai ' + (P ? 'ok' : 'FAILED') + ' floor ' + !!(m && m.floor) + ' wall ' + !!(m && m.wall) + ' lens ' + (r[1] ? Math.round(r[1]) : 'none') + ' ids ' + idsSrc + ' floorpx ' + (P && P.ids ? Math.round(100 * P.ids.filter(function (v) { return v === 3 || ADE.ground.indexOf(v) >= 0; }).length / P.ids.length) + '%' : '-'));
         if (m && m.found && window.ARQRGeom) {
           try { geo = ARQRGeom.solveAuto(P.depth, { floor: m.floor, wall: m.wall }, W, H, { photo: photo, f: r[1] || undefined }); } catch (e) { console.warn('room measure failed', e); }
           // a door in the photo (about 2.05 m tall) corrects the guessed camera height, so every tile is its true size
@@ -341,9 +341,10 @@
       return fetch(PARSER + '/parse', { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' }, signal: ctl && ctl.signal });
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j) return null;
-      return loadImg('data:image/png;base64,' + j.labels).then(function (im) {
-        var c = canvasFrom(im, j.w, j.h), d = c.getContext('2d').getImageData(0, 0, j.w, j.h).data, ids = new Uint8Array(j.w * j.h);
-        for (var i = 0; i < ids.length; i++) ids[i] = d[i * 4];
+      // 17 Dec 2026: Safari's fingerprinting protection adds noise to pixels read back from a canvas, which turned
+      // class 6 (paving) into 5 or 7 and left a half-see-through, speckled floor on iPhones. The ids now come as plain
+      // zlib bytes; the PNG is only a fallback, and then lone values are snapped back to their class.
+      return idsFrom(j).then(function (ids) {
         var raw = atob(j.depth), n = j.dw * j.dh, D = new Float32Array(n), span = j.dmax - j.dmin;
         for (var q = 0; q < n; q++) D[q] = j.dmin + (raw.charCodeAt(2 * q) | (raw.charCodeAt(2 * q + 1) << 8)) / 65535 * span;
         var P = { ids: ids, w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D } };
@@ -353,6 +354,38 @@
         });
       });
     }).catch(function (e) { console.warn('room parser unavailable', e); return null; }).then(function (v) { clearTimeout(timer); return v; });
+  }
+  var idsSrc = '';
+  function idsFrom(j) {
+    var n = j.w * j.h;
+    if (j.labels_z && window.DecompressionStream) {
+      var bin = atob(j.labels_z), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      var st = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'));
+      return new Response(st).arrayBuffer().then(function (b) {
+        var ids = new Uint8Array(b); if (ids.length !== n) throw new Error('labels size'); idsSrc = 'plain';
+        return ids;
+      }).catch(function () { return idsFromPng(j); });
+    }
+    return idsFromPng(j);
+  }
+  function idsFromPng(j) {
+    idsSrc = 'png';
+    return loadImg('data:image/png;base64,' + j.labels).then(function (im) {
+      var c = canvasFrom(im, j.w, j.h), d = c.getContext('2d').getImageData(0, 0, j.w, j.h).data, n = j.w * j.h, ids = new Uint8Array(n), cnt = new Uint32Array(256);
+      for (var i = 0; i < n; i++) { ids[i] = d[i * 4]; cnt[ids[i]]++; }
+      // noise: a rare value next to a common one is that common class
+      var map = new Uint8Array(256);
+      for (var v = 0; v < 256; v++) {
+        map[v] = v;
+        if (cnt[v] > n * 0.002) continue;
+        var best = v, bc = cnt[v];
+        for (var dv = -3; dv <= 3; dv++) { var w2 = v + dv; if (w2 >= 0 && w2 < 256 && cnt[w2] > bc) { bc = cnt[w2]; best = w2; } }
+        map[v] = best;
+      }
+      for (i = 0; i < n; i++) ids[i] = map[ids[i]];
+      return ids;
+    });
   }
   // ADE20K ids -> a smooth mask at photo size
   var ADE = { wall: 0, floor: 3, ceiling: 5, ground: [6, 11, 13, 52, 54] };   // road, sidewalk, earth, path, runway
