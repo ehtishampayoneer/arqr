@@ -247,17 +247,28 @@
 
   function openUpload(file) {
     var was = S.room && S.looks && (S.looks.floor || S.looks[S.sel]), keepId = was && was.id;   // the tile they were looking at goes on their own room
+    // 17 Dec 2026: a step-by-step note of what this upload did on the shopper's phone (timings and sizes; never the photo)
+    var t0 = performance.now(), D = [], sent = false;
+    function step(x) { D.push(((performance.now() - t0) / 1000).toFixed(1) + 's ' + x); }
+    function report() {
+      if (sent || !SHOP) return; sent = true;
+      try { fetch(STORE + '/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({ shop: SHOP, type: 'diag', item: D.join(' | ') }) }).catch(function () {}); } catch (e) {}
+    }
+    step('file ' + (file.type || '?') + ' ' + Math.round(file.size / 1024) + 'KB ' + innerWidth + 'x' + innerHeight);
+    setTimeout(function () { step('still waiting'); report(); }, 120000);
     showEditor(); busy(true, 'Reading your photo…');
     var url = URL.createObjectURL(file);
     loadImg(url).then(function (img) {
       var k = Math.min(1, 1650 / Math.max(img.naturalWidth, img.naturalHeight));
       var W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
       var photo = canvasFrom(img, W, H);
+      step('photo ' + img.naturalWidth + 'x' + img.naturalHeight);
       busy(true, 'Finding your floor and walls…', 'Your photo is processed securely and never stored.');
       warmAI();
       var lens = window.ARQRGeom ? ARQRGeom.focalFromFile(file, W, H) : Promise.resolve(null);
       return Promise.all([parseRoom(photo), lens]).then(function (r) {
         var P = r[0], m = P && masksFrom(P, W, H), geo = null;
+        step('ai ' + (P ? 'ok' : 'FAILED') + ' floor ' + !!(m && m.floor) + ' wall ' + !!(m && m.wall) + ' lens ' + (r[1] ? Math.round(r[1]) : 'none'));
         if (m && m.found && window.ARQRGeom) {
           try { geo = ARQRGeom.solveAuto(P.depth, { floor: m.floor, wall: m.wall }, W, H, { photo: photo, f: r[1] || undefined }); } catch (e) { console.warn('room measure failed', e); }
           // a door in the photo (about 2.05 m tall) corrects the guessed camera height, so every tile is its true size
@@ -280,8 +291,10 @@
         if (P) { var flr = surfs.filter(function (sf) { return sf.kind === 'floor'; })[0]; surfs.forEach(function (sf) { if (sf.kind === 'wall') { try { straightenFloorLine(sf.maskCanvas, flr && flr.maskCanvas, P); } catch (e) { console.warn('floor line', e); } } }); }
         if (P && m && m.found) { try { surfs = addZones(surfs, P, W, H, geo); } catch (e) { console.warn('zones', e); } }
         setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs, geo: geo });
-        history.replaceState(null, '', here('')); markStrip();       // not the sample room's link any more (a refresh or share would open that)
-        defaultLooks(S.pending || keepId); S.pending = null;
+        history.replaceState(null, '', here('')); markStrip();
+        step('surfaces ' + surfs.map(function (x) { return x.name; }).join(',') + ' measured ' + !!geo);       // not the sample room's link any more (a refresh or share would open that)
+        defaultLooks(S.pending || keepId); step('tile ' + (S.pending || keepId || 'none')); S.pending = null;
+        setTimeout(function () { var c = $('#view').getBoundingClientRect(); step('shown ' + Math.round(c.width) + 'x' + Math.round(c.height)); report(); }, 2000);
         busy(false); track('upload', geo ? 'measured' : m && m.found ? 'found' : 'manual');
         var doubts = []; if (P && m && m.found) { try { doubts = findDoubts(P, W, H); } catch (e) { console.warn('doubts', e); } }
         if (doubts.length) askAbout(doubts);
@@ -289,7 +302,7 @@
         else if (noFloor) toast('No floor in this photo, so your tiles are shown on the walls. For the floor, take a photo with more floor in it.');
         else { toast('Tap your floor to select it.'); openEdit(); }
       });
-    }).catch(function (e) { console.error(e); busy(false); toast('That photo could not be opened.'); });
+    }).catch(function (e) { console.error(e); step('ERROR ' + String((e && (e.message || e.type)) || e).slice(0, 200)); report(); busy(false); toast('That photo could not be opened.'); });
   }
   // new surfaces for the open room, keeping what the shopper already chose
   function swapSurfaces(surfs) {
