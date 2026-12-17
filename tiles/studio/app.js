@@ -161,6 +161,21 @@
     });
   }
 
+  // Room photos again (17 Dec 2026): a store's shoppers can use their own room; the room AI is back on a free GPU.
+  if (SHOP) {
+    $('#ownPhoto').hidden = false;
+    $('#pickTip').textContent = 'Or pick one of our rooms, then tap any product to see it on the whole floor or wall.';
+    var drop = $('#drop');
+    drop.addEventListener('click', function () { $('#file').click(); });
+    drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') $('#file').click(); });
+    ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+    drop.addEventListener('drop', function (e) { var f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) openUpload(f); });
+    $('#file').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
+    $('#camera').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
+    $('#phoneBtn').addEventListener('click', phoneReceiver);
+  }
+
   /* ================================================================ rooms */
   function showEditor() { $('#start').hidden = true; $('#editor').hidden = false; if (!engine) engine = new E.Engine($('#view')); }
   $('#backBtn').addEventListener('click', function () { $('#editor').hidden = true; $('#start').hidden = false; history.replaceState(null, '', here('')); });

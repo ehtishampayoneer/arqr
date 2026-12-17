@@ -32,6 +32,23 @@
           <button class="btn" type="submit">Try your tiles free</button>
         </form>
         <p class="tip" id="linkTip" hidden>Paste the link to your tiles collection (or your whole shop). We read your tiles and show them in these rooms, in about a minute.</p>
+        <div id="ownPhoto" hidden>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload a photo of your room">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 16.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2.5M12 4v11m0-11-4 4m4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b>Drop a photo of your room</b>
+          <span>or <u>choose a file</u> · JPG, PNG or HEIC from your phone</span>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <div class="start-row">
+          <label class="btn line" id="cameraBtn"><input type="file" accept="image/*" capture="environment" hidden id="camera">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.8"/></svg>
+            Take a photo</label>
+          <button class="btn line" id="phoneBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="7" y="2.8" width="10" height="18.4" rx="2.2" stroke="currentColor" stroke-width="1.8"/><path d="M10.8 18h2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Send from my phone</button>
+        </div>
+        <p class="tip">Best results: stand in a corner, hold the phone at chest height and get as much floor in as you can. Lights on.</p>
+        </div>
         <p class="tip" id="pickTip">Pick a room, then tap any product to see it on the whole floor or wall.</p>
       </div>
       <div class="start-right">
@@ -188,6 +205,6 @@
 <script src="/tiles/studio/engine.js?v=8"></script>
 <script src="/tiles/studio/glb.js?v=2"></script>
 <script src="/tiles/studio/geom.js?v=2"></script>
-<script src="/tiles/studio/app.js?v=43"></script>
+<script src="/tiles/studio/app.js?v=44"></script>
 </body>
 </html>
