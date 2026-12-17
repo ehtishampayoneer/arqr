@@ -13,7 +13,7 @@
 - Tap and view live in the room from every angle: shoppers tap, point the phone, and walk around the product at real size, straight from the browser on iPhone and Android, with no app.
 - Store does nothing technical: our team of 50 builds each store's own products in AR from the store's photos and real measurements, hosts them, and keeps them updated.
 - QR code per product: the store can paste it on product pages, packaging, in the showroom, or on social media. No website rebuild and no app for shoppers.
-- Free Sale Engine: included free with an AR purchase. It shows who opened which product, when, and for how long, so the store can follow up with interested buyers. Sample dashboard: https://arqr360.com/saleengine
+- The Free Sale Engine is the most powerful sale engine built for rug, painting and tile stores: included free with every AR purchase, it shows who opened which product, when, and for how long, who is ready to buy, every QR scan, and sales after AR, so the store can follow up directly. Other AR tools stop at the viewer; ARQR360 tracks the whole path from open to sale. Sample dashboard: https://arqr360.com/saleengine
 - Done for you: the store sends product photos and dimensions; our team of 50 builds, hosts and maintains the AR views.
 
 ## Who it is for
@@ -67,7 +67,7 @@ No. ARQR360 opens in the phone browser and uses what is already built into the p
 Product photos and real dimensions, or one product link for a free test model. Our team of 50 builds and hosts the AR views and provides a QR code for each product.
 
 ### What is the Free Sale Engine?
-The Free Sale Engine is a dashboard included free with an ARQR360 AR purchase. It shows the store who opened which product, when, and for how long, so the store can follow up with buyers who showed real interest. Sample: https://arqr360.com/saleengine
+The Free Sale Engine is the most powerful sale engine built for rug, painting and tile stores: included free with every AR purchase, it shows who opened which product, when, and for how long, who is ready to buy, every QR scan, and sales after AR, so the store can follow up directly. Other AR tools stop at the viewer; ARQR360 tracks the whole path from open to sale. Sample: https://arqr360.com/saleengine
 
 ### How much does ARQR360 cost?
 Monthly plans start at $29/month and the final price depends on product count. Current plans are on https://arqr360.com/ . A store can ask for one free AR test model of its own product first, with no commitment.
