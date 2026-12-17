@@ -21,7 +21,13 @@
   function texUrl(p) { return p.tex ? abs(p.tex) : BASE + 'products/' + p.id + '/tex.webp'; }
   function thumbUrl(p) { if (typeof p === 'string') p = S.byId[p] || { id: p }; return p.thumb ? abs(p.thumb) : BASE + 'products/' + p.id + '/thumb.webp'; }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var money = function (n) { return '$' + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, ''); };
+  // a store's own currency (EUR, GBP...), written the way its shoppers write it: € 37,99 in the Netherlands
+  var money = function (n) {
+    var cur = (S.shop && S.shop.currency) || 'USD', lang = (S.shop && S.shop.lang) || 'en', v = Math.round(n * 100) / 100;
+    try { return new Intl.NumberFormat(lang === 'en' ? (cur === 'GBP' ? 'en-GB' : cur === 'EUR' ? 'en-IE' : 'en-US') : lang + '-' + (lang === 'nl' ? 'NL' : lang.toUpperCase()),
+      { style: 'currency', currency: cur, minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(v); }
+    catch (e) { return '$' + v.toFixed(2).replace(/\.00$/, ''); }
+  };
   function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('arqr.tiles.' + k) || 'null'); localStorage.setItem('arqr.tiles.' + k, JSON.stringify(v)); } catch (e) { return null; } }
   function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 2400); }
   function busy(on, text, sub) { $('#busy').hidden = !on; if (text) $('#busyText').textContent = text; $('#busySub').textContent = sub || ''; }
@@ -95,7 +101,15 @@
   }
   function brand(d) {
     if (d.colour) { document.documentElement.style.setProperty('--accent', d.colour); document.documentElement.style.setProperty('--accent-d', d.colour); }
-    $$('.brand').forEach(function (b) { b.innerHTML = '<b>' + esc(d.name || 'Your store') + '</b><em>Tile &amp; Floor Studio</em>'; if (d.site) b.href = d.site; else b.removeAttribute('href'); });
+    if (d.site && !/^https?:\/\//.test(d.site)) d.site = 'https://' + d.site;      // 'shop.nl' alone would be a page on our own site
+    $$('.brand').forEach(function (b) {
+      b.innerHTML = (d.logo ? '<img class="brand-logo" src="' + esc(d.logo) + '" alt="' + esc(d.name || '') + '" style="height:30px;max-width:160px;object-fit:contain;margin-right:10px;vertical-align:middle">' : '') +
+        '<b' + (d.logo ? ' style="position:absolute;left:-9999px"' : '') + '>' + esc(d.name || 'Your store') + '</b><em>Tile &amp; Floor Studio</em>';
+      var im = b.querySelector('.brand-logo');
+      if (im) im.onerror = function () { im.style.display = 'none'; var bb = b.querySelector('b'); if (bb) bb.removeAttribute('style'); };
+      if (d.site) b.href = d.site; else b.removeAttribute('href');
+    });
+    if (window.ARQRi18n && d.lang) ARQRi18n.start(QS.get('lang') || d.lang);
     document.title = 'Tile & Floor Studio · ' + (d.name || 'Your store');
     var g = $('.top .ghost'); if (g) { if (d.site) { g.textContent = 'Back to the shop'; g.href = d.site; } else g.hidden = true; }
   }
