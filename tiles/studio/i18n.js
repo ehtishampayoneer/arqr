@@ -70,8 +70,17 @@
     'Tiles': 'Tegels', 'Tin covers': 'Blik dekt', 'Try again': 'Opnieuw proberen', 'Vertical': 'Verticaal', 'Vinyl': 'PVC', 'Visit the shop': 'Bezoek de winkel', 'Waiting for your photo…': 'Wachten op je foto…',
     'Wall': 'Wand', 'Warm lamps': 'Warme lampen', 'Yes, keep it': 'Ja, houden', 'Your favourites and designs, in your inbox.': 'Je favorieten en ontwerpen, in je inbox.', 'Your name': 'Je naam',
     'Your photo is processed securely and never stored.': 'Je foto wordt veilig verwerkt en nooit bewaard.', 'Your room': 'Je ruimte', 'Wood': 'Hout', 'Zoom': 'Zoomen', 'estimate': 'schatting', '· compare with…': '· vergelijk met…',
-    'All': 'Alles', 'Price': 'Prijs', 'per m²': 'per m²', 'Grout': 'Voeg', 'Mosaic': 'Mozaïek', 'Light': 'Licht'
+    'All': 'Alles', 'Price': 'Prijs', 'per m²': 'per m²', 'Grout': 'Voeg', 'Mosaic': 'Mozaïek', 'Light': 'Licht',
+    'Floor:': 'Vloer:', 'Wall:': 'Wand:', 'Back wall:': 'Achterwand:', 'Left wall:': 'Linkerwand:', 'Right wall:': 'Rechterwand:', 'Splashback:': 'Spatwand:',
+    'Shower wall:': 'Douchewand:', 'Shower floor:': 'Douchevloer:', 'Second wall:': 'Tweede wand:', 'original': 'origineel', 'Pattern:': 'Patroon:',
+    // the sample rooms
+    'Modern luxury living room': 'Moderne luxe woonkamer', 'Scandinavian living room': 'Scandinavische woonkamer', 'Dining room': 'Eetkamer',
+    'Open kitchen with island': 'Open keuken met kookeiland', 'White marble kitchen': 'Witte marmeren keuken', 'Utility room': 'Bijkeuken', 'Open kitchen-diner': 'Open woonkeuken',
+    'Marble spa bathroom': 'Marmeren spa-badkamer', 'Walk-in shower bathroom': 'Badkamer met inloopdouche', 'Master bedroom': 'Grote slaapkamer', 'Scandinavian bedroom': 'Scandinavische slaapkamer',
+    "Kids' room": 'Kinderkamer', 'Entrance with stairs': 'Entree met trap', 'Patio': 'Terras'
   };
+  var LAYOUT_NL = { 'Straight': 'Recht', 'Brick ½': 'Halfsteens', 'Offset ⅓': 'Verspringend ⅓', 'Diagonal': 'Diagonaal', 'Vertical': 'Verticaal', 'Herringbone': 'Visgraat',
+    'Chevron': 'Chevron', 'Basket': 'Mandje', 'Hexagon': 'Zeshoek', 'Random': 'Willekeurig', 'As laid': 'Zoals gelegd', 'chequerboard': 'dambord', 'mixed': 'gemengd' };
   // texts that start with a fixed part and end with a name or number
   var PRE = [
     ['Floor: ', 'Vloer: '], ['Wall: ', 'Wand: '], ['Back wall: ', 'Achterwand: '], ['Left wall: ', 'Linkerwand: '], ['Right wall: ', 'Rechterwand: '], ['Splashback: ', 'Spatwand: '],
@@ -87,6 +96,11 @@
     var v = dict[k] || dict[k.replace(/&amp;/g, '&')];
     if (v) return t.replace(k, v);
     for (var i = 0; i < PRE.length; i++) if (k.indexOf(PRE[i][0]) === 0) return t.replace(PRE[i][0], PRE[i][1]);
+    // ' · Straight, chequerboard' after a product's name
+    if (/^[·+]/.test(k)) {
+      var w = t.replace(/(Brick ½|Offset ⅓|As laid|[A-Z][a-z]+|chequerboard|mixed)/g, function (x) { return LAYOUT_NL[x] || x; });
+      return w !== t ? w : null;
+    }
     return null;
   }
   function node(n) {

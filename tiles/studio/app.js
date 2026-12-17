@@ -852,7 +852,8 @@
       '<button class="heart' + (fav ? ' on' : '') + '" type="button" data-fav="' + p.id + '" aria-label="Save to favourites"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" stroke="#191919" stroke-width="1.8" stroke-linejoin="round"/></svg></button>' +
       '<div class="meta"><b>' + esc(p.name) + '</b><small>' + (p.collection ? esc(p.collection) + ' · ' : '') + sizeTxt(p) + '</small>' + (p.price > 0 ? '<div class="price">' + money(perU(p.price)) + ' / ' + UL() + '</div>' : '') + '</div></div>';
   }
-  function sizeTxt(p) { if (p.category === 'paint') return '2.5 L tin'; return p.kind === 'laid' ? (p.category === 'carpet' ? '4 m roll' : CAT[p.category] ? (p.category === 'tile' ? 'laid tile' : 'plank') : '') : p.size[0] + ' × ' + p.size[1] + ' cm'; }
+  function sizeTxt(p) { if (p.category === 'paint') return '2.5 L tin'; return p.kind === 'laid' ? (p.category === 'carpet' ? '4 m roll' : CAT[p.category] ? (p.category === 'tile' ? 'laid tile' : 'plank') : '') : num(p.size[0]) + ' × ' + num(p.size[1]) + ' cm'; }
+  function num(v) { return S.shop && /^(nl|de|fr)$/.test(S.shop.lang) ? String(v).replace('.', ',') : String(v); }   // 59,3 in Dutch
   document.addEventListener('click', function (e) {
     var h = e.target.closest('[data-fav]'); if (h) { e.stopPropagation(); fav(h.dataset.fav); return; }
     var c = e.target.closest('.prod'); if (c && S.room) { choose(S.byId[c.dataset.p]); }
