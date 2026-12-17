@@ -252,3 +252,23 @@ model-viewer{width:100%;height:min(62vh,520px);background:var(--soft);border-rad
 .top .langbtn{margin-left:10px}
 
 .toast{max-width:calc(100vw - 32px);width:max-content;border-radius:14px;text-align:center;line-height:1.35}
+
+/* 17 Dec 2026: the photo was a thumbnail on phones (bars, room row and products took 4/5 of the screen) */
+.bigbtn{position:absolute;right:10px;top:10px;z-index:5;width:38px;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer}
+.bigbtn svg{width:18px;height:18px}
+.bigbtn.on{background:#111;color:#fff}
+.bigview .ebody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.bigview .panel{display:none}
+@media (max-width:760px){
+  .ebody{grid-template-rows:minmax(0,1fr) minmax(0,40%)}
+  .stage-bar{padding:6px 10px;gap:6px}
+  .stage-bar .cur{font-size:12px}
+  .stage-bar .pill{min-height:32px;padding:0 12px;font-size:12.5px}
+  .room-strip{padding:6px 10px;gap:6px}
+  .room-strip .rs{width:64px}
+  .room-strip .rs img,.room-strip .rs.own .ownpic{height:40px}
+  .room-strip .rs.own .ownpic svg{width:22px;height:22px}
+  .room-strip .rs span{font-size:10px;margin-top:2px}
+  .ptabs button{padding:8px 4px}
+  .bigview .room-strip{display:none}
+}

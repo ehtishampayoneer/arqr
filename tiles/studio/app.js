@@ -342,7 +342,7 @@
     }).catch(function (e) { console.warn('room parser unavailable', e); return null; }).then(function (v) { clearTimeout(timer); return v; });
   }
   // ADE20K ids -> a smooth mask at photo size
-  var ADE = { wall: 0, floor: 3, ceiling: 5 };
+  var ADE = { wall: 0, floor: 3, ceiling: 5, ground: [6, 11, 13, 52, 54] };   // road, sidewalk, earth, path, runway
   function idMask(P, ids, W, H) {
     var c = document.createElement('canvas'); c.width = P.w; c.height = P.h;
     var g = c.getContext('2d'), id = g.createImageData(P.w, P.h), hit = 0;
@@ -361,6 +361,7 @@
   }
   function masksFrom(P, W, H) {
     var floor = P.floorImg ? softMask(P.floorImg, W, H) : idMask(P, [ADE.floor], W, H);
+    if (!floor) floor = idMask(P, [ADE.floor].concat(ADE.ground), W, H);   // a patio, terrace or drive: its ground is the floor
     var wall = P.wallImg ? softMask(P.wallImg, W, H) : idMask(P, [ADE.wall], W, H);
     return { floor: floor, wall: wall, found: !!floor };
   }
@@ -827,6 +828,14 @@
     if (S.compare) { var r = $('#view').getBoundingClientRect(), wr = wrap.getBoundingClientRect(); sp.style.left = (r.left - wr.left + r.width * S.compare.split) + 'px'; sp.style.top = (r.top - wr.top) + 'px'; sp.style.height = r.height + 'px'; sp.style.bottom = 'auto'; }
   }
   window.addEventListener('resize', function () { if (S.room) render(); });
+  (function () {
+    var b = $('#bigBtn'); if (!b) return;
+    b.addEventListener('click', function () {
+      var on = document.body.classList.toggle('bigview');
+      b.setAttribute('aria-label', on ? 'Smaller picture' : 'Bigger picture'); b.classList.toggle('on', on);
+      track('bigview', on ? 'on' : 'off'); setTimeout(function () { if (S.room) render(); }, 30);
+    });
+  })();
 
   /* ================================================================ surfaces bar */
   function surfacesBar() {
