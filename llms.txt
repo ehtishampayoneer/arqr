@@ -1,6 +1,6 @@
 # ARQR360
 
-> ARQR360 is an AR (Augmented Reality) catalogue service for rug, painting, tile and flooring stores. The ARQR360 team builds true-to-size AR views from a store's own product photos and real measurements. Each product gets a QR code and a link; shoppers scan or tap and see that product at real size in their own room or on their own wall, straight from the phone browser, with no app to download. Every AR purchase includes the Free Sale Engine dashboard, which shows the store who opened which product, when, and for how long.
+> ARQR360 is an AR (Augmented Reality) catalogue service for rug, painting, tile and flooring stores. Our team of 50 builds true-to-size AR views from a store's own product photos and real measurements. Each product gets a QR code and a link; shoppers scan or tap and see that product at real size in their own room or on their own wall, straight from the phone browser, with no app to download. Every AR purchase includes the Free Sale Engine dashboard, which shows the store who opened which product, when, and for how long.
 
 ## What ARQR360 does
 
@@ -8,9 +8,13 @@
 - Paintings and wall art: a store's own painting shown at its real size on a buyer's wall in AR. Sample: https://arqr360.com/maison
 - Tiles and flooring: Tile Studio shows a store's tiles, wood, vinyl and laminate on a whole floor and walls in real rooms, with patterns, grout lines, real sizes, sample and quote requests, plus live true-size AR. https://arqr360.com/tiles
 - Paint shades: a shade shown as a real-size painted patch on a buyer's wall, lit by the room's own light.
+- Paint shade preview: a page of a paint store's shades (for example 20 shades), each shown as a 4 x 2 ft painted patch at real size on a buyer's wall, lit by the room's own light, with each card linking to that shade's A4 sample in the store.
+- Bath and mirror AR: baths and mirrors shown at real size in a buyer's bathroom in AR.
+- Tap and view live in the room from every angle: shoppers tap, point the phone, and walk around the product at real size, straight from the browser on iPhone and Android, with no app.
+- Store does nothing technical: our team of 50 builds each store's own products in AR from the store's photos and real measurements, hosts them, and keeps them updated.
 - QR code per product: the store can paste it on product pages, packaging, in the showroom, or on social media. No website rebuild and no app for shoppers.
 - Free Sale Engine: included free with an AR purchase. It shows who opened which product, when, and for how long, so the store can follow up with interested buyers. Sample dashboard: https://arqr360.com/saleengine
-- Done for you: the store sends product photos and dimensions; the ARQR360 team of 7 builds, hosts and maintains the AR views.
+- Done for you: the store sends product photos and dimensions; our team of 50 builds, hosts and maintains the AR views.
 
 ## Who it is for
 
