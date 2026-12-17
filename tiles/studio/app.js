@@ -623,8 +623,12 @@
       var Ls = s.kind !== 'floor' ? twoTone(s, L, M, w, h, k, room) : L;
       for (i = 0; i < w * h; i++) LM[i] = Ls[i] * M[i];
       // an area of one polished dark material (a marble-clad box) mirrors the room: keep only its broad light
-      var rad = Math.max(3, Math.round(w * (s.smoothLight ? 0.07 : 0.018))), r2 = Math.max(1, Math.round(w * 0.004));
+      // 17 Dec 2026: on a shopper's own photo the old floor's pattern (paving bricks, old tiles) came through the new
+      // tiles at 1.8% blur. Floors keep only broad light (6%); contact shadows still come from the narrow band below.
+      var own = !room.pre && s.kind === 'floor';
+      var rad = Math.max(3, Math.round(w * (s.smoothLight ? 0.07 : own ? 0.06 : 0.018))), r2 = Math.max(1, Math.round(w * 0.004));
       var bm = blur(M, w, h, rad), bl = blur(LM, w, h, rad);
+      var bmN = own ? blur(M, w, h, Math.max(3, Math.round(w * 0.012))) : bm;
       var sm = blur(M, w, h, r2), sl = blur(LM, w, h, r2);
       var vals = []; for (i = 0; i < w * h; i += 7) if (M[i] > 0.6) vals.push(bl[i] / Math.max(bm[i], 1e-4));
       vals.sort(function (a, b) { return a - b; });
@@ -634,7 +638,7 @@
         var E1 = Math.min(1.6, Math.max(0.15, (bl[i] / Math.max(bm[i], 1e-4)) / med * base));
         // near furniture and skirting keep the photo's sharp contact shadows; in the open
         // floor the old pattern stays filtered out
-        var near = s.smoothLight ? 0 : Math.min(1, Math.max(0, (1 - bm[i]) * 5));
+        var near = s.smoothLight ? 0 : Math.min(1, Math.max(0, (1 - bmN[i]) * 5));
         if (near > 0) { var ratio = Math.min(1, (sl[i] / Math.max(sm[i], 1e-4)) / Math.max(1e-4, bl[i] / Math.max(bm[i], 1e-4))); E1 *= Math.max(0.55, 1 - near * (1 - Math.pow(ratio, 1.2))); }   // a contact shadow; never as dark as a black border inlay
         // floor right against a wall: a dark border strip there (black inlay, skirting) is not shadow
         if (s.kind === 'floor' && wallNear[i] > 0.02) E1 = Math.max(E1, base * 0.8);
@@ -828,6 +832,15 @@
     if (S.compare) { var r = $('#view').getBoundingClientRect(), wr = wrap.getBoundingClientRect(); sp.style.left = (r.left - wr.left + r.width * S.compare.split) + 'px'; sp.style.top = (r.top - wr.top) + 'px'; sp.style.height = r.height + 'px'; sp.style.bottom = 'auto'; }
   }
   window.addEventListener('resize', function () { if (S.room) render(); });
+  // phones: search and filters fold away behind a magnifier, so the photo keeps the screen
+  (function () {
+    var b = $('#findBtn'); if (!b) return;
+    b.addEventListener('click', function () {
+      var on = $('#panel').classList.toggle('showfind'); b.classList.toggle('on', on);
+      if (on) { var t = document.querySelector('.ptabs button[data-tab="products"]'); if (t) t.click(); setTimeout(function () { $('#q').focus(); }, 50); }
+      setTimeout(function () { if (S.room) render(); }, 30);
+    });
+  })();
   (function () {
     var b = $('#bigBtn'); if (!b) return;
     b.addEventListener('click', function () {
@@ -904,7 +917,7 @@
   }
 
   /* ================================================================ tabs */
-  $('.ptabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; tab(b.dataset.tab); });
+  $('.ptabs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || !b.dataset.tab) return; tab(b.dataset.tab); });
   function tab(t) { $$('.ptabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); }); $$('.pbody').forEach(function (p) { p.hidden = p.dataset.pane !== t; }); if (t === 'saved') savedPane(); if (t === 'details') details(); }
 
   /* ================================================================ pattern & grout */
