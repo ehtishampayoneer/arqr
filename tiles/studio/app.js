@@ -99,6 +99,20 @@
     xb.addEventListener('click', function () { try { parent.postMessage({ arqr: 'close' }, '*'); } catch (e) {} });
     document.body.appendChild(xb);
   }
+  function langSwitch(home, now) {
+    var to = now === 'en' ? home : 'en', names = { en: 'English', nl: 'Nederlands', de: 'Deutsch', fr: 'Français' };
+    ['.top', '.etop'].forEach(function (sel) {
+      var h = document.querySelector(sel); if (!h || h.querySelector('.langbtn')) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'langbtn'; b.setAttribute('data-no-tr', '');
+      b.textContent = to.toUpperCase(); b.title = names[to] || to; b.setAttribute('aria-label', names[to] || to);
+      b.addEventListener('click', function () {
+        try { localStorage.setItem('arqr-lang', to); } catch (e) {}
+        var u = new URL(location.href); u.searchParams.set('lang', to); location.href = u.toString();
+      });
+      if (sel === '.etop') { var bk = h.querySelector('#backBtn'); h.insertBefore(b, bk ? bk.nextSibling : h.firstChild); }
+      else h.appendChild(b);
+    });
+  }
   function brand(d) {
     if (d.colour) { document.documentElement.style.setProperty('--accent', d.colour); document.documentElement.style.setProperty('--accent-d', d.colour); }
     if (d.site && !/^https?:\/\//.test(d.site)) d.site = 'https://' + d.site;      // 'shop.nl' alone would be a page on our own site
@@ -109,7 +123,10 @@
       if (im) im.onerror = function () { im.style.display = 'none'; var bb = b.querySelector('b'); if (bb) bb.removeAttribute('style'); };
       if (d.site) b.href = d.site; else b.removeAttribute('href');
     });
-    if (window.ARQRi18n && d.lang) ARQRi18n.start(QS.get('lang') || d.lang);
+    var saved = ''; try { saved = localStorage.getItem('arqr-lang') || ''; } catch (e) {}
+    var lang = QS.get('lang') || saved || d.lang || 'en';
+    if (window.ARQRi18n && lang !== 'en') ARQRi18n.start(lang);
+    if (d.lang && d.lang !== 'en') langSwitch(d.lang, lang);
     document.title = 'Tile & Floor Studio · ' + (d.name || 'Your store');
     var g = $('.top .ghost'); if (g) { if (d.site) { g.textContent = 'Back to the shop'; g.href = d.site; } else g.hidden = true; }
   }
@@ -147,7 +164,7 @@
   $('#roomChips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.roomCat = b.dataset.c; startScreen(); });
   // the row of rooms under the picture: switch room in one tap and keep the tile that is on the floor
   function roomStrip() {
-    $('#roomStrip').innerHTML = S.rooms.map(function (r) {
+    $('#roomStrip').innerHTML = (SHOP ? '<button class="rs own" type="button" data-own="1"><i class="ownpic"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.8"/></svg></i><span>Your own photo</span></button>' : '') + S.rooms.map(function (r) {
       return '<button class="rs" type="button" data-room="' + r.id + '" title="' + esc(r.label) + '"><img src="' + BASE + 'rooms/' + r.id + '/thumb.webp" alt="" loading="lazy"><span>' + esc(r.label) + '</span></button>';
     }).join('');
   }
@@ -158,7 +175,8 @@
     });
   }
   $('#roomStrip').addEventListener('click', function (e) {
-    var b = e.target.closest('.rs'); if (!b || (S.room && S.room.id === b.dataset.room)) return;
+    var b = e.target.closest('.rs'); if (b && b.dataset.own) { warmAI(); track('own-photo', ''); $('#file').click(); return; }
+    if (!b || (S.room && S.room.id === b.dataset.room)) return;
     var cur = S.looks && (S.looks.floor || S.looks[S.sel]), pid = cur && cur.id;
     openDemo(S.rooms.filter(function (r) { return r.id === b.dataset.room; })[0], null, pid);
   });
@@ -228,6 +246,7 @@
   }
 
   function openUpload(file) {
+    var was = S.room && S.looks && (S.looks.floor || S.looks[S.sel]), keepId = was && was.id;   // the tile they were looking at goes on their own room
     showEditor(); busy(true, 'Reading your photo…');
     var url = URL.createObjectURL(file);
     loadImg(url).then(function (img) {
@@ -250,7 +269,8 @@
             }
           } catch (e) { console.warn('door check failed', e); }
         }
-        var surfs = geo ? measuredSurfaces(geo, m, W, H) : null;
+        var surfs = geo ? measuredSurfaces(geo, m, W, H) : null, noFloor = !!(m && !m.found && m.wall);
+        if (noFloor) surfs = [{ name: 'wall', kind: 'wall', maskCanvas: m.wall, quad: autoQuad(m.wall, 'wall'), width: 3.0, scale: 1 }];
         if (!surfs) {
           var fm = m && m.found ? m.floor : guessFloor(W, H);
           surfs = [{ name: 'floor', kind: 'floor', maskCanvas: fm, quad: autoQuad(fm, 'floor'), width: 3.0, scale: 1 }];
@@ -260,11 +280,12 @@
         if (P) { var flr = surfs.filter(function (sf) { return sf.kind === 'floor'; })[0]; surfs.forEach(function (sf) { if (sf.kind === 'wall') { try { straightenFloorLine(sf.maskCanvas, flr && flr.maskCanvas, P); } catch (e) { console.warn('floor line', e); } } }); }
         if (P && m && m.found) { try { surfs = addZones(surfs, P, W, H, geo); } catch (e) { console.warn('zones', e); } }
         setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs, geo: geo });
-        defaultLooks(S.pending); S.pending = null;
+        defaultLooks(S.pending || keepId); S.pending = null;
         busy(false); track('upload', geo ? 'measured' : m && m.found ? 'found' : 'manual');
         var doubts = []; if (P && m && m.found) { try { doubts = findDoubts(P, W, H); } catch (e) { console.warn('doubts', e); } }
         if (doubts.length) askAbout(doubts);
         else if (m && m.found) toast('Floor and walls selected. Missed a spot? Use "Edit area" to fix it in seconds.');
+        else if (noFloor) toast('No floor in this photo, so your tiles are shown on the walls. For the floor, take a photo with more floor in it.');
         else { toast('Tap your floor to select it.'); openEdit(); }
       });
     }).catch(function (e) { console.error(e); busy(false); toast('That photo could not be opened.'); });
@@ -739,6 +760,7 @@
     return l;
   }
   function choose(p) {
+    if (!$('#editBar').hidden) $('#doneEdit').click();
     var prev = S.looks[S.sel];
     if (S.compare && S.compare.picking) { S.compare.left = lookFor(p, prev); S.compare.picking = false; updateCompareTags(); }
     else S.looks[S.sel] = lookFor(p, prev);
@@ -1213,7 +1235,9 @@
       lasso: add ? 'Draw around an area to add it.' : 'Draw around an area to take it out.',
       persp: "Drag the corners onto the room's lines, then set the tile scale."
     };
-    $('#editTip').textContent = (S.samBusy && S.tool === 'magic' ? 'Getting the tap tool ready… ' : '') + T[S.tool];
+    var et = $('#editTip'); et.textContent = '';
+    if (S.samBusy && S.tool === 'magic') { var sp = document.createElement('span'); sp.textContent = 'Getting the tap tool ready…'; et.appendChild(sp); et.appendChild(document.createTextNode(' ')); }
+    var s2 = document.createElement('span'); s2.textContent = T[S.tool]; et.appendChild(s2);
   }
   $('#toolSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setTool(b.dataset.tool); });
   $('#modeSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.mode; $$('#modeSeg button').forEach(function (x) { x.classList.toggle('on', x === b); }); tip(); });
