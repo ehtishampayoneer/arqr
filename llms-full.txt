@@ -71,3 +71,9 @@ The Free Sale Engine is a dashboard included free with an ARQR360 AR purchase. I
 
 ### How much does ARQR360 cost?
 Monthly plans start at $29/month and the final price depends on product count. Current plans are on https://arqr360.com/ . A store can ask for one free AR test model of its own product first, with no commitment.
+
+## Landing pages
+
+- AR for rug stores: https://arqr360.com/ar-for-rug-stores
+- AR for tile stores: https://arqr360.com/ar-for-tile-stores
+- AR for painting stores: https://arqr360.com/ar-for-painting-stores

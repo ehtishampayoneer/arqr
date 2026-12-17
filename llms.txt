@@ -33,6 +33,9 @@ Monthly plans start at $29/month. Final price depends on product count; see http
 ## Key pages
 
 - [ARQR360 home](https://arqr360.com/): what ARQR360 is, how it works, plans and FAQ.
+- [AR for rug stores](https://arqr360.com/ar-for-rug-stores): a rug store's own rugs at real size on a buyer's floor, QR per rug, no app, Free Sale Engine included.
+- [AR for tile stores](https://arqr360.com/ar-for-tile-stores): Tile Studio whole floor and wall view with grout lines and real sizes, live AR, Free Sale Engine included.
+- [AR for painting stores](https://arqr360.com/ar-for-painting-stores): a gallery's own paintings at real size on a buyer's wall, QR per painting, no app, Free Sale Engine included.
 - [Tile and Floor Studio](https://arqr360.com/tiles): tiles and flooring on a whole floor, for tile and flooring stores.
 - [Free Sale Engine sample](https://arqr360.com/saleengine): sample dashboard showing who opened which product, when, and for how long.
 - [Rug sample](https://arqr360.com/terra): live AR rug catalogue sample.
