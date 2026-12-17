@@ -207,6 +207,9 @@
     $('#phoneBtn').addEventListener('click', phoneReceiver);
   }
   // 17 Dec 2026: the website's own demo rooms take a visitor's photo too (the "Your own photo" tile in the room row)
+  // 18 Dec 2026: the /tiles page's built-in Sample Studio (?inline=1) replaces the start area, and with it this input: a
+  // missing input threw here and stopped the whole studio (tiles did nothing). It is made when it is not there.
+  if (!$('#file')) { var fi = document.createElement('input'); fi.type = 'file'; fi.id = 'file'; fi.accept = 'image/*'; fi.hidden = true; document.body.appendChild(fi); }
   $('#file').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
 
   /* ================================================================ rooms */
