@@ -77,8 +77,13 @@
     'Modern luxury living room': 'Moderne luxe woonkamer', 'Scandinavian living room': 'Scandinavische woonkamer', 'Dining room': 'Eetkamer',
     'Open kitchen with island': 'Open keuken met kookeiland', 'White marble kitchen': 'Witte marmeren keuken', 'Utility room': 'Bijkeuken', 'Open kitchen-diner': 'Open woonkeuken',
     'Marble spa bathroom': 'Marmeren spa-badkamer', 'Walk-in shower bathroom': 'Badkamer met inloopdouche', 'Master bedroom': 'Grote slaapkamer', 'Scandinavian bedroom': 'Scandinavische slaapkamer',
-    "Kids' room": 'Kinderkamer', 'Entrance with stairs': 'Entree met trap', 'Patio': 'Terras'
+    "Kids' room": 'Kinderkamer', 'Entrance with stairs': 'Entree met trap', 'Patio': 'Terras',
+    // the walls of the sample rooms
+    'Fireplace wall': 'Schouwwand', 'Garden wall': 'Tuinmuur', 'Headboard wall': 'Wand achter het bed', 'House wall': 'Gevel', 'Shower side wall': 'Douchezijwand',
+    'Side wall': 'Zijwand', 'Sofa wall': 'Wand achter de bank', 'Vanity wall': 'Wand bij het badmeubel', 'Window wall': 'Raamwand'
   };
+  var SURF = ['Back wall', 'Fireplace wall', 'Floor', 'Garden wall', 'Headboard wall', 'House wall', 'Left wall', 'Patio', 'Right wall', 'Shower floor', 'Shower side wall',
+    'Shower wall', 'Side wall', 'Sofa wall', 'Splashback', 'Vanity wall', 'Window wall', 'Wall', 'Second wall'];
   var LAYOUT_NL = { 'Straight': 'Recht', 'Brick ½': 'Halfsteens', 'Offset ⅓': 'Verspringend ⅓', 'Diagonal': 'Diagonaal', 'Vertical': 'Verticaal', 'Herringbone': 'Visgraat',
     'Chevron': 'Chevron', 'Basket': 'Mandje', 'Hexagon': 'Zeshoek', 'Random': 'Willekeurig', 'As laid': 'Zoals gelegd', 'chequerboard': 'dambord', 'mixed': 'gemengd' };
   // texts that start with a fixed part and end with a name or number
@@ -95,6 +100,9 @@
     var k = t.trim(); if (!k) return null;
     var v = dict[k] || dict[k.replace(/&amp;/g, '&')];
     if (v) return t.replace(k, v);
+    // 'Window wall: original' / 'Floor: ' (a surface's name, then what is on it)
+    var sm = /^(.+?):(\s.*)?$/.exec(k);
+    if (sm && SURF.indexOf(sm[1]) >= 0) return t.replace(k, dict[sm[1]] + ':' + (sm[2] || '').replace(/^\s+original$/, ' origineel'));
     for (var i = 0; i < PRE.length; i++) if (k.indexOf(PRE[i][0]) === 0) return t.replace(PRE[i][0], PRE[i][1]);
     // ' · Straight, chequerboard' after a product's name
     if (/^[·+]/.test(k)) {
