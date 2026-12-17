@@ -29,7 +29,7 @@
     catch (e) { return '$' + v.toFixed(2).replace(/\.00$/, ''); }
   };
   function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('arqr.tiles.' + k) || 'null'); localStorage.setItem('arqr.tiles.' + k, JSON.stringify(v)); } catch (e) { return null; } }
-  function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 2400); }
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, Math.max(2400, String(t).length * 60)); }   // long messages stay long enough to read
   function busy(on, text, sub) { $('#busy').hidden = !on; if (text) $('#busyText').textContent = text; $('#busySub').textContent = sub || ''; }
   function loadImg(src) { return new Promise(function (res, rej) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { res(i); }; i.onerror = rej; i.src = src; }); }
 
@@ -170,7 +170,7 @@
   }
   function markStrip() {
     Array.prototype.forEach.call(document.querySelectorAll('#roomStrip .rs'), function (b) {
-      var on = !!(S.room && b.dataset.room === S.room.id); b.classList.toggle('on', on);
+      var on = !!(S.room && (b.dataset.room === S.room.id || (b.dataset.own && S.room.id === 'upload'))); b.classList.toggle('on', on);
       if (on) { var st = b.parentNode; st.scrollLeft = b.offsetLeft - (st.clientWidth - b.offsetWidth) / 2; }
     });
   }
@@ -280,6 +280,7 @@
         if (P) { var flr = surfs.filter(function (sf) { return sf.kind === 'floor'; })[0]; surfs.forEach(function (sf) { if (sf.kind === 'wall') { try { straightenFloorLine(sf.maskCanvas, flr && flr.maskCanvas, P); } catch (e) { console.warn('floor line', e); } } }); }
         if (P && m && m.found) { try { surfs = addZones(surfs, P, W, H, geo); } catch (e) { console.warn('zones', e); } }
         setRoom({ id: 'upload', label: 'Your room', demo: false, photo: photo, W: W, H: H, surfaces: surfs, geo: geo });
+        history.replaceState(null, '', here('')); markStrip();       // not the sample room's link any more (a refresh or share would open that)
         defaultLooks(S.pending || keepId); S.pending = null;
         busy(false); track('upload', geo ? 'measured' : m && m.found ? 'found' : 'manual');
         var doubts = []; if (P && m && m.found) { try { doubts = findDoubts(P, W, H); } catch (e) { console.warn('doubts', e); } }

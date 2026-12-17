@@ -250,3 +250,5 @@ model-viewer{width:100%;height:min(62vh,520px);background:var(--soft);border-rad
 @media (max-width:760px){.room-strip .rs.own .ownpic{height:52px}}
 .langbtn{flex:0 0 auto;font-family:inherit;font-size:12px;font-weight:600;line-height:1;letter-spacing:.04em;padding:7px 9px;border:1px solid var(--line,#ddd);border-radius:999px;background:#fff;color:#111;cursor:pointer}
 .top .langbtn{margin-left:10px}
+
+.toast{max-width:calc(100vw - 32px);width:max-content;border-radius:14px;text-align:center;line-height:1.35}
