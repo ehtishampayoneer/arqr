@@ -802,6 +802,8 @@
   function curSurf() { return S.room.surfaces.filter(function (s) { return s.name === S.sel; })[0]; }
   function defaultLooks(pid) {
     var p = pid && S.byId[pid];
+    // 17 Dec 2026: an uploaded photo always gets a tile at once (the demo had none chosen yet, so the old floor stayed)
+    if (!p && S.room && S.room.id === 'upload') p = S.products.filter(function (x) { return (x.surfaces || []).indexOf('floor') >= 0; })[0] || S.products[0];
     if (p) { var s = S.room.surfaces.filter(function (x) { return p.surfaces.indexOf(use(x.kind)) >= 0; })[0]; if (s) { S.sel = s.name; choose(p); } }
     surfacesBar(); render();
   }
