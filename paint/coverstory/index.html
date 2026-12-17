@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cover Story shades on your own wall · ARQR360</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --ink: #23221f; --soft: #77736c; --line: #e7e3dc; --bg: #f7f5f1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  header { max-width: 1180px; margin: 0 auto; padding: 34px 20px 8px; }
+  .brand { font-size: 12px; letter-spacing: .28em; color: var(--soft); text-transform: uppercase; margin: 0 0 14px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(28px, 4.4vw, 44px); line-height: 1.12; margin: 0 0 12px; letter-spacing: -.01em; }
+  .lead { color: var(--soft); font-size: 16px; line-height: 1.55; max-width: 640px; margin: 0 0 22px; }
+  .how { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 22px; padding: 0; list-style: none; }
+  .how li { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 13px; }
+  .how b { font-weight: 700; margin-right: 4px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 6px; }
+  .chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 15px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .chips button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  main { max-width: 1180px; margin: 0 auto; padding: 14px 20px 60px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; }
+  .card { display: flex; flex-direction: column; }
+  .card[hidden] { display: none; }
+  .sheet { position: relative; display: block; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.07); text-decoration: none; color: inherit; transition: transform .2s, box-shadow .2s; }
+  .sheet:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 14px 32px rgba(0,0,0,.12); }
+  .sheet img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+  .label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 62px; }
+  .label .cs { font-size: 9px; letter-spacing: .22em; color: var(--soft); flex: 1; }
+  .label .id { border-left: 1px solid var(--line); padding-left: 12px; text-align: center; min-width: 96px; }
+  .label .code { font-size: 10px; letter-spacing: .1em; color: var(--soft); }
+  .label .name { font-family: Georgia, "Times New Roman", serif; font-size: 17px; letter-spacing: .06em; line-height: 1.2; }
+  .label .desc { font-family: Georgia, "Times New Roman", serif; font-size: 12px; color: var(--soft); }
+  .ar { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.92); border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 600; display: flex; gap: 5px; align-items: center; }
+  .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .acts a { flex: 1; text-align: center; text-decoration: none; border-radius: 10px; padding: 10px 8px; font-size: 13px; font-weight: 600; }
+  .go { background: var(--ink); color: #fff; }
+  .buy { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  footer { text-align: center; color: var(--soft); font-size: 12px; padding: 0 20px 40px; }
+  footer a { color: var(--soft); }
+  @media (max-width: 520px) { main { grid-template-columns: 1fr 1fr; gap: 18px 12px; padding: 10px 14px 50px; } .label { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; min-height: 0; }
+    .label .cs { display: none; } .label .id { border: 0; padding: 0; min-width: 0; } .label .name { font-size: 15px; } .acts { flex-direction: column; gap: 6px; } .acts a { padding: 9px 6px; } }
+</style>
+</head>
+<body>
+<header>
+  <p class="brand">Cover Story &nbsp;×&nbsp; ARQR360</p>
+  <h1>See every shade on your own wall</h1>
+  <p class="lead">Tap a shade and point your phone at a wall. It appears as a painted patch of 122 × 61 cm (4 × 2 ft), at its real size and lit by your room's own light, so you see how it changes from morning to evening.</p>
+  <ul class="how"><li><b>1</b>Tap a shade</li><li><b>2</b>"View in your room"</li><li><b>3</b>Point at your wall</li></ul>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="grid"></main>
+<footer>Colours on screen are a close guide; for the final choice, order the A4 sample painted with real Cover Story paint.<br>
+  <a href="https://coverstorypaint.com" target="_blank" rel="noopener">coverstorypaint.com</a> · AR by <a href="https://arqr360.com" target="_blank" rel="noopener">ARQR360</a></footer>
+<script>
+(function () {
+  'use strict';
+  var S = [
+    ["coverstory-008-sylvia","008","SYLVIA","Marble white","sylvia","white"],
+    ["coverstory-001-patti","001","PATTI","All white","patti","white"],
+    ["coverstory-004-joan","004","JOAN","Shadow white","joan","white"],
+    ["coverstory-037-minna","037","MINNA","Gentle all white","minna","white"],
+    ["coverstory-009-pablo","009","PABLO","Pearl beige","pablo","neutral"],
+    ["coverstory-020-franz","020","FRANZ","Greige","franz","neutral"],
+    ["coverstory-019-maya","019","MAYA","Warm beige","maya","neutral"],
+    ["coverstory-i01-eeva","i01","EEVA","Timeless linen","eeva","neutral"],
+    ["coverstory-012-mary","012","MARY","Dark gray","mary","neutral"],
+    ["coverstory-026-agatha","026","AGATHA","Green gray","agatha","green"],
+    ["coverstory-lb4-jill","LB4","JILL","Sage green","jill","green"],
+    ["coverstory-028-toni","028","TONI","Mellow olive","toni","green"],
+    ["coverstory-016-tove","016","TOVE","Mid storm gray","tove","blue"],
+    ["coverstory-lb1-august","LB1","AUGUST","Sunny light blue","august","blue"],
+    ["coverstory-i04-olavi","i04","OLAVI","Northern blue","olavi","blue"],
+    ["coverstory-ar2-otto","AR2","OTTO","Bast yellow","otto","warm"],
+    ["coverstory-031-charles","031","CHARLES","Bright cold yellow","charles","warm"],
+    ["coverstory-bo1-bo","BO1","BO","Pale pink","bo","warm"],
+    ["coverstory-co1-aker","CO1","AKER","Terracotta rose","aker","warm"],
+    ["coverstory-025-oscar","025","OSCAR","Deep burgundy","oscar","warm"]
+  ];
+  var GROUPS = [["all","All"],["white","Whites"],["neutral","Neutrals"],["green","Greens"],["blue","Blues"],["warm","Warm tones"]];
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var grid = document.getElementById('grid');
+  grid.innerHTML = S.map(function (s) {
+    var ar = '/try/' + s[0];
+    return '<article class="card" data-g="' + s[5] + '">' +
+      '<a class="sheet" href="' + ar + '" aria-label="See ' + esc(s[1] + ' ' + s[2]) + ' on your wall">' +
+      '<img loading="lazy" src="img/' + s[0] + '.jpg" alt="' + esc(s[1] + ' ' + s[2] + ', ' + s[3]) + '">' +
+      '<span class="ar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>AR</span>' +
+      '<span class="label"><span class="cs">COVER STORY</span><span class="id"><span class="code">' + esc(s[1]) + '</span><br><span class="name">' + esc(s[2]) + '</span><br><span class="desc">' + esc(s[3]) + '</span></span></span></a>' +
+      '<div class="acts"><a class="go" href="' + ar + '">See it on my wall</a>' +
+      '<a class="buy" href="https://coverstorypaint.com/products/' + s[4] + '" target="_blank" rel="noopener">A4 sample</a></div></article>';
+  }).join('');
+  var chips = document.getElementById('chips');
+  chips.innerHTML = GROUPS.map(function (g, i) { return '<button type="button" data-g="' + g[0] + '"' + (i ? '' : ' class="on"') + '>' + g[1] + '</button>'; }).join('');
+  chips.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    [].forEach.call(chips.children, function (x) { x.classList.toggle('on', x === b); });
+    [].forEach.call(grid.children, function (c) { c.hidden = b.dataset.g !== 'all' && c.dataset.g !== b.dataset.g; });
+  });
+})();
+</script>
+</body>
+</html>
