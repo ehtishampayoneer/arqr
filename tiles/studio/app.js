@@ -241,6 +241,14 @@
         var P = r[0], m = P && masksFrom(P, W, H), geo = null;
         if (m && m.found && window.ARQRGeom) {
           try { geo = ARQRGeom.solveAuto(P.depth, { floor: m.floor, wall: m.wall }, W, H, { photo: photo, f: r[1] || undefined }); } catch (e) { console.warn('room measure failed', e); }
+          // a door in the photo (about 2.05 m tall) corrects the guessed camera height, so every tile is its true size
+          try {
+            var ds = geo && ARQRGeom.doorScale && ARQRGeom.doorScale(geo, P.ids, P.w, P.h, W, H);
+            if (ds && Math.abs(ds.k - 1) > 0.02) {
+              var g2 = ARQRGeom.solve(P.depth, { floor: m.floor, wall: m.wall }, W, H, { f: geo.f, camH: geo.camH * ds.k });
+              if (g2) { g2.scaleFrom = 'door'; geo = g2; }
+            }
+          } catch (e) { console.warn('door check failed', e); }
         }
         var surfs = geo ? measuredSurfaces(geo, m, W, H) : null;
         if (!surfs) {

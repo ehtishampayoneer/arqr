@@ -335,7 +335,36 @@
     }
     return cur;
   }
-  window.ARQRGeom = { solve: solve, solveAuto: solveAuto };
+  /* 17 Dec 2026: the camera height (1.45 m) is a guess, and every size follows from it. A door is
+     about 2.05 m tall in almost every home, so when the room AI sees one standing on the floor, measure
+     its height with the current guess and correct the guess. -> { k, n } (true size = guessed size * k)
+     or null. ids: ADE20K labels at iw x ih (14 door, 3 floor). */
+  function doorScale(geo, ids, iw, ih, W, H) {
+    if (!geo || !geo.floor || !ids) return null;
+    var f = geo.f, cx = geo.cx, cy = geo.cy, nf = geo.floor.n, up = geo.up, camH = geo.camH, sx = W / iw, sy = H / ih;
+    var hs = [], DOOR = 14, FLOOR = 3, edge = Math.max(3, Math.round(ih * 0.01));
+    for (var x = 0; x < iw; x += 2) {
+      var top = -1, bot = -1;
+      for (var y = 0; y < ih; y++) if (ids[y * iw + x] === DOOR) { if (top < 0) top = y; bot = y; }
+      if (top < 0 || top <= edge || bot >= ih - edge || bot - top < ih * 0.18) continue;   // cut off by the photo's edge, or too small to measure
+      var fl = 0; for (var k = 1; k <= edge + 2 && bot + k < ih; k++) if (ids[(bot + k) * iw + x] === FLOOR) fl++;
+      if (fl < 2) continue;                                                          // not standing on the floor here (a cupboard door, a door seen over furniture)
+      var u = (x + 0.5) * sx, vb = (bot + 1) * sy, vt = top * sy;
+      var r = [(u - cx) / f, (vb - cy) / f, 1], dn = r[0] * nf[0] + r[1] * nf[1] + r[2] * nf[2];
+      if (dn <= 1e-4) continue;
+      var Xb = [r[0] * camH / dn, r[1] * camH / dn, camH / dn], a = (vt - cy) / f;
+      var den = up[1] - a * up[2]; if (Math.abs(den) < 1e-6) continue;
+      var h = (a * Xb[2] - Xb[1]) / den;
+      if (h > 0.8 && h < 4) hs.push(h);
+    }
+    if (hs.length < 12) return null;
+    hs.sort(function (p, q) { return p - q; });
+    var med = hs[hs.length >> 1], k2 = 2.05 / med;
+    var spread = (hs[Math.floor(hs.length * 0.8)] - hs[Math.floor(hs.length * 0.2)]) / med;
+    if (spread > 0.25 || k2 < 0.75 || k2 > 1.33) return null;                          // not a clean, believable door: keep the guess
+    return { k: k2, n: hs.length };
+  }
+  window.ARQRGeom = { solve: solve, solveAuto: solveAuto, doorScale: doorScale };
 })();
 /* The phone's lens, from the photo file (EXIF FocalLengthIn35mmFilm), as a focal length in
    pixels for a W x H picture; null when the file does not say. */
