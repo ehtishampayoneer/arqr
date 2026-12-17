@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kijk in de spiegel · ARQR360</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --ink: #1b1a19; --soft: #6c6863; --line: #e4dfd8; --accent: #e06a2c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #2a2826; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  #stage { position: relative; flex: 1 1 auto; min-height: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  .top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; z-index: 3; }
+  .pill { border: 0; background: rgba(255,255,255,.92); color: var(--ink); border-radius: 999px; padding: 9px 14px; font: 600 14px/1 inherit; font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.18); cursor: pointer; }
+  .hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 3; color: #fff; background: rgba(20,19,18,.62); padding: 8px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; transition: opacity .5s; pointer-events: none; }
+  .panel { background: #fff; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; flex: 0 0 auto; }
+  .name { font-weight: 700; font-size: 16px; margin: 0 0 2px; }
+  .meta { color: var(--soft); font-size: 13px; margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .row .lbl { font-size: 13px; color: var(--soft); margin-right: 2px; }
+  .chip { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .chip i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .chip.on { border-color: var(--ink); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { border: 0; border-radius: 12px; padding: 12px 10px; font: 700 14px/1.1 inherit; font-family: inherit; text-align: center; text-decoration: none; cursor: pointer; }
+  .btn.dark { background: var(--ink); color: #fff; }
+  .btn.light { background: #f2eee8; color: var(--ink); }
+  .btn.full { grid-column: 1 / -1; }
+  #start { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #start .card { background: #fff; border-radius: 20px; padding: 22px 20px; max-width: 360px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  #start h1 { font-size: 21px; margin: 0 0 8px; }
+  #start p { color: var(--soft); font-size: 14px; line-height: 1.45; margin: 0 0 16px; }
+  #start .btn { width: 100%; }
+  #start small { display: block; color: var(--soft); margin-top: 12px; font-size: 12px; }
+  @media (min-width: 900px) { body { flex-direction: row; } .panel { width: 360px; border-radius: 0; overflow: auto; padding-top: 24px; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div class="top">
+    <a class="pill" id="back" href="#">&#8592; <span data-t="back">Terug</span></a>
+    <button class="pill" id="lang">EN</button>
+  </div>
+  <div class="hint" id="hint"></div>
+  <div id="start">
+    <div class="card">
+      <h1 data-t="title">Kijk zelf in de spiegel</h1>
+      <p data-t="intro">Zie jezelf in deze spiegel, precies zoals hij bij jou in de badkamer hangt: rond, met warm licht eromheen.</p>
+      <button class="btn dark" id="go" data-t="go">Start de camera</button>
+      <small data-t="privacy">Je beeld blijft op je telefoon. Er wordt niets opgeslagen of verstuurd.</small>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <p class="name" id="pname"></p>
+  <p class="meta" id="pmeta"></p>
+  <div class="row" id="lightRow"><span class="lbl" data-t="light">Licht:</span></div>
+  <div class="btns">
+    <button class="btn dark" id="snap" data-t="snap">Maak een foto</button>
+    <a class="btn light" id="ar" data-t="ar">Op je eigen muur (AR)</a>
+    <a class="btn light full" id="shop" target="_blank" rel="noopener"></a>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  // products that have a live mirror page; d = diameter (cm) of the glass, leds = light colours it can make
+  var P = {
+    'tegeloutlet-xl-omega-spiegel': {
+      name: 'ALONI OMEGA LED Badkamerspiegel Rond 120 cm', d: 120, store: 'TegelOutlet XL',
+      url: 'https://tegeloutletxl.nl/product/aloni-omega-led-badkamerspiegel-rond-120-cm-met-verwarming-en-instelbare-verlichting/',
+      heat: true, dim: true
+    }
+  };
+  var QS = new URLSearchParams(location.search), ID = QS.get('id') || 'tegeloutlet-xl-omega-spiegel', M = P[ID] || P['tegeloutlet-xl-omega-spiegel'];
+  var LANG = QS.get('lang') || (function () { try { return localStorage.getItem('arqr-lang'); } catch (e) { return null; } })() || 'nl';
+  var TX = {
+    nl: { back: 'Terug', title: 'Kijk zelf in de spiegel', intro: 'Zie jezelf in deze spiegel, precies zoals hij bij jou in de badkamer hangt: rond, met warm licht eromheen.',
+      go: 'Start de camera', privacy: 'Je beeld blijft op je telefoon. Er wordt niets opgeslagen of verstuurd.', light: 'Licht:', snap: 'Maak een foto',
+      ar: 'Op je eigen muur (AR)', shop: 'Bekijk bij ', warm: 'Warm', neutral: 'Neutraal', cool: 'Koel',
+      meta: 'Ø{d} cm · LED-verlichting rondom · verwarming tegen beslaan', hint: 'Tik op de knoppen in het glas',
+      steam: 'Spiegelverwarming: het glas wordt weer helder', off: 'Licht uit', on: 'Licht aan',
+      nocam: 'De camera kon niet starten. Sta cameratoegang toe in je browser en probeer opnieuw.', saved: 'Foto bewaard' },
+    en: { back: 'Back', title: 'Look into the mirror', intro: 'See yourself in this mirror, exactly as it would hang in your bathroom: round, with warm light around it.',
+      go: 'Start the camera', privacy: 'Your image stays on your phone. Nothing is stored or sent.', light: 'Light:', snap: 'Take a photo',
+      ar: 'On your own wall (AR)', shop: 'View at ', warm: 'Warm', neutral: 'Neutral', cool: 'Cool',
+      meta: 'Ø{d} cm · LED light all around · anti-fog heating', hint: 'Tap the buttons on the glass',
+      steam: 'Mirror heating: the glass clears again', off: 'Light off', on: 'Light on',
+      nocam: 'The camera could not start. Allow camera access in your browser and try again.', saved: 'Photo saved' }
+  };
+  function t(k) { return (TX[LANG] || TX.nl)[k] || TX.nl[k]; }
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    [].forEach.call(document.querySelectorAll('[data-t]'), function (el) { el.textContent = t(el.dataset.t); });
+    document.getElementById('lang').textContent = LANG === 'nl' ? 'EN' : 'NL';
+    document.getElementById('pname').textContent = M.name;
+    document.getElementById('pmeta').textContent = t('meta').replace('{d}', M.d);
+    document.getElementById('shop').textContent = t('shop') + M.store;
+    lightChips();
+  }
+  document.getElementById('lang').onclick = function () { LANG = LANG === 'nl' ? 'en' : 'nl'; try { localStorage.setItem('arqr-lang', LANG); } catch (e) {} applyLang(); };
+  document.getElementById('shop').href = M.url;
+  document.getElementById('ar').href = '/try/' + ID;
+  document.getElementById('back').href = '/try/' + ID;
+
+  // the LED: three light colours, as on the real mirror's touch button
+  var LEDS = { warm: [255, 196, 128], neutral: [255, 232, 200], cool: [226, 238, 255] }, led = 'warm', ledOn = true, glow = 1;
+  function lightChips() {
+    var row = document.getElementById('lightRow');
+    [].slice.call(row.querySelectorAll('.chip')).forEach(function (c) { c.remove(); });
+    ['warm', 'neutral', 'cool'].forEach(function (k) {
+      var b = document.createElement('button'); b.className = 'chip' + (k === led && ledOn ? ' on' : '');
+      var c = LEDS[k]; b.innerHTML = '<i style="background:rgb(' + c.join(',') + ');box-shadow:0 0 0 1px #0002"></i>' + t(k);
+      b.onclick = function () { led = k; ledOn = true; lightChips(); };
+      row.appendChild(b);
+    });
+  }
+  applyLang();
+
+  var cv = document.getElementById('cv'), g = cv.getContext('2d'), stage = document.getElementById('stage');
+  var video = document.createElement('video'); video.setAttribute('playsinline', ''); video.muted = true; video.autoplay = true;
+  var small = document.createElement('canvas'), sg = small.getContext('2d');      // a tiny copy, scaled up = misted glass
+  var fogC = document.createElement('canvas'), fg = fogC.getContext('2d');
+  var wallC = null, live = false, fog = 0, fogT = 0, DPR = Math.min(2, window.devicePixelRatio || 1), geom = null;
+  var face = new Image(); face.src = '/mirror/omega-face.jpg';                    // the glass in the store's photo, before the camera starts
+
+  function hint(s, ms) { var h = document.getElementById('hint'); h.textContent = s; h.style.opacity = 1; clearTimeout(hint.t); hint.t = setTimeout(function () { h.style.opacity = 0; }, ms || 2600); }
+
+  function size() {
+    var r = stage.getBoundingClientRect(), W = Math.round(r.width * DPR), H = Math.round(r.height * DPR);
+    if (cv.width === W && cv.height === H && wallC) return;
+    cv.width = W; cv.height = H;
+    var D = Math.min(W * 0.9, H * 0.86), cx = W / 2, cy = H * 0.5;
+    geom = { W: W, H: H, D: D, R: D / 2, cx: cx, cy: cy, cm: D / M.d };
+    wallC = makeWall(geom);
+    fogC.width = Math.ceil(D); fogC.height = Math.ceil(D);
+  }
+  // the wall behind it: large grey stone tiles, 60 x 120 cm, at the same scale as the mirror
+  function makeWall(o) {
+    var c = document.createElement('canvas'); c.width = o.W; c.height = o.H; var w = c.getContext('2d');
+    var gr = w.createLinearGradient(0, 0, 0, o.H); gr.addColorStop(0, '#77736e'); gr.addColorStop(1, '#5d5a56'); w.fillStyle = gr; w.fillRect(0, 0, o.W, o.H);
+    var tw = 60 * o.cm, th = 120 * o.cm, x0 = o.cx - tw, y0 = o.cy - th * 0.62, seed = 3;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var y = y0 - th * 3; y < o.H + th; y += th) for (var x = x0 - tw * 6; x < o.W + tw; x += tw) {
+      w.fillStyle = 'rgba(' + (rnd() < .5 ? '255,255,255' : '0,0,0') + ',' + (0.015 + rnd() * 0.03) + ')'; w.fillRect(x, y, tw, th);
+      for (var v = 0; v < 3; v++) {                                                  // soft veins, like the marble in the photo
+        w.strokeStyle = 'rgba(255,255,255,' + (0.03 + rnd() * 0.05) + ')'; w.lineWidth = Math.max(1, o.cm * 0.25);
+        w.beginPath(); var px = x + rnd() * tw, py = y + rnd() * th; w.moveTo(px, py);
+        for (var s = 0; s < 5; s++) { px += (rnd() - .5) * tw * .5; py += (rnd() - .3) * th * .3; w.lineTo(px, py); } w.stroke();
+      }
+    }
+    w.strokeStyle = 'rgba(40,38,36,.45)'; w.lineWidth = Math.max(1, o.cm * 0.3);
+    for (y = y0 - th * 3; y < o.H + th; y += th) { w.beginPath(); w.moveTo(0, y); w.lineTo(o.W, y); w.stroke(); }
+    for (x = x0 - tw * 6; x < o.W + tw; x += tw) { w.beginPath(); w.moveTo(x, 0); w.lineTo(x, o.H); w.stroke(); }
+    // light falls from the ceiling
+    var top = w.createRadialGradient(o.cx, -o.H * .2, 0, o.cx, -o.H * .2, o.H * 1.2); top.addColorStop(0, 'rgba(255,240,220,.18)'); top.addColorStop(1, 'rgba(0,0,0,.25)');
+    w.fillStyle = top; w.fillRect(0, 0, o.W, o.H);
+    return c;
+  }
+
+  function cover(src, sw, sh, ctx, x, y, w, h, flip) {
+    var k = Math.max(w / sw, h / sh), dw = sw * k, dh = sh * k;
+    ctx.save(); ctx.translate(x + w / 2, y + h / 2); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(src, -dw / 2, -dh / 2, dw, dh); ctx.restore();
+  }
+
+  function icons(o) {
+    var s = o.D * 0.055, y = o.cy + o.R * 0.66, gap = s * 1.5, xs = [o.cx - gap * 0.5 - s / 2, o.cx + gap * 0.5 + s / 2];
+    g.save(); g.lineWidth = Math.max(1.2, s * 0.06); g.strokeStyle = 'rgba(255,255,255,.85)'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = s * 0.2;
+    xs.forEach(function (x, i) {
+      var r = s * 0.18; g.beginPath();
+      g.moveTo(x - s / 2 + r, y - s / 2); g.arcTo(x + s / 2, y - s / 2, x + s / 2, y + s / 2, r); g.arcTo(x + s / 2, y + s / 2, x - s / 2, y + s / 2, r);
+      g.arcTo(x - s / 2, y + s / 2, x - s / 2, y - s / 2, r); g.arcTo(x - s / 2, y - s / 2, x + s / 2, y - s / 2, r); g.stroke();
+      g.beginPath();
+      if (i === 0) {                                                                  // heating: three rising waves
+        for (var k = -1; k <= 1; k++) { var xx = x + k * s * 0.2; g.moveTo(xx, y + s * 0.26);
+          g.bezierCurveTo(xx - s * 0.12, y + s * 0.08, xx + s * 0.12, y - s * 0.06, xx, y - s * 0.26); }
+      } else {                                                                        // power
+        g.arc(x, y + s * 0.03, s * 0.22, -Math.PI * 0.32, Math.PI * 1.32); g.moveTo(x, y - s * 0.3); g.lineTo(x, y - s * 0.02);
+      }
+      g.stroke();
+    });
+    g.restore();
+    o.btn = xs.map(function (x) { return { x: x, y: y, r: s * 0.9 }; });
+  }
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!geom) return;
+    var o = geom, now = performance.now();
+    glow += ((ledOn ? 1 : 0) - glow) * 0.12;
+    g.globalCompositeOperation = 'source-over'; g.drawImage(wallC, 0, 0);
+    var c = LEDS[led], cs = c.join(',');
+    // the light behind the glass washes the wall around it
+    if (glow > 0.01) {
+      g.save(); g.globalCompositeOperation = 'screen';
+      var hg = g.createRadialGradient(o.cx, o.cy, o.R * 0.92, o.cx, o.cy, o.R * 1.32);
+      hg.addColorStop(0, 'rgba(' + cs + ',' + (0.95 * glow) + ')'); hg.addColorStop(0.18, 'rgba(' + cs + ',' + (0.55 * glow) + ')');
+      hg.addColorStop(0.5, 'rgba(' + cs + ',' + (0.16 * glow) + ')'); hg.addColorStop(1, 'rgba(' + cs + ',0)');
+      g.fillStyle = hg; g.beginPath(); g.arc(o.cx, o.cy, o.R * 1.34, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    // the glass: you, live, mirrored, as a mirror shows you
+    g.save(); g.beginPath(); g.arc(o.cx, o.cy, o.R, 0, Math.PI * 2); g.clip();
+    var bx = o.cx - o.R, by = o.cy - o.R;
+    if (live && video.readyState >= 2) {
+      cover(video, video.videoWidth, video.videoHeight, g, bx, by, o.D, o.D, true);
+      if (fog > 0.01) {
+        small.width = 28; small.height = 28; cover(video, video.videoWidth, video.videoHeight, sg, 0, 0, 28, 28, true);
+        fg.clearRect(0, 0, fogC.width, fogC.height); fg.globalCompositeOperation = 'source-over'; fg.imageSmoothingEnabled = true;
+        fg.drawImage(small, 0, 0, fogC.width, fogC.height); fg.fillStyle = 'rgba(235,238,240,.45)'; fg.fillRect(0, 0, fogC.width, fogC.height);
+        // the heating clears the glass from the middle outwards
+        var cl = Math.max(0, (now - fogT) / 2600), rr = o.R * Math.min(1.5, cl * 1.6);
+        if (cl > 0) { fg.globalCompositeOperation = 'destination-out'; var cg = fg.createRadialGradient(o.R, o.R, rr * 0.55, o.R, o.R, rr + 1);
+          cg.addColorStop(0, 'rgba(0,0,0,1)'); cg.addColorStop(1, 'rgba(0,0,0,0)'); fg.fillStyle = cg; fg.fillRect(0, 0, fogC.width, fogC.height); }
+        g.globalAlpha = fog; g.drawImage(fogC, bx, by, o.D, o.D); g.globalAlpha = 1;
+        if (cl > 1.2) fog = 0;
+      }
+    } else if (face.complete && face.naturalWidth) {
+      cover(face, face.naturalWidth, face.naturalHeight, g, bx, by, o.D, o.D, false);
+    } else { g.fillStyle = '#555'; g.fillRect(bx, by, o.D, o.D); }
+    // the mirror's own light on your face, and a silvered glass's slight coolness
+    if (glow > 0.01) { g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(' + cs + ',' + (0.28 * glow) + ')'; g.fillRect(bx, by, o.D, o.D); }
+    g.globalCompositeOperation = 'source-over';
+    var eg = g.createRadialGradient(o.cx, o.cy, o.R * 0.78, o.cx, o.cy, o.R);
+    eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,.22)'); g.fillStyle = eg; g.fillRect(bx, by, o.D, o.D);
+    var sh = g.createLinearGradient(bx, by, bx + o.D, by + o.D);                    // one soft sheen across the glass
+    sh.addColorStop(0.18, 'rgba(255,255,255,0)'); sh.addColorStop(0.3, 'rgba(255,255,255,.06)'); sh.addColorStop(0.42, 'rgba(255,255,255,0)');
+    g.fillStyle = sh; g.fillRect(bx, by, o.D, o.D);
+    g.restore();
+    // polished edge of the glass
+    g.save(); g.lineWidth = Math.max(1, o.cm * 0.35); g.strokeStyle = 'rgba(255,255,255,' + (0.25 + 0.4 * glow) + ')';
+    g.beginPath(); g.arc(o.cx, o.cy, o.R - g.lineWidth / 2, 0, Math.PI * 2); g.stroke(); g.restore();
+    icons(o);
+  }
+
+  cv.addEventListener('click', function (e) {
+    if (!geom || !geom.btn) return;
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * DPR, y = (e.clientY - r.top) * DPR;
+    geom.btn.forEach(function (b, i) {
+      if (Math.hypot(x - b.x, y - b.y) > b.r) return;
+      if (i === 1) { ledOn = !ledOn; lightChips(); hint(ledOn ? t('on') : t('off'), 1400); }
+      else if (live) { fog = 1; fogT = performance.now() + 900; hint(t('steam'), 3000); }
+    });
+  });
+
+  document.getElementById('go').onclick = function () {
+    var btn = this; btn.disabled = true;
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false }).then(function (st) {
+      video.srcObject = st; return video.play();
+    }).then(function () {
+      live = true; document.getElementById('start').remove(); hint(t('hint'), 3200);
+      try { fetch('https://tiles.34-132-149-182.sslip.io/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop: 'tegeloutlet-xl', type: 'mirror', item: ID }) }).catch(function () {}); } catch (e) {}
+    }).catch(function () { btn.disabled = false; alert(t('nocam')); });
+  };
+
+  document.getElementById('snap').onclick = function () {
+    cv.toBlob(function (b) {
+      if (!b) return;
+      var f = new File([b], 'spiegel.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: M.name }).catch(function () {}); return; }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'spiegel.jpg'; a.click(); hint(t('saved'), 1600);
+    }, 'image/jpeg', 0.92);
+  };
+
+  window.addEventListener('resize', function () { wallC = null; size(); });
+  size(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
