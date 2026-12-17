@@ -164,7 +164,7 @@
   $('#roomChips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.roomCat = b.dataset.c; startScreen(); });
   // the row of rooms under the picture: switch room in one tap and keep the tile that is on the floor
   function roomStrip() {
-    $('#roomStrip').innerHTML = (SHOP ? '<button class="rs own" type="button" data-own="1"><i class="ownpic"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.8"/></svg></i><span>Your own photo</span></button>' : '') + S.rooms.map(function (r) {
+    $('#roomStrip').innerHTML = (true ? '<button class="rs own" type="button" data-own="1"><i class="ownpic"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.8"/></svg></i><span>Your own photo</span></button>' : '') + S.rooms.map(function (r) {
       return '<button class="rs" type="button" data-room="' + r.id + '" title="' + esc(r.label) + '"><img src="' + BASE + 'rooms/' + r.id + '/thumb.webp" alt="" loading="lazy"><span>' + esc(r.label) + '</span></button>';
     }).join('');
   }
@@ -203,10 +203,11 @@
     ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
     ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
     drop.addEventListener('drop', function (e) { var f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) openUpload(f); });
-    $('#file').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
     $('#camera').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
     $('#phoneBtn').addEventListener('click', phoneReceiver);
   }
+  // 17 Dec 2026: the website's own demo rooms take a visitor's photo too (the "Your own photo" tile in the room row)
+  $('#file').addEventListener('change', function (e) { if (e.target.files[0]) openUpload(e.target.files[0]); e.target.value = ''; });
 
   /* ================================================================ rooms */
   function showEditor() { $('#start').hidden = true; $('#editor').hidden = false; if (!engine) engine = new E.Engine($('#view')); }
