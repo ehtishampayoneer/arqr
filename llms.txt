@@ -1,41 +1,40 @@
 # ARQR360
 
-> ARQR360 turns a store's product photos into true-to-size AR (Augmented Reality) catalogues. Shoppers scan one QR code and see furniture, rugs, decor, or footwear at real size in their own room, with no app to download.
+> ARQR360 is an AR (Augmented Reality) catalogue service for rug, painting, tile and flooring stores. The ARQR360 team builds true-to-size AR views from a store's own product photos and real measurements. Each product gets a QR code and a link; shoppers scan or tap and see that product at real size in their own room or on their own wall, straight from the phone browser, with no app to download. Every AR purchase includes the Free Sale Engine dashboard, which shows the store who opened which product, when, and for how long.
 
-## What it does
+## What ARQR360 does
 
-- Builds true-to-size AR (Augmented Reality) views from product photographs, made to the product's real measurements.
-- Each catalogue lives at a short link (for example arqr360.com/novara) and a QR code the store prints or puts online.
-- Shoppers open it on their phone camera: iPhone uses Quick Look, Android uses Scene Viewer. Nothing to install.
-- The store gets fewer returns, because customers see true size before buying.
-- The ARQR360 team does the modelling, hosting, and QR codes. The store only sends photos and dimensions.
+- Rugs: a store's own rug shown at its real size on a buyer's floor in AR, so the buyer can check fit before ordering. Sample: https://arqr360.com/terra
+- Paintings and wall art: a store's own painting shown at its real size on a buyer's wall in AR. Sample: https://arqr360.com/maison
+- Tiles and flooring: Tile Studio shows a store's tiles, wood, vinyl and laminate on a whole floor and walls in real rooms, with patterns, grout lines, real sizes, sample and quote requests, plus live true-size AR. https://arqr360.com/tiles
+- Paint shades: a shade shown as a real-size painted patch on a buyer's wall, lit by the room's own light.
+- QR code per product: the store can paste it on product pages, packaging, in the showroom, or on social media. No website rebuild and no app for shoppers.
+- Free Sale Engine: included free with an AR purchase. It shows who opened which product, when, and for how long, so the store can follow up with interested buyers. Sample dashboard: https://arqr360.com/saleengine
+- Done for you: the store sends product photos and dimensions; the ARQR360 team of 7 builds, hosts and maintains the AR views.
 
 ## Who it is for
 
-Furniture, rug, home decor, and footwear retailers in the USA, Canada, UK, Europe, UAE and Gulf, Australia, New Zealand, and selected APAC markets who sell online or from a showroom.
+Rug stores, painting and art galleries, tile and flooring stores, and paint stores selling online or from a showroom, in the USA, Canada, UK, Europe, UAE and Gulf, Australia, New Zealand, and selected APAC markets.
 
-## Pricing (USD)
+## Pricing
 
-- Starter: $249 one-time setup + $29/month, 10 products.
-- Studio: $549 one-time setup + $59/month, 25 products.
-- Showroom: $999 one-time setup + $99/month, 50 products.
-- Extra products: $20 each. Larger or multi-store catalogues: custom quote.
-- One free true-to-size AR model of a bestseller, no commitment, to try on your own phone.
+Monthly plans start at $29/month. Final price depends on product count; see https://arqr360.com/ for current plans. A store can first ask for one free AR test model of its own product, with no commitment.
 
 ## How a store starts
 
-1. The store sends photos and real dimensions of its products.
-2. ARQR360 builds the AR (Augmented Reality) views and the catalogue in about seven days.
-3. The store shares the QR code or link; customers view products in AR.
+1. The store sends photos and real dimensions of its products, or one product link for a free test model.
+2. ARQR360 builds the true-to-size AR views and the QR codes.
+3. The store pastes the QR code or link on its product pages, packaging or showroom; shoppers view products in AR and the store sees interest in the Free Sale Engine.
 
 ## Key pages
 
-- [ARQR360 home](https://arqr360.com/): what the product is and how it works.
-- [Live furniture sample](https://arqr360.com/novara): a real AR catalogue to try on your phone.
-- [Live rug sample](https://arqr360.com/terra): AR rug catalogue sample.
-- [Live decor sample](https://arqr360.com/maison): AR decor catalogue sample.
-- [Live footwear sample](https://arqr360.com/corso): AR footwear catalogue sample.
-- [Articles and guides](https://arqr360.com/blog): practical guides for retailers on AR, 3D, and reducing returns.
+- [ARQR360 home](https://arqr360.com/): what ARQR360 is, how it works, plans and FAQ.
+- [Tile and Floor Studio](https://arqr360.com/tiles): tiles and flooring on a whole floor, for tile and flooring stores.
+- [Free Sale Engine sample](https://arqr360.com/saleengine): sample dashboard showing who opened which product, when, and for how long.
+- [Rug sample](https://arqr360.com/terra): live AR rug catalogue sample.
+- [Painting and decor sample](https://arqr360.com/maison): live AR wall art catalogue sample.
+- [Guides for stores](https://arqr360.com/blog): practical guides for rug, painting, tile and decor stores on AR and reducing returns.
+- [Start](https://arqr360.com/start): what a store sends to begin.
 - [Terms](https://arqr360.com/terms), [Privacy](https://arqr360.com/privacy), [Refunds](https://arqr360.com/refund).
 
 ## Contact
@@ -43,5 +42,5 @@ Furniture, rug, home decor, and footwear retailers in the USA, Canada, UK, Europ
 - Website: https://arqr360.com
 - Email: info@arqr360.com
 - Instagram: https://www.instagram.com/arqr360
-- TikTok: https://www.tiktok.com/@arqr36o
 - LinkedIn: https://www.linkedin.com/company/arqr360/
+- X: https://x.com/arqr360

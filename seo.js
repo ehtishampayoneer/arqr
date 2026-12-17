@@ -23,10 +23,9 @@ const fs = require('fs');
 const SITE = {
   /* the one line to change when the real domain lands */
   origin: 'https://arqr360.com',
-  name: 'ARQR',
+  name: 'ARQR360',
   tagline: 'Your showroom, in their room',
-  blurb: 'ARQR turns your products into an AR catalogue. One QR code and your ' +
-         'customers see every piece at true size in their own room. No app to download.',
+  blurb: 'ARQR360 shows a store's own rugs, paintings and tiles at true size in a buyer's room or on their wall. One QR code per product, no app, Free Sale Engine included.',
   /* These are real now. sameAs is how a search engine ties the site and
      the profiles into one entity rather than four strangers, so it is
      worth keeping in step with the footer. The Instagram link is the
@@ -39,7 +38,7 @@ const SITE = {
 };
 
 const FAQ = [
-  ['What is ARQR?',
+  ['What is ARQR360?',
    'ARQR360 builds true-to-size AR (Augmented Reality) views from your product photographs, so your customers can place each product in their own ' +
    'room at true size, through one QR code or one link. There is no app to download. It opens ' +
    'in the phone’s own camera on both iPhone and Android.'],
@@ -75,7 +74,7 @@ const PLANS = [
 
 const PAGES = [
   { file: 'index.html',   path: '/',        image: '/assets/og-home.jpg',
-    title: 'ARQR | Your showroom, in their room',
+    title: 'ARQR360 | True-to-Size AR for Rug, Painting and Tile Stores',
     desc: SITE.blurb, schema: true, faq: true, priority: '1.0' },
   { file: 'catalogue.html', path: '/catalogue', image: '/assets/og-catalog.jpg',
     title: 'Sample AR catalogues: furniture, footwear, decor and rugs | ARQR360',
@@ -178,7 +177,7 @@ function headBlock(page){
 
     const service = {
       '@context': 'https://schema.org', '@type': 'Service',
-      name: 'AR product catalogue', provider: { '@type': 'Organization', name: SITE.name },
+      name: 'True-to-size AR catalogue for rug, painting and tile stores', provider: { '@type': 'Organization', name: SITE.name },
       description: SITE.blurb,
       /* two prices, and the markup says which is which. The setup fee is
          the Offer's price because it is what is paid to start; the monthly

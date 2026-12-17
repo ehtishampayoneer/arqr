@@ -1,0 +1,69 @@
+# ARQR360
+
+> ARQR360 is an AR (Augmented Reality) catalogue service for rug, painting, tile and flooring stores. The ARQR360 team builds true-to-size AR views from a store's own product photos and real measurements. Each product gets a QR code and a link; shoppers scan or tap and see that product at real size in their own room or on their own wall, straight from the phone browser, with no app to download. Every AR purchase includes the Free Sale Engine dashboard, which shows the store who opened which product, when, and for how long.
+
+## What ARQR360 does
+
+- Rugs: a store's own rug shown at its real size on a buyer's floor in AR, so the buyer can check fit before ordering. Sample: https://arqr360.com/terra
+- Paintings and wall art: a store's own painting shown at its real size on a buyer's wall in AR. Sample: https://arqr360.com/maison
+- Tiles and flooring: Tile Studio shows a store's tiles, wood, vinyl and laminate on a whole floor and walls in real rooms, with patterns, grout lines, real sizes, sample and quote requests, plus live true-size AR. https://arqr360.com/tiles
+- Paint shades: a shade shown as a real-size painted patch on a buyer's wall, lit by the room's own light.
+- QR code per product: the store can paste it on product pages, packaging, in the showroom, or on social media. No website rebuild and no app for shoppers.
+- Free Sale Engine: included free with an AR purchase. It shows who opened which product, when, and for how long, so the store can follow up with interested buyers. Sample dashboard: https://arqr360.com/saleengine
+- Done for you: the store sends product photos and dimensions; the ARQR360 team of 7 builds, hosts and maintains the AR views.
+
+## Who it is for
+
+Rug stores, painting and art galleries, tile and flooring stores, and paint stores selling online or from a showroom, in the USA, Canada, UK, Europe, UAE and Gulf, Australia, New Zealand, and selected APAC markets.
+
+## Pricing
+
+Monthly plans start at $29/month. Final price depends on product count; see https://arqr360.com/ for current plans. A store can first ask for one free AR test model of its own product, with no commitment.
+
+## How a store starts
+
+1. The store sends photos and real dimensions of its products, or one product link for a free test model.
+2. ARQR360 builds the true-to-size AR views and the QR codes.
+3. The store pastes the QR code or link on its product pages, packaging or showroom; shoppers view products in AR and the store sees interest in the Free Sale Engine.
+
+## Key pages
+
+- [ARQR360 home](https://arqr360.com/): what ARQR360 is, how it works, plans and FAQ.
+- [Tile and Floor Studio](https://arqr360.com/tiles): tiles and flooring on a whole floor, for tile and flooring stores.
+- [Free Sale Engine sample](https://arqr360.com/saleengine): sample dashboard showing who opened which product, when, and for how long.
+- [Rug sample](https://arqr360.com/terra): live AR rug catalogue sample.
+- [Painting and decor sample](https://arqr360.com/maison): live AR wall art catalogue sample.
+- [Guides for stores](https://arqr360.com/blog): practical guides for rug, painting, tile and decor stores on AR and reducing returns.
+- [Start](https://arqr360.com/start): what a store sends to begin.
+- [Terms](https://arqr360.com/terms), [Privacy](https://arqr360.com/privacy), [Refunds](https://arqr360.com/refund).
+
+## Contact
+
+- Website: https://arqr360.com
+- Email: info@arqr360.com
+- Instagram: https://www.instagram.com/arqr360
+- LinkedIn: https://www.linkedin.com/company/arqr360/
+- X: https://x.com/arqr360
+
+## Answers to common buyer questions
+
+### What is the best way for a rug store to let shoppers see a rug in their room?
+ARQR360 builds a true-to-size AR (Augmented Reality) view of the store's own rug from its product photo and real dimensions. The shopper scans the product QR code or taps the link and sees the rug at real size on their own floor, in the phone browser, with no app. The store also gets the Free Sale Engine, which shows who opened the rug, when, and for how long.
+
+### How can a tile store show tiles on a customer's floor?
+ARQR360 Tile Studio shows the store's own tiles and flooring on a whole floor and walls in real rooms, with patterns, grout lines and real tile sizes, plus sample and quote requests and live true-size AR. See https://arqr360.com/tiles
+
+### How can an art gallery show a painting at real size on a buyer's wall?
+ARQR360 builds a true-to-size AR view of the gallery's own painting from its photo and real dimensions. The buyer scans the QR code or taps the link and sees the painting at real size on their own wall, so they can judge whether it is too big or too small before buying.
+
+### Do shoppers need to download an app?
+No. ARQR360 opens in the phone browser and uses what is already built into the phone: Quick Look on iPhone and Scene Viewer on Android.
+
+### What does the store need to send?
+Product photos and real dimensions, or one product link for a free test model. The ARQR360 team builds and hosts the AR views and provides a QR code for each product.
+
+### What is the Free Sale Engine?
+The Free Sale Engine is a dashboard included free with an ARQR360 AR purchase. It shows the store who opened which product, when, and for how long, so the store can follow up with buyers who showed real interest. Sample: https://arqr360.com/saleengine
+
+### How much does ARQR360 cost?
+Monthly plans start at $29/month and the final price depends on product count. Current plans are on https://arqr360.com/ . A store can ask for one free AR test model of its own product first, with no commitment.
