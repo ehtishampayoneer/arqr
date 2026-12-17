@@ -243,3 +243,10 @@ model-viewer{width:100%;height:min(62vh,520px);background:var(--soft);border-rad
 .room-strip .rs.on span{color:#111;font-weight:600}
 .stage-bar[hidden]~.room-strip{display:none}
 @media (max-width:760px){.room-strip .rs{width:88px}.room-strip .rs img{height:52px}}
+/* 17 Dec 2026: "Your own photo" first in the room row, and the language switch */
+.room-strip .rs.own .ownpic{display:flex;align-items:center;justify-content:center;width:100%;height:64px;border-radius:8px;background:var(--accent,#111);color:#fff}
+.room-strip .rs.own .ownpic svg{width:28px;height:28px}
+.room-strip .rs.own span{font-weight:600;color:#111}
+@media (max-width:760px){.room-strip .rs.own .ownpic{height:52px}}
+.langbtn{flex:0 0 auto;font-family:inherit;font-size:12px;font-weight:600;line-height:1;letter-spacing:.04em;padding:7px 9px;border:1px solid var(--line,#ddd);border-radius:999px;background:#fff;color:#111;cursor:pointer}
+.top .langbtn{margin-left:10px}
