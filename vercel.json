@@ -117,6 +117,16 @@
       "permanent": false
     },
     {
+      "source": "/try/art-by-l-nfeldt-80425a",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/try/art-by-l-nfeldt-80425a/:file*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/catalog",
       "destination": "/catalogue",
       "permanent": true
