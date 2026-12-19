@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   var PARSER = 'https://ehtishampayoneer--arqr-roomseg-parser-web.modal.run';
+  var SCALER = 'https://ehtishampayoneer--arqr-roomscale-scale-web.modal.run';
   var RUGS = [
     { id: 'tabriz-alvin-blue', name: 'Tabriz Alvin Blue', w: 1.60, l: 2.30, src: 'rugs/tabriz-alvin-blue.jpg' },
     { id: 'annabelle-grey', name: 'Annabelle Grey', w: 1.55, l: 2.25, src: 'rugs/annabelle-grey.jpg' }
@@ -21,12 +22,18 @@
   function canvasOf(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
   /* ------------------------------------------------------------------ the room AI */
+  var scaleAsk = Promise.resolve(null);
   function parse(photo) {
     var k = Math.min(1, 1280 / Math.max(photo.width, photo.height)), c = canvasOf(Math.round(photo.width * k), Math.round(photo.height * k));
     c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height);
     return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.86); })
-      .then(function (b) { return fetch(PARSER + '/parse', { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg' } }); })
+      .then(function (b) {
+        // 20 Dec: the room's true scale (Depth Anything 3 metric) on its own server, asked at the same time
+        scaleAsk = fetch(SCALER + '/scale', { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg' } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+        return fetch(PARSER + '/parse', { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg' } });
+      })
       .then(function (r) { if (!r.ok) throw new Error('parser ' + r.status); return r.json(); })
+      .then(function (j) { return scaleAsk.then(function (sj) { j.sc = sj; return j; }); })
       .then(function (j) {
         var bin = atob(j.labels_z), u = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -34,9 +41,9 @@
         return new Response(st).arrayBuffer().then(function (buf) {
           var raw = atob(j.depth), n = j.dw * j.dh, D = new Float32Array(n), span = j.dmax - j.dmin;
           for (var q = 0; q < n; q++) D[q] = j.dmin + (raw.charCodeAt(2 * q) | (raw.charCodeAt(2 * q + 1) << 8)) / 65535 * span;
-          var M = null; if (j.mdepth) { var rm = atob(j.mdepth); M = new Float32Array(n); for (q = 0; q < n; q++) M[q] = (rm.charCodeAt(2 * q) | (rm.charCodeAt(2 * q + 1) << 8)) / 1000; }
+          var M = null; if (j.sc && j.sc.mnet && j.sc.dw === j.dw && j.sc.dh === j.dh) { var rm = atob(j.sc.mnet); M = new Float32Array(n); for (q = 0; q < n; q++) M[q] = (rm.charCodeAt(2 * q) | (rm.charCodeAt(2 * q + 1) << 8)) / 100; }
           return Promise.all([j.floor ? loadImg('data:image/png;base64,' + j.floor) : null, j.wall ? loadImg('data:image/png;base64,' + j.wall) : null])
-            .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, metric: M, floorImg: im[0], wallImg: im[1] }; });
+            .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, metric: M, mw: j.sc && j.sc.mw, floorImg: im[0], wallImg: im[1] }; });
         });
       });
   }
@@ -71,13 +78,13 @@
      with the floor's tilt from the geometry, that gives the camera's real height above the floor
      (a parent crouching to photograph a child is ~0.9 m, standing ~1.5 m), and so the room's true scale. */
   function metricScale(geo, P, floorC, W, H) {
-    var M = P.metric; if (!M) return null;
+    var M = P.metric; if (!M || !P.mw) return null;
     var w = P.depth.w, h = P.depth.h, f = geo.f, cx = geo.cx, cy = geo.cy, nf = geo.floor.n;
     var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(floorC, 0, 0, w, h);
     var fm = g.getImageData(0, 0, w, h).data, hs = [];
     for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
       var i = y * w + x; if (fm[i * 4] < 200 || fm[(i - 1) * 4] < 200 || fm[(i + 1) * 4] < 200 || fm[(i - w) * 4] < 200 || fm[(i + w) * 4] < 200) continue;
-      var z = M[i]; if (!(z > 0.2 && z < 20)) continue;
+      var z = M[i] * (f * P.mw / W) / 300; if (!(z > 0.2 && z < 20)) continue;   // metric depth = focal at the model's width x output / 300
       var rx = ((x + 0.5) * W / w - cx) / f, ry = ((y + 0.5) * H / h - cy) / f;
       var hh = z * (nf[0] * rx + nf[1] * ry + nf[2]);
       if (hh > 0.2 && hh < 3) hs.push(hh);
@@ -99,7 +106,7 @@
   var KNOWN = { 64: { h: [0.45], name: 'coffee table', w: 1.5 }, 15: { h: [0.45, 0.75], name: 'table', w: 1 },
     23: { h: [0.85], name: 'sofa', w: 1.5 }, 30: { h: [0.9], name: 'armchair', w: 1 }, 19: { h: [0.88], name: 'chair', w: 1 },
     33: { h: [0.75], name: 'desk', w: 1 }, 35: { h: [2.0], name: 'wardrobe', w: 1 } };
-  function furnitureScale(geo, P, W, H) {
+  function furnitureScale(geo, P, W, H, metric) {
     var dep = geo.depth, w = dep.w, h = dep.h, D = dep.data, f = geo.f, cx = geo.cx, cy = geo.cy, up = geo.up, t = geo.t, Sd = geo.S, camH = geo.camH;
     var found = [];
     Object.keys(KNOWN).forEach(function (id) {
@@ -120,13 +127,16 @@
       found.push({ id: id, name: KNOWN[id].name, top: hs[Math.floor(hs.length * 0.9)], n: hs.length, h: KNOWN[id].h, w: KNOWN[id].w });
     });
     // people: head straight above feet that stand on the floor (like the door check); a child or an adult
+    var mh = metric ? metric.camH : null;
     var ph = personHeights(geo, P, W, H);
     if (ph) found.push({ id: 12, name: 'person', top: ph.h, n: ph.n, h: [0.9, 1.15, 1.65], w: 0.7 });
     if (!found.length) return null;
+    if (!found.length && !mh) return null;
     // try every camera height a phone is held at; each object votes for the closest of its likely heights
     var best = null;
     for (var c = 0.65; c <= 2.05; c += 0.01) {
-      var cost = 0.06 * Math.abs(Math.log(c / 1.4));
+      // the metric depth AI is the anchor when it answered; otherwise a weak pull towards a standing adult's 1.4 m
+      var cost = mh ? 1.2 * Math.min(Math.abs(Math.log(c / mh)), 0.4) : 0.06 * Math.abs(Math.log(c / 1.4));
       found.forEach(function (o) {
         var m = o.top * c / camH, e = Infinity;          // the object's height if the camera were at c
         o.h.forEach(function (hh) { e = Math.min(e, Math.abs(Math.log(m / hh))); });
@@ -180,8 +190,9 @@
       // living rooms, from the furniture (a coffee table top is ~45 cm high, a sofa back ~85 cm)
       var scale = null;
       try { var ds = ARQRGeom.doorScale(geo, P.ids, P.w, P.h, W, H); if (ds) scale = { k: ds.k, from: 'door' }; } catch (e) {}
-      if (!scale) try { scale = furnitureScale(geo, P, W, H); if (scale && scale.from === 'none') scale = null; } catch (e) {}
       S.scaleMetric = null; try { S.scaleMetric = metricScale(geo, P, floorC, W, H); } catch (e) {}
+      if (!scale) try { scale = furnitureScale(geo, P, W, H, S.scaleMetric); if (scale && scale.from === 'none') scale = null; if (scale && S.scaleMetric) scale.from += ' + depth'; } catch (e) {}
+      if (!scale && S.scaleMetric) scale = S.scaleMetric;
       S.scale = scale;
       var dq = new URLSearchParams(location.search);   // testing only: ?camh=metres &lensf=focal/long side
       if (dq.get('lensf')) { var gf = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: +dq.get('lensf') * Math.max(W, H) }); if (gf) geo = gf; }
