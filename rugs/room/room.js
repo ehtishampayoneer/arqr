@@ -150,6 +150,9 @@
       if (!scale) try { scale = furnitureScale(geo, P, W, H); if (scale && scale.from === 'none') scale = null; } catch (e) {}
       S.scaleMetric = null; try { S.scaleMetric = metricScale(geo, P, floorC, W, H); } catch (e) {}
       S.scale = scale;
+      var dq = new URLSearchParams(location.search);   // testing only: ?camh=metres &lensf=focal/long side
+      if (dq.get('lensf')) { var gf = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: +dq.get('lensf') * Math.max(W, H) }); if (gf) geo = gf; }
+      if (dq.get('camh')) scale = { k: +dq.get('camh') / geo.camH, from: 'test' };
       if (scale && Math.abs(scale.k - 1) > 0.02) { var g2 = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: geo.f, camH: geo.camH * scale.k }); if (g2) geo = g2; }
       // where a rug may show: the floor, plus any rug already lying there (28 rug)
       var fl = red(floorC), oldRug = labelCanvas(P, [28], W, H), place = new Float32Array(W * H);
