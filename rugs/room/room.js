@@ -99,7 +99,7 @@
       // metres per pixel along each row (the floor gets smaller towards the horizon)
       var mpp = new Float32Array(H);
       for (var y = 0; y < H; y++) { var a = toFloor(W / 2, y), b = toFloor(W / 2 + 1, y); mpp[y] = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 1; }
-      S.room.mpp = mpp;
+      S.room.mpp = mpp; S.room.P = P;
       startSpot();
       view.width = W; view.height = H;
       busy(false); $('#hint').hidden = false;
@@ -113,17 +113,40 @@
   }
   function toFloor(u, v) { var m = S.room.Hi, w = m[2][0] * u + m[2][1] * v + m[2][2]; if (Math.abs(w) < 1e-12) return null; return [(m[0][0] * u + m[0][1] * v + m[0][2]) / w, (m[1][0] * u + m[1][1] * v + m[1][2]) / w]; }
   function toImg(x, y) { var m = S.room.Hm, w = m[2][0] * x + m[2][1] * y + m[2][2]; return [(m[0][0] * x + m[0][1] * y + m[0][2]) / w, (m[1][0] * x + m[1][1] * y + m[1][2]) / w]; }
-  // first spot: the middle of the floor that is in view, a little below the centre of the photo
+  // first spot, like a shopper would put it: on the rug already there (lined up with it), else under the
+  // coffee table, else in the middle of the floor in view
+  function labelPts(id) {
+    var R = S.room, P = R.P, pts = [];
+    for (var y = 0; y < P.h; y++) for (var x = 0; x < P.w; x++) if (P.ids[y * P.w + x] === id) pts.push([(x + 0.5) * R.W / P.w, (y + 0.5) * R.H / P.h]);
+    return pts;
+  }
   function startSpot() {
-    var R = S.room, best = null, bs = -1;
-    for (var v = Math.round(R.H * 0.45); v < R.H * 0.95; v += 8) for (var u = Math.round(R.W * 0.2); u < R.W * 0.8; u += 8) {
-      var p = R.place[v * R.W + u]; if (p < 0.5) continue;
-      var sc = p * (1 - Math.abs(u / R.W - 0.5)) * (1 - Math.abs(v / R.H - 0.72));
-      if (sc > bs) { bs = sc; best = [u, v]; }
+    var R = S.room, P = R.P, n = P.w * P.h, f = null;
+    var rugPx = labelPts(28);
+    if (rugPx.length > n * 0.02) {
+      var fl = rugPx.map(function (p) { return toFloor(p[0], p[1]); }).filter(Boolean), mx = 0, my = 0;
+      fl.forEach(function (q) { mx += q[0]; my += q[1]; }); mx /= fl.length; my /= fl.length;
+      var sxx = 0, syy = 0, sxy = 0; fl.forEach(function (q) { var dx = q[0] - mx, dy = q[1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+      S.x = mx; S.y = my; S.a = 0.5 * Math.atan2(2 * sxy, sxx - syy) - Math.PI / 2;   // the long side along the old rug's long side
+      S.from = 'old rug'; return;
     }
-    var f = toFloor(best ? best[0] : R.W / 2, best ? best[1] : R.H * 0.75) || [0, 0];
+    var tab = labelPts(64); if (tab.length < n * 0.01) tab = labelPts(15).filter(function (p) { return p[1] > R.H * 0.45; });
+    if (tab.length > n * 0.005) {
+      var xs = tab.map(function (p) { return p[0]; }).sort(function (a, b) { return a - b; }), ys = tab.map(function (p) { return p[1]; }).sort(function (a, b) { return a - b; });
+      var cx = xs[xs.length >> 1], by = ys[Math.floor(ys.length * 0.92)];            // the table's middle, where it stands on the floor
+      f = toFloor(cx, by); S.from = 'coffee table';
+    }
+    if (!f) {
+      var best = null, bs = -1;
+      for (var v = Math.round(R.H * 0.45); v < R.H * 0.95; v += 8) for (var u = Math.round(R.W * 0.2); u < R.W * 0.8; u += 8) {
+        var pv = R.place[v * R.W + u]; if (pv < 0.5) continue;
+        var sc = pv * (1 - Math.abs(u / R.W - 0.5)) * (1 - Math.abs(v / R.H - 0.72));
+        if (sc > bs) { bs = sc; best = [u, v]; }
+      }
+      f = toFloor(best ? best[0] : R.W / 2, best ? best[1] : R.H * 0.75) || [0, 0]; S.from = 'floor';
+    }
     S.x = f[0]; S.y = f[1]; S.a = 0;
-    // long side across the photo when the rug is wider than deep in view
+    // the long side across the photo, the way rugs are usually laid in front of a sofa
     var a = toImg(S.x - 0.5, S.y), b = toImg(S.x + 0.5, S.y), c = toImg(S.x, S.y - 0.5), d = toImg(S.x, S.y + 0.5);
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) > Math.hypot(c[0] - d[0], c[1] - d[1])) S.a = Math.PI / 2;
   }
