@@ -289,7 +289,7 @@
   }
   view.addEventListener('pointerdown', function (e) {
     if (!S.room) return; var f = floorAt(e); if (!f) return;
-    pts[e.pointerId] = f; view.setPointerCapture(e.pointerId); view.classList.add('drag'); busyOn(); startGesture(); schedule();
+    pts[e.pointerId] = f; try { view.setPointerCapture(e.pointerId); } catch (x) {} view.classList.add('drag'); busyOn(); startGesture(); schedule();
   });
   view.addEventListener('pointermove', function (e) {
     if (!(e.pointerId in pts) || !gest) return; var f = floorAt(e); if (!f) return; pts[e.pointerId] = f;
@@ -302,7 +302,7 @@
   var hd = $('#handle'), turn = null;
   hd.addEventListener('pointerdown', function (e) {
     var f = floorAt(e); if (!f) return; e.preventDefault(); e.stopPropagation();
-    turn = { ang: angleOf(f), a: S.a }; hd.setPointerCapture(e.pointerId); busyOn(); schedule();
+    turn = { ang: angleOf(f), a: S.a }; try { hd.setPointerCapture(e.pointerId); } catch (x) {} busyOn(); schedule();
   });
   hd.addEventListener('pointermove', function (e) { if (!turn) return; var f = floorAt(e); if (!f) return; S.a = turn.a + angleOf(f) - turn.ang; schedule(); });
   ['pointerup', 'pointercancel'].forEach(function (ev) { hd.addEventListener(ev, function () { turn = null; busyOff(); }); });

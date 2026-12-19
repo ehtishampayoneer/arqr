@@ -11,7 +11,7 @@
   html, body { height: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; overflow: hidden; }
   /* one screen, no scrolling: the room photo takes all the space the window has, the choices sit beside it (or under it on a phone) */
-  .app { height: 100vh; height: 100dvh; display: grid; grid-template-columns: 1fr 300px; grid-template-rows: auto 1fr; gap: 0 14px; padding: 12px 14px 14px; }
+  .app { height: 100vh; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto 1fr; gap: 0 14px; padding: 12px 14px 14px; }
   header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; min-width: 0; }
   h1 { font: 600 20px/1.2 Georgia, serif; margin: 0; white-space: nowrap; }
   .sub { color: var(--soft); font-size: 13px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -35,7 +35,7 @@
   .tag { position: absolute; transform: translate(-50%, -50%); background: rgba(20,18,16,.78); color: #fff; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; pointer-events: none; z-index: 4; white-space: nowrap; transition: opacity .3s; }
   .hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(20,18,16,.75); color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 999px; pointer-events: none; white-space: nowrap; z-index: 3; }
   .hint[hidden] { display: none; }
-  aside { min-height: 0; overflow-y: auto; }
+  aside { min-height: 0; min-width: 0; overflow-y: auto; }
   h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 2px 0 8px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
   .grid button { border: 2px solid transparent; padding: 0; border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; text-align: left; font: inherit; color: inherit; }
@@ -47,7 +47,7 @@
   input[type=file] { display: none; }
   /* phone: photo on top, choices in two swipe rows under it, still one screen */
   @media (max-width: 760px) {
-    .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; padding: 8px 8px 10px; }
+    .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; padding: 8px 8px 10px; }
     header { margin-bottom: 6px; } h1 { font-size: 17px; } .sub { display: none; }
     aside { overflow: visible; padding-top: 8px; }
     h2 { margin: 0 0 4px; font-size: 11px; }
@@ -85,6 +85,6 @@
   <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=6"></script>
+<script src="room.js?v=7"></script>
 </body>
 </html>
