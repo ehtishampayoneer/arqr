@@ -220,13 +220,23 @@
     var cr = view.getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
     return [cr.left - sr.left + p[0] * cr.width / view.width, cr.top - sr.top + p[1] * cr.height / view.height];
   }
+  // the middle of the part of the rug that shows (for the size tag)
+  function visibleCentre() {
+    var R = S.room, rug = S.rug, ca = Math.cos(S.a), sa = Math.sin(S.a), sx = 0, sy = 0, n = 0;
+    for (var gy = 0; gy < 9; gy++) for (var gx = 0; gx < 7; gx++) {
+      var lx = ((gx + 0.5) / 7 - 0.5) * rug.w, ly = ((gy + 0.5) / 9 - 0.5) * rug.l, p = toImg(S.x + lx * ca - ly * sa, S.y + lx * sa + ly * ca);
+      if (p[0] < 0 || p[1] < 0 || p[0] >= R.W || p[1] >= R.H || R.place[Math.floor(p[1]) * R.W + Math.floor(p[0])] <= 0.5) continue;
+      sx += p[0]; sy += p[1]; n++;
+    }
+    return n ? [sx / n, sy / n] : null;
+  }
   // the turn handle sits on the rug corner nearest the shopper's bottom-right that is in view
   function overlay() {
     var h = $('#handle'), t = $('#tag'); if (!S.room || S.before) { h.hidden = true; t.hidden = true; return; }
     var best = null, bs = -Infinity;
     corners().forEach(function (p) { if (p[0] < 0 || p[1] < 0 || p[0] > S.room.W || p[1] > S.room.H) return; var sc = p[0] + p[1]; if (sc > bs) { bs = sc; best = p; } });
     h.hidden = !best; if (best) { var q = toStage(best); h.style.left = q[0] + 'px'; h.style.top = q[1] + 'px'; }
-    var c = toStage(toImg(S.x, S.y)); t.style.left = c[0] + 'px'; t.style.top = c[1] + 'px';
+    var vis = visibleCentre(), c = toStage(vis || toImg(S.x, S.y)); t.style.left = c[0] + 'px'; t.style.top = c[1] + 'px';
     t.textContent = Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm'; t.hidden = !S.active;
   }
   function paintRug(od) {
@@ -293,8 +303,15 @@
   });
   view.addEventListener('pointermove', function (e) {
     if (!(e.pointerId in pts) || !gest) return; var f = floorAt(e); if (!f) return; pts[e.pointerId] = f;
-    if (gest.kind === 'move') { S.x = gest.x + f[0] - gest.p[0]; S.y = gest.y + f[1] - gest.p[1]; }
-    else { var ids = Object.keys(pts), a = pts[ids[0]], b = pts[ids[1]]; S.a = gest.a + Math.atan2(b[1] - a[1], b[0] - a[0]) - gest.ang; }
+    if (gest.kind === 'move') {
+      // 20 Dec: the rug only goes where a shopper can still see most of it: not behind a sofa, not past the walls
+      var nx = gest.x + f[0] - gest.p[0], ny = gest.y + f[1] - gest.p[1];
+      if (seen(nx, ny) >= 0.35) { S.x = nx; S.y = ny; }
+      else {                                                  // slide along the edge instead of stopping dead
+        if (seen(nx, S.y) >= 0.35) S.x = nx; else if (seen(S.x, ny) >= 0.35) S.y = ny;
+      }
+    }
+    else { var ids = Object.keys(pts), a = pts[ids[0]], b = pts[ids[1]], was = S.a; S.a = gest.a + Math.atan2(b[1] - a[1], b[0] - a[0]) - gest.ang; if (seen(S.x, S.y) < 0.25) S.a = was; }
     schedule();
   });
   ['pointerup', 'pointercancel'].forEach(function (ev) { view.addEventListener(ev, function (e) { delete pts[e.pointerId]; startGesture(); if (!gest) { view.classList.remove('drag'); busyOff(); } }); });
@@ -304,7 +321,7 @@
     var f = floorAt(e); if (!f) return; e.preventDefault(); e.stopPropagation();
     turn = { ang: angleOf(f), a: S.a }; try { hd.setPointerCapture(e.pointerId); } catch (x) {} busyOn(); schedule();
   });
-  hd.addEventListener('pointermove', function (e) { if (!turn) return; var f = floorAt(e); if (!f) return; S.a = turn.a + angleOf(f) - turn.ang; schedule(); });
+  hd.addEventListener('pointermove', function (e) { if (!turn) return; var f = floorAt(e); if (!f) return; var was = S.a; S.a = turn.a + angleOf(f) - turn.ang; if (seen(S.x, S.y) < 0.25) S.a = was; schedule(); });
   ['pointerup', 'pointercancel'].forEach(function (ev) { hd.addEventListener(ev, function () { turn = null; busyOff(); }); });
   // the mouse wheel turns it on a computer
   $('#stage').addEventListener('wheel', function (e) { if (!S.room) return; e.preventDefault(); busyOn(); S.a += (e.deltaY > 0 ? 1 : -1) * Math.min(0.12, Math.abs(e.deltaY) * 0.002); schedule(); busyOff(); }, { passive: false });
