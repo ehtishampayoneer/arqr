@@ -107,7 +107,7 @@
       S.room.mpp = mpp; S.room.P = P;
       startSpot();
       view.width = W; view.height = H;
-      busy(false); $('#hint').hidden = false;
+      busy(false); $('#hint').hidden = false; S.active = false;
       draw();
     }).catch(function (e) { console.error(e); busy(true, 'We could not find the floor in this photo. Try a photo with more of the floor in view.'); });
   }
@@ -201,7 +201,33 @@
     var od = out.data, pdd = R.pdata.data; od.set(pdd);
     if (!S.before) paintRug(od);
     vg.putImageData(out, 0, 0);
-    $('#size').textContent = S.rug.name + ' · ' + Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm';
+    if (S.active && !S.before) outline();
+    var sz = $('#size'); sz.hidden = false; sz.textContent = S.rug.name + ' · ' + Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm';
+    overlay();
+  }
+  function corners() {
+    var ca = Math.cos(S.a), sa = Math.sin(S.a), hw = S.rug.w / 2, hl = S.rug.l / 2;
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (c) { var lx = c[0] * hw, ly = c[1] * hl; return toImg(S.x + lx * ca - ly * sa, S.y + lx * sa + ly * ca); });
+  }
+  // while it moves: a thin dashed outline, so the shopper sees the whole rug even where furniture hides it
+  function outline() {
+    var c = corners(), lw = Math.max(2, S.room.W / 500);
+    vg.save(); vg.lineWidth = lw; vg.setLineDash([lw * 4, lw * 3]); vg.strokeStyle = 'rgba(255,255,255,.9)'; vg.shadowColor = 'rgba(0,0,0,.5)'; vg.shadowBlur = lw * 2;
+    vg.beginPath(); c.forEach(function (p, i) { if (i) vg.lineTo(p[0], p[1]); else vg.moveTo(p[0], p[1]); }); vg.closePath(); vg.stroke(); vg.restore();
+  }
+  // image pixels -> position inside the stage (the photo is fitted to the window)
+  function toStage(p) {
+    var cr = view.getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+    return [cr.left - sr.left + p[0] * cr.width / view.width, cr.top - sr.top + p[1] * cr.height / view.height];
+  }
+  // the turn handle sits on the rug corner nearest the shopper's bottom-right that is in view
+  function overlay() {
+    var h = $('#handle'), t = $('#tag'); if (!S.room || S.before) { h.hidden = true; t.hidden = true; return; }
+    var best = null, bs = -Infinity;
+    corners().forEach(function (p) { if (p[0] < 0 || p[1] < 0 || p[0] > S.room.W || p[1] > S.room.H) return; var sc = p[0] + p[1]; if (sc > bs) { bs = sc; best = p; } });
+    h.hidden = !best; if (best) { var q = toStage(best); h.style.left = q[0] + 'px'; h.style.top = q[1] + 'px'; }
+    var c = toStage(toImg(S.x, S.y)); t.style.left = c[0] + 'px'; t.style.top = c[1] + 'px';
+    t.textContent = Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm'; t.hidden = !S.active;
   }
   function paintRug(od) {
     var R = S.room, rug = S.rug, W = R.W, H = R.H, hw = rug.w / 2, hl = rug.l / 2, ca = Math.cos(S.a), sa = Math.sin(S.a);
@@ -245,34 +271,58 @@
     }
   }
 
-  /* ------------------------------------------------------------------ moving the rug */
-  var drag = null;
+  /* ------------------------------------------------------------------ moving and turning the rug, on the photo itself
+     one finger / the mouse: move · two fingers: twist to turn · the round handle: turn · mouse wheel: turn */
+  var pts = {}, gest = null, idle = null;
   function pix(e) { var r = view.getBoundingClientRect(); return [(e.clientX - r.left) * view.width / r.width, (e.clientY - r.top) * view.height / r.height]; }
+  function floorAt(e) { var p = pix(e); return toFloor(p[0], p[1]); }
+  function busyOn() { S.active = true; $('#hint').hidden = true; clearTimeout(idle); }
+  function busyOff() { clearTimeout(idle); idle = setTimeout(function () { S.active = false; draw(); }, 1200); }
+  function angleOf(f) { return Math.atan2(f[1] - S.y, f[0] - S.x); }
+  function startGesture() {
+    var ids = Object.keys(pts);
+    if (ids.length >= 2) {
+      var a = pts[ids[0]], b = pts[ids[1]];
+      gest = { kind: 'twist', ang: Math.atan2(b[1] - a[1], b[0] - a[0]), a: S.a };
+    } else if (ids.length === 1) gest = { kind: 'move', p: pts[ids[0]], x: S.x, y: S.y };
+    else gest = null;
+  }
   view.addEventListener('pointerdown', function (e) {
-    if (!S.room) return; var p = toFloor.apply(null, pix(e)); if (!p) return;
-    drag = { p: p, x: S.x, y: S.y }; view.setPointerCapture(e.pointerId); view.classList.add('drag'); $('#hint').hidden = true;
+    if (!S.room) return; var f = floorAt(e); if (!f) return;
+    pts[e.pointerId] = f; view.setPointerCapture(e.pointerId); view.classList.add('drag'); busyOn(); startGesture(); schedule();
   });
   view.addEventListener('pointermove', function (e) {
-    if (!drag) return; var p = toFloor.apply(null, pix(e)); if (!p) return;
-    S.x = drag.x + p[0] - drag.p[0]; S.y = drag.y + p[1] - drag.p[1]; schedule();
+    if (!(e.pointerId in pts) || !gest) return; var f = floorAt(e); if (!f) return; pts[e.pointerId] = f;
+    if (gest.kind === 'move') { S.x = gest.x + f[0] - gest.p[0]; S.y = gest.y + f[1] - gest.p[1]; }
+    else { var ids = Object.keys(pts), a = pts[ids[0]], b = pts[ids[1]]; S.a = gest.a + Math.atan2(b[1] - a[1], b[0] - a[0]) - gest.ang; }
+    schedule();
   });
-  ['pointerup', 'pointercancel'].forEach(function (ev) { view.addEventListener(ev, function () { drag = null; view.classList.remove('drag'); }); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { view.addEventListener(ev, function (e) { delete pts[e.pointerId]; startGesture(); if (!gest) { view.classList.remove('drag'); busyOff(); } }); });
+  // the round handle
+  var hd = $('#handle'), turn = null;
+  hd.addEventListener('pointerdown', function (e) {
+    var f = floorAt(e); if (!f) return; e.preventDefault(); e.stopPropagation();
+    turn = { ang: angleOf(f), a: S.a }; hd.setPointerCapture(e.pointerId); busyOn(); schedule();
+  });
+  hd.addEventListener('pointermove', function (e) { if (!turn) return; var f = floorAt(e); if (!f) return; S.a = turn.a + angleOf(f) - turn.ang; schedule(); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { hd.addEventListener(ev, function () { turn = null; busyOff(); }); });
+  // the mouse wheel turns it on a computer
+  $('#stage').addEventListener('wheel', function (e) { if (!S.room) return; e.preventDefault(); busyOn(); S.a += (e.deltaY > 0 ? 1 : -1) * Math.min(0.12, Math.abs(e.deltaY) * 0.002); schedule(); busyOff(); }, { passive: false });
   var queued = false; function schedule() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; draw(); }); }
-  $('#rotL').addEventListener('click', function () { S.a -= Math.PI / 12; draw(); });
-  $('#rotR').addEventListener('click', function () { S.a += Math.PI / 12; draw(); });
-  $('#rot90').addEventListener('click', function () { S.a += Math.PI / 2; draw(); });
+  window.addEventListener('resize', function () { overlay(); });
+  $('#rot90').addEventListener('click', function () { S.a += Math.PI / 2; busyOn(); draw(); busyOff(); });
   var bf = $('#before');
-  ['pointerdown'].forEach(function (ev) { bf.addEventListener(ev, function () { S.before = true; draw(); }); });
+  bf.addEventListener('pointerdown', function () { S.before = true; draw(); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { bf.addEventListener(ev, function () { if (S.before) { S.before = false; draw(); } }); });
 
   /* ------------------------------------------------------------------ choosers */
-  $('#rugs').innerHTML = RUGS.map(function (r, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '><img src="' + r.src + '" alt="' + r.name + '"></button>'; }).join('');
+  $('#rugs').innerHTML = RUGS.map(function (r, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '><img src="' + r.src + '" alt="' + r.name + '"><span>' + r.name + '<br>' + Math.round(r.l * 100) + ' × ' + Math.round(r.w * 100) + ' cm</span></button>'; }).join('');
   $('#rugs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
     setRug(RUGS[+b.dataset.i]);
   });
-  $('#rooms').innerHTML = ROOMS.map(function (r) { return '<button type="button" data-r="' + r + '"><img src="rooms/' + r + '.jpg" alt="Sample room" loading="lazy"></button>'; }).join('');
+  $('#rooms').innerHTML = ROOMS.map(function (r, i) { return '<button type="button" data-r="' + r + '"' + (i ? '' : ' class="on"') + '><img src="rooms/' + r + '.jpg" alt="Sample room" loading="lazy"></button>'; }).join('');
   $('#rooms').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
@@ -284,7 +334,7 @@
   });
   function setRug(r) { return loadRug(r).then(function () { S.rug = r; if (S.room) inView(); draw(); }); }
   function openRoom(id) { busy(true, 'Opening the room…'); return loadImg('rooms/' + id + '.jpg').then(function (img) { return openPhoto(img, null); }); }
-  window.__rugApi = { openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); } };
+  window.__rugApi = { corners: function () { return corners(); }, toStage: function (p) { return toStage(p); }, openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); } };
 
   fetch(PARSER + '/warm').catch(function () {});
   var q = new URLSearchParams(location.search);

@@ -8,59 +8,83 @@
 <style>
   :root { --ink: #1f1d1a; --soft: #6f6a62; --line: #e6e1d9; --bg: #f6f3ee; --acc: #E0682A; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
-  h1 { font: 600 22px/1.2 Georgia, serif; margin: 0 0 4px; }
-  .sub { color: var(--soft); margin: 0 0 14px; font-size: 14px; }
-  .stage { position: relative; background: #ddd8cf; border-radius: 14px; overflow: hidden; touch-action: none; user-select: none; }
-  canvas#view { display: block; width: 100%; height: auto; cursor: grab; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; overflow: hidden; }
+  /* one screen, no scrolling: the room photo takes all the space the window has, the choices sit beside it (or under it on a phone) */
+  .app { height: 100vh; height: 100dvh; display: grid; grid-template-columns: 1fr 300px; grid-template-rows: auto 1fr; gap: 0 14px; padding: 12px 14px 14px; }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; min-width: 0; }
+  h1 { font: 600 20px/1.2 Georgia, serif; margin: 0; white-space: nowrap; }
+  .sub { color: var(--soft); font-size: 13px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stage { position: relative; min-height: 0; min-width: 0; background: #e4dfd6; border-radius: 14px; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas#view { display: block; max-width: 100%; max-height: 100%; cursor: grab; }
   canvas#view.drag { cursor: grabbing; }
-  .busy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(246,243,238,.86); font-weight: 600; text-align: center; padding: 20px; }
+  .busy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(246,243,238,.86); font-weight: 600; text-align: center; padding: 20px; z-index: 5; }
   .busy[hidden] { display: none; }
   .spin { width: 34px; height: 34px; border: 3px solid #d6cfc4; border-top-color: var(--acc); border-radius: 50%; animation: s 0.9s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
-  .hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(20,18,16,.72); color: #fff; font-size: 13px; padding: 7px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
-  .bar button, .bar label.btn { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 13px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink); }
-  .bar .main { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .bar .sp { flex: 1; }
-  .size { font-weight: 600; }
-  h2 { font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 18px 0 8px; }
-  .row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
-  .row button { flex: none; border: 2px solid transparent; padding: 0; border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; }
-  .row button.on { border-color: var(--acc); }
-  .row img { display: block; height: 74px; width: auto; }
-  .rugs img { height: 96px; }
-  .credit { color: var(--soft); font-size: 11px; margin-top: 22px; }
+  .chip { position: absolute; left: 12px; top: 12px; background: rgba(255,255,255,.94); border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.12); pointer-events: none; z-index: 3; }
+  .tools { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(255,255,255,.94); border-radius: 999px; padding: 5px; box-shadow: 0 2px 12px rgba(0,0,0,.16); z-index: 3; }
+  .tools button, .tools label { border: 0; background: transparent; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .tools .main { background: var(--ink); color: #fff; }
+  .tools button:hover { background: #f0ece5; }
+  .tools .main:hover { background: #000; }
+  /* on the rug itself: a turn handle at one corner and its size while it moves */
+  .handle { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; cursor: grab; z-index: 4; touch-action: none; }
+  .handle svg { width: 22px; height: 22px; }
+  .handle[hidden], .tag[hidden] { display: none; }
+  .tag { position: absolute; transform: translate(-50%, -50%); background: rgba(20,18,16,.78); color: #fff; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; pointer-events: none; z-index: 4; white-space: nowrap; transition: opacity .3s; }
+  .hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(20,18,16,.75); color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 999px; pointer-events: none; white-space: nowrap; z-index: 3; }
+  .hint[hidden] { display: none; }
+  aside { min-height: 0; overflow-y: auto; }
+  h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 2px 0 8px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .grid button { border: 2px solid transparent; padding: 0; border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .grid button.on { border-color: var(--acc); }
+  .grid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .rugs img { aspect-ratio: 2 / 3; }
+  .grid span { display: block; font-size: 12px; padding: 5px 7px; font-weight: 600; }
+  .credit { color: var(--soft); font-size: 11px; }
   input[type=file] { display: none; }
+  /* phone: photo on top, choices in two swipe rows under it, still one screen */
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; padding: 8px 8px 10px; }
+    header { margin-bottom: 6px; } h1 { font-size: 17px; } .sub { display: none; }
+    aside { overflow: visible; padding-top: 8px; }
+    h2 { margin: 0 0 4px; font-size: 11px; }
+    .grid { display: flex; overflow-x: auto; gap: 6px; margin-bottom: 8px; }
+    .grid button { flex: none; width: 64px; }
+    .grid span, .credit { display: none; }
+    .rooms button { width: 84px; }
+    .tools button, .tools label { padding: 8px 10px; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>See this rug in your room</h1>
-  <p class="sub">Upload a photo of your room. The floor is found automatically and the rug is laid at its real size. Drag it to move it; it slides under your furniture.</p>
+<div class="app">
+  <header><h1>See this rug in your room</h1><p class="sub">Your floor is found automatically and the rug is laid at its real size. Drag to move, turn it with the round handle.</p></header>
   <div class="stage" id="stage">
     <canvas id="view" width="1200" height="800"></canvas>
+    <div class="chip" id="size" hidden></div>
+    <div class="hint" id="hint" hidden>Drag the rug to move it · turn it with ⟳</div>
+    <div class="handle" id="handle" hidden title="Drag to turn the rug" aria-label="Turn the rug"><svg viewBox="0 0 24 24" fill="none" stroke="#1f1d1a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></div>
+    <div class="tag" id="tag" hidden></div>
+    <div class="tools">
+      <label class="main" for="file"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Your room</label>
+      <button type="button" id="rot90" title="Turn 90°">Turn 90°</button>
+      <button type="button" id="before" title="Hold to see the room without the rug">Before</button>
+    </div>
     <div class="busy" id="busy"><div class="spin"></div><div id="busyText">Loading…</div></div>
-    <div class="hint" id="hint" hidden>Drag the rug to move it</div>
   </div>
-  <div class="bar">
-    <label class="btn main" for="file">Upload your room photo</label>
-    <input type="file" id="file" accept="image/*">
-    <button type="button" id="rotL" aria-label="Turn left">⟲ Turn</button>
-    <button type="button" id="rotR" aria-label="Turn right">⟳ Turn</button>
-    <button type="button" id="rot90">Turn 90°</button>
-    <button type="button" id="before">Hold to see before</button>
-    <span class="sp"></span>
-    <span class="size" id="size"></span>
-  </div>
-  <h2>Rugs</h2>
-  <div class="row rugs" id="rugs"></div>
-  <h2>Or try a sample room</h2>
-  <div class="row" id="rooms"></div>
-  <p class="credit">Your photo is processed securely and never stored. Sample room photos from Wikimedia Commons (CC BY / CC BY-SA / CC0; authors credited on their Commons pages).</p>
+  <aside>
+    <h2>Rugs</h2>
+    <div class="grid rugs" id="rugs"></div>
+    <h2>Sample rooms</h2>
+    <div class="grid rooms" id="rooms"></div>
+    <p class="credit">Your photo is processed securely and never stored. Sample room photos from Wikimedia Commons (CC BY / CC BY-SA / CC0).</p>
+  </aside>
+  <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=5"></script>
+<script src="room.js?v=6"></script>
 </body>
 </html>
