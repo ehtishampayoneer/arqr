@@ -88,12 +88,17 @@
       // the room's light on the floor: local brightness / the floor's typical brightness (old rugs left out)
       var pd = photo.getContext('2d').getImageData(0, 0, W, H), L = new Float32Array(W * H), wt = new Float32Array(W * H);
       for (i = 0; i < W * H; i++) { var q = i * 4; L[i] = 0.2126 * pd.data[q] + 0.7152 * pd.data[q + 1] + 0.0722 * pd.data[q + 2]; wt[i] = fl[i] > 0.5 ? 1 : 0; }
-      var Lb = blurNorm(L, wt, W, H, W / 30), vals = [];
+      // 20 Dec: an old rug's dark patches (or bits the AI calls floor) are not shadows: leave a wide margin around
+      // any old rug, then drop floor pixels much darker than their surroundings (a pattern, not light) and look again
+      if (or) { var ones = new Float32Array(W * H).fill(1), near = blurNorm(or, ones, W, H, W / 50); for (i = 0; i < W * H; i++) if (near[i] > 0.03) wt[i] = 0; }
+      var Lb = blurNorm(L, wt, W, H, W / 18), vals = [];
+      for (i = 0; i < W * H; i++) if (wt[i] && Lb[i] > 0 && (L[i] < Lb[i] * 0.6 || L[i] > Lb[i] * 1.6)) wt[i] = 0;
+      Lb = blurNorm(L, wt, W, H, W / 18);
       for (i = 0; i < W * H; i += 7) if (wt[i]) vals.push(Lb[i]);
       vals.sort(function (a, b) { return a - b; });
       var ref = vals.length ? vals[Math.floor(vals.length * 0.6)] : 128;
       var shade = new Float32Array(W * H);
-      for (i = 0; i < W * H; i++) shade[i] = Math.max(0.55, Math.min(1.12, (Lb[i] || ref) / ref));
+      for (i = 0; i < W * H; i++) shade[i] = Math.max(0.72, Math.min(1.1, (Lb[i] || ref) / ref));
       var Hm = geo.floor.Hm, Hi = inv3(Hm);
       S.room = { W: W, H: H, photo: photo, pdata: pd, place: place, shade: shade, Hm: Hm, Hi: Hi, geo: geo };
       // metres per pixel along each row (the floor gets smaller towards the horizon)
@@ -151,16 +156,27 @@
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) > Math.hypot(c[0] - d[0], c[1] - d[1])) S.a = Math.PI / 2;
     inView();
   }
-  // a rug hanging off the bottom of the photo is slid back, away from the camera, until it is in view
-  function inView() {
-    var R = S.room, rug = S.rug; if (!rug) return;
-    for (var k = 0; k < 40; k++) {
-      var ca = Math.cos(S.a), sa = Math.sin(S.a), low = -1;
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { var lx = c[0] * rug.w / 2, ly = c[1] * rug.l / 2, p = toImg(S.x + lx * ca - ly * sa, S.y + lx * sa + ly * ca); if (p[1] > low) low = p[1]; });
-      if (low <= R.H * 0.97) return;
-      var c0 = toImg(S.x, S.y), nf = toFloor(c0[0], c0[1] - R.H * 0.02); if (!nf) return;
-      S.x = nf[0]; S.y = nf[1];
+  // how much of the rug a shopper would actually see here: points inside the photo and on visible floor
+  function seen(x, y) {
+    var R = S.room, rug = S.rug, ca = Math.cos(S.a), sa = Math.sin(S.a), n = 0, hit = 0;
+    for (var gy = 0; gy < 9; gy++) for (var gx = 0; gx < 7; gx++) {
+      var lx = ((gx + 0.5) / 7 - 0.5) * rug.w, ly = ((gy + 0.5) / 9 - 0.5) * rug.l, p = toImg(x + lx * ca - ly * sa, y + lx * sa + ly * ca); n++;
+      if (p[0] < 0 || p[1] < 0 || p[0] >= R.W || p[1] >= R.H) continue;
+      if (R.place[Math.floor(p[1]) * R.W + Math.floor(p[0])] > 0.5) hit++;
     }
+    return hit / n;
+  }
+  // a rug mostly out of the photo or hidden is moved a little (back, forward, sideways) to where most of it shows
+  function inView() {
+    var R = S.room; if (!S.rug) return;
+    var c0 = toImg(S.x, S.y), best = [S.x, S.y], bs = seen(S.x, S.y);
+    if (bs > 0.55) return;
+    for (var dy = -0.3; dy <= 0.1001; dy += 0.025) for (var dx = -0.2; dx <= 0.2001; dx += 0.05) {
+      var f = toFloor(c0[0] + dx * R.W, c0[1] + dy * R.H); if (!f) continue;
+      var sc = seen(f[0], f[1]) - 0.15 * Math.hypot(dx, dy);
+      if (sc > bs + 0.02) { bs = sc; best = f; }
+    }
+    S.x = best[0]; S.y = best[1];
   }
 
   /* ------------------------------------------------------------------ rug textures (with smaller copies for far away) */
