@@ -1,0 +1,241 @@
+/* ARQR360 rug room view (prototype, 20 Dec 2026).
+   A shopper's room photo -> the room AI (same server as the Tile Studio) finds the floor, any rug already
+   there, and the room's depth -> ARQRGeom measures the floor in metres -> the rug is drawn on the floor
+   plane at its real size, only where floor (or an old rug) is visible, so sofas, tables and people stay in
+   front. The room's own light is kept on the rug; a thin contact shadow sits around its edge. */
+(function () {
+  'use strict';
+  var PARSER = 'https://ehtishampayoneer--arqr-roomseg-parser-web.modal.run';
+  var RUGS = [
+    { id: 'sirjan', name: 'Sirjan', w: 1.50, l: 2.28, src: 'rugs/sirjan.jpg' },
+    { id: 'afshar', name: 'Afshar', w: 1.10, l: 1.85, src: 'rugs/afshar.jpg' }
+  ];
+  var ROOMS = ['r1', 'r4', 'r7', 'r2', 'r3', 'r5', 'r6'];
+  var $ = function (s) { return document.querySelector(s); };
+  var view = $('#view'), vg = view.getContext('2d');
+  var S = { room: null, rug: null, x: 0, y: 0, a: 0, before: false };
+  window.__rug = S;                                   // for tests
+
+  function busy(on, txt) { $('#busy').hidden = !on; if (txt) $('#busyText').textContent = txt; }
+  function loadImg(src) { return new Promise(function (res, rej) { var i = new Image(); i.crossOrigin = 'anonymous'; i.onload = function () { res(i); }; i.onerror = rej; i.src = src; }); }
+  function canvasOf(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+  /* ------------------------------------------------------------------ the room AI */
+  function parse(photo) {
+    var k = Math.min(1, 1280 / Math.max(photo.width, photo.height)), c = canvasOf(Math.round(photo.width * k), Math.round(photo.height * k));
+    c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height);
+    return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.86); })
+      .then(function (b) { return fetch(PARSER + '/parse', { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg' } }); })
+      .then(function (r) { if (!r.ok) throw new Error('parser ' + r.status); return r.json(); })
+      .then(function (j) {
+        var bin = atob(j.labels_z), u = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        var st = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'));
+        return new Response(st).arrayBuffer().then(function (buf) {
+          var raw = atob(j.depth), n = j.dw * j.dh, D = new Float32Array(n), span = j.dmax - j.dmin;
+          for (var q = 0; q < n; q++) D[q] = j.dmin + (raw.charCodeAt(2 * q) | (raw.charCodeAt(2 * q + 1) << 8)) / 65535 * span;
+          return Promise.all([j.floor ? loadImg('data:image/png;base64,' + j.floor) : null, j.wall ? loadImg('data:image/png;base64,' + j.wall) : null])
+            .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, floorImg: im[0], wallImg: im[1] }; });
+        });
+      });
+  }
+  // a W x H mask canvas: the server's refined floor, or labels
+  function maskCanvas(img, W, H) { var c = canvasOf(W, H), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, W, H); return c; }
+  function labelCanvas(P, list, W, H) {
+    var c = canvasOf(P.w, P.h), g = c.getContext('2d'), id = g.createImageData(P.w, P.h), hit = 0;
+    for (var i = 0; i < P.w * P.h; i++) { var on = list.indexOf(P.ids[i]) >= 0; if (on) hit++; id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = on ? 255 : 0; id.data[i * 4 + 3] = 255; }
+    g.putImageData(id, 0, 0);
+    var o = canvasOf(W, H), og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, 0, 0, W, H);
+    return hit > P.w * P.h * 0.002 ? o : null;
+  }
+  function red(c) { var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, o = new Float32Array(c.width * c.height); for (var i = 0; i < o.length; i++) o[i] = d[i * 4] / 255; return o; }
+
+  /* ------------------------------------------------------------------ light: the floor's own light and shadows */
+  function blurNorm(val, wt, W, H, r) {            // normalised box blur (3 passes) on a quarter-size grid
+    var s = 4, w = Math.ceil(W / s), h = Math.ceil(H / s), A = new Float32Array(w * h), B = new Float32Array(w * h);
+    for (var y = 0; y < H; y += s) for (var x = 0; x < W; x += s) { var i = y * W + x, j = (y / s) * w + (x / s); A[j] = val[i] * wt[i]; B[j] = wt[i]; }
+    var rr = Math.max(1, Math.round(r / s));
+    function box(a) {
+      var t = new Float32Array(w * h), y, x, acc;
+      for (y = 0; y < h; y++) { acc = 0; for (x = -rr; x <= rr; x++) acc += a[y * w + Math.min(w - 1, Math.max(0, x))]; for (x = 0; x < w; x++) { t[y * w + x] = acc; acc += a[y * w + Math.min(w - 1, x + rr + 1)] - a[y * w + Math.max(0, x - rr)]; } }
+      for (x = 0; x < w; x++) { acc = 0; for (y = -rr; y <= rr; y++) acc += t[Math.min(h - 1, Math.max(0, y)) * w + x]; for (y = 0; y < h; y++) { a[y * w + x] = acc; acc += t[Math.min(h - 1, y + rr + 1) * w + x] - t[Math.max(0, y - rr) * w + x]; } }
+    }
+    for (var p = 0; p < 3; p++) { box(A); box(B); }
+    var out = new Float32Array(W * H);
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var jj = Math.min(h - 1, (y / s) | 0) * w + Math.min(w - 1, (x / s) | 0); out[y * W + x] = B[jj] > 1e-6 ? A[jj] / B[jj] : 0; }
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ open a room photo */
+  function openPhoto(img, file) {
+    busy(true, 'Finding your floor…');
+    var k = Math.min(1, 1650 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+    var W = Math.round((img.naturalWidth || img.width) * k), H = Math.round((img.naturalHeight || img.height) * k);
+    var photo = canvasOf(W, H); photo.getContext('2d').drawImage(img, 0, 0, W, H);
+    var lens = file && ARQRGeom.focalFromFile ? ARQRGeom.focalFromFile(file, W, H) : Promise.resolve(null);
+    return Promise.all([parse(photo), lens]).then(function (r) {
+      var P = r[0];
+      var floorC = P.floorImg ? maskCanvas(P.floorImg, W, H) : labelCanvas(P, [3], W, H);
+      var wallC = P.wallImg ? maskCanvas(P.wallImg, W, H) : labelCanvas(P, [0], W, H);
+      if (!floorC) throw new Error('no floor');
+      var geo = ARQRGeom.solveAuto(P.depth, { floor: floorC, wall: wallC }, W, H, { photo: photo, f: r[1] || undefined });
+      if (!geo) throw new Error('could not measure the floor');
+      try { var ds = ARQRGeom.doorScale(geo, P.ids, P.w, P.h, W, H); if (ds && Math.abs(ds.k - 1) > 0.02) { var g2 = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: geo.f, camH: geo.camH * ds.k }); if (g2) geo = g2; } } catch (e) {}
+      // where a rug may show: the floor, plus any rug already lying there (28 rug)
+      var fl = red(floorC), oldRug = labelCanvas(P, [28], W, H), place = new Float32Array(W * H);
+      var or = oldRug ? red(oldRug) : null;
+      for (var i = 0; i < W * H; i++) place[i] = Math.max(fl[i], or ? or[i] : 0);
+      // the room's light on the floor: local brightness / the floor's typical brightness (old rugs left out)
+      var pd = photo.getContext('2d').getImageData(0, 0, W, H), L = new Float32Array(W * H), wt = new Float32Array(W * H);
+      for (i = 0; i < W * H; i++) { var q = i * 4; L[i] = 0.2126 * pd.data[q] + 0.7152 * pd.data[q + 1] + 0.0722 * pd.data[q + 2]; wt[i] = fl[i] > 0.5 ? 1 : 0; }
+      var Lb = blurNorm(L, wt, W, H, W / 30), vals = [];
+      for (i = 0; i < W * H; i += 7) if (wt[i]) vals.push(Lb[i]);
+      vals.sort(function (a, b) { return a - b; });
+      var ref = vals.length ? vals[Math.floor(vals.length * 0.6)] : 128;
+      var shade = new Float32Array(W * H);
+      for (i = 0; i < W * H; i++) shade[i] = Math.max(0.55, Math.min(1.12, (Lb[i] || ref) / ref));
+      var Hm = geo.floor.Hm, Hi = inv3(Hm);
+      S.room = { W: W, H: H, photo: photo, pdata: pd, place: place, shade: shade, Hm: Hm, Hi: Hi, geo: geo };
+      // metres per pixel along each row (the floor gets smaller towards the horizon)
+      var mpp = new Float32Array(H);
+      for (var y = 0; y < H; y++) { var a = toFloor(W / 2, y), b = toFloor(W / 2 + 1, y); mpp[y] = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 1; }
+      S.room.mpp = mpp;
+      startSpot();
+      view.width = W; view.height = H;
+      busy(false); $('#hint').hidden = false;
+      draw();
+    }).catch(function (e) { console.error(e); busy(true, 'We could not find the floor in this photo. Try a photo with more of the floor in view.'); });
+  }
+  function inv3(m) {
+    var a = m[0][0], b = m[0][1], c = m[0][2], d = m[1][0], e = m[1][1], f = m[1][2], g = m[2][0], h = m[2][1], k = m[2][2];
+    var A = e * k - f * h, B = -(d * k - f * g), C = d * h - e * g, det = a * A + b * B + c * C;
+    return [[A / det, -(b * k - c * h) / det, (b * f - c * e) / det], [B / det, (a * k - c * g) / det, -(a * f - c * d) / det], [C / det, -(a * h - b * g) / det, (a * e - b * d) / det]];
+  }
+  function toFloor(u, v) { var m = S.room.Hi, w = m[2][0] * u + m[2][1] * v + m[2][2]; if (Math.abs(w) < 1e-12) return null; return [(m[0][0] * u + m[0][1] * v + m[0][2]) / w, (m[1][0] * u + m[1][1] * v + m[1][2]) / w]; }
+  function toImg(x, y) { var m = S.room.Hm, w = m[2][0] * x + m[2][1] * y + m[2][2]; return [(m[0][0] * x + m[0][1] * y + m[0][2]) / w, (m[1][0] * x + m[1][1] * y + m[1][2]) / w]; }
+  // first spot: the middle of the floor that is in view, a little below the centre of the photo
+  function startSpot() {
+    var R = S.room, best = null, bs = -1;
+    for (var v = Math.round(R.H * 0.45); v < R.H * 0.95; v += 8) for (var u = Math.round(R.W * 0.2); u < R.W * 0.8; u += 8) {
+      var p = R.place[v * R.W + u]; if (p < 0.5) continue;
+      var sc = p * (1 - Math.abs(u / R.W - 0.5)) * (1 - Math.abs(v / R.H - 0.72));
+      if (sc > bs) { bs = sc; best = [u, v]; }
+    }
+    var f = toFloor(best ? best[0] : R.W / 2, best ? best[1] : R.H * 0.75) || [0, 0];
+    S.x = f[0]; S.y = f[1]; S.a = 0;
+    // long side across the photo when the rug is wider than deep in view
+    var a = toImg(S.x - 0.5, S.y), b = toImg(S.x + 0.5, S.y), c = toImg(S.x, S.y - 0.5), d = toImg(S.x, S.y + 0.5);
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > Math.hypot(c[0] - d[0], c[1] - d[1])) S.a = Math.PI / 2;
+  }
+
+  /* ------------------------------------------------------------------ rug textures (with smaller copies for far away) */
+  function loadRug(r) {
+    if (r.levels) return Promise.resolve(r);
+    return loadImg(r.src).then(function (img) {
+      var lv = [], w = img.naturalWidth, h = img.naturalHeight, c = canvasOf(w, h), g = c.getContext('2d');
+      g.drawImage(img, 0, 0); lv.push({ w: w, h: h, d: g.getImageData(0, 0, w, h).data });
+      while (w > 8 && h > 8) {
+        var c2 = canvasOf(Math.max(1, w >> 1), Math.max(1, h >> 1)), g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high';
+        g2.drawImage(c, 0, 0, c2.width, c2.height); c = c2; w = c2.width; h = c2.height; lv.push({ w: w, h: h, d: g2.getImageData(0, 0, w, h).data });
+      }
+      r.levels = lv; return r;
+    });
+  }
+
+  /* ------------------------------------------------------------------ draw */
+  var out = null;
+  function draw() {
+    var R = S.room; if (!R || !S.rug) return;
+    if (!out || out.width !== R.W || out.height !== R.H) out = new ImageData(new Uint8ClampedArray(R.pdata.data), R.W, R.H);
+    var od = out.data, pdd = R.pdata.data; od.set(pdd);
+    if (!S.before) paintRug(od);
+    vg.putImageData(out, 0, 0);
+    $('#size').textContent = S.rug.name + ' · ' + Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm';
+  }
+  function paintRug(od) {
+    var R = S.room, rug = S.rug, W = R.W, H = R.H, hw = rug.w / 2, hl = rug.l / 2, ca = Math.cos(S.a), sa = Math.sin(S.a);
+    var SH = 0.025;                                  // contact shadow reach (m)
+    // corners -> pixel box
+    var xs = [], ys = [];
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) {
+      var lx = c[0] * (hw + SH), ly = c[1] * (hl + SH), p = toImg(S.x + lx * ca - ly * sa, S.y + lx * sa + ly * ca); xs.push(p[0]); ys.push(p[1]);
+    });
+    var u0 = Math.max(0, Math.floor(Math.min.apply(null, xs)) - 1), u1 = Math.min(W - 1, Math.ceil(Math.max.apply(null, xs)) + 1);
+    var v0 = Math.max(0, Math.floor(Math.min.apply(null, ys)) - 1), v1 = Math.min(H - 1, Math.ceil(Math.max.apply(null, ys)) + 1);
+    var m = R.Hi, L0 = rug.levels[0], tpm = L0.w / rug.w;                 // texels per metre (top level)
+    for (var v = v0; v <= v1; v++) {
+      var mp = R.mpp[v], lev = Math.max(0, Math.min(rug.levels.length - 1, Math.floor(Math.log2(Math.max(1, mp * tpm))))), T = rug.levels[lev];
+      var sx = T.w / rug.w, sy = T.h / rug.l;
+      for (var u = u0; u <= u1; u++) {
+        var i = v * W + u, pl = R.place[i]; if (pl < 0.02) continue;
+        var uu = u + 0.5, vv = v + 0.5, w = m[2][0] * uu + m[2][1] * vv + m[2][2]; if (Math.abs(w) < 1e-12) continue;
+        var fx = (m[0][0] * uu + m[0][1] * vv + m[0][2]) / w - S.x, fy = (m[1][0] * uu + m[1][1] * vv + m[1][2]) / w - S.y;
+        var lx = fx * ca + fy * sa, ly = -fx * sa + fy * ca;
+        var ex = hw - Math.abs(lx), ey = hl - Math.abs(ly), edge = Math.min(ex, ey);   // + inside, - outside (m)
+        var q = i * 4;
+        if (edge < 0) {                                                       // just outside: a soft contact shadow
+          var dd = Math.max(-ex, 0), de = Math.max(-ey, 0), dist = Math.hypot(dd, de);
+          if (dist < SH) { var k = 1 - 0.22 * (1 - dist / SH) * (1 - dist / SH) * pl; od[q] *= k; od[q + 1] *= k; od[q + 2] *= k; }
+          if (edge < -mp) continue;
+        }
+        var cov = Math.max(0, Math.min(1, edge / mp + 0.5)) * pl;           // smooth edge, one pixel wide
+        if (cov <= 0) continue;
+        // bilinear sample of the rug picture
+        var tx = (lx + hw) * sx - 0.5, ty = (ly + hl) * sy - 0.5;
+        var x0 = Math.max(0, Math.min(T.w - 1, Math.floor(tx))), y0 = Math.max(0, Math.min(T.h - 1, Math.floor(ty))), x1 = Math.min(T.w - 1, x0 + 1), y1 = Math.min(T.h - 1, y0 + 1);
+        var ax = Math.max(0, Math.min(1, tx - x0)), ay = Math.max(0, Math.min(1, ty - y0)), d = T.d;
+        var a00 = (y0 * T.w + x0) * 4, a10 = (y0 * T.w + x1) * 4, a01 = (y1 * T.w + x0) * 4, a11 = (y1 * T.w + x1) * 4;
+        var s = R.shade[i] * (edge < 0.008 ? 0.86 + 0.14 * Math.max(0, edge) / 0.008 : 1);  // a thin darker band = the rug's thickness
+        for (var c = 0; c < 3; c++) {
+          var col = (d[a00 + c] * (1 - ax) + d[a10 + c] * ax) * (1 - ay) + (d[a01 + c] * (1 - ax) + d[a11 + c] * ax) * ay;
+          od[q + c] = od[q + c] * (1 - cov) + col * s * cov;
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ moving the rug */
+  var drag = null;
+  function pix(e) { var r = view.getBoundingClientRect(); return [(e.clientX - r.left) * view.width / r.width, (e.clientY - r.top) * view.height / r.height]; }
+  view.addEventListener('pointerdown', function (e) {
+    if (!S.room) return; var p = toFloor.apply(null, pix(e)); if (!p) return;
+    drag = { p: p, x: S.x, y: S.y }; view.setPointerCapture(e.pointerId); view.classList.add('drag'); $('#hint').hidden = true;
+  });
+  view.addEventListener('pointermove', function (e) {
+    if (!drag) return; var p = toFloor.apply(null, pix(e)); if (!p) return;
+    S.x = drag.x + p[0] - drag.p[0]; S.y = drag.y + p[1] - drag.p[1]; schedule();
+  });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { view.addEventListener(ev, function () { drag = null; view.classList.remove('drag'); }); });
+  var queued = false; function schedule() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; draw(); }); }
+  $('#rotL').addEventListener('click', function () { S.a -= Math.PI / 12; draw(); });
+  $('#rotR').addEventListener('click', function () { S.a += Math.PI / 12; draw(); });
+  $('#rot90').addEventListener('click', function () { S.a += Math.PI / 2; draw(); });
+  var bf = $('#before');
+  ['pointerdown'].forEach(function (ev) { bf.addEventListener(ev, function () { S.before = true; draw(); }); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { bf.addEventListener(ev, function () { if (S.before) { S.before = false; draw(); } }); });
+
+  /* ------------------------------------------------------------------ choosers */
+  $('#rugs').innerHTML = RUGS.map(function (r, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '><img src="' + r.src + '" alt="' + r.name + '"></button>'; }).join('');
+  $('#rugs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    setRug(RUGS[+b.dataset.i]);
+  });
+  $('#rooms').innerHTML = ROOMS.map(function (r) { return '<button type="button" data-r="' + r + '"><img src="rooms/' + r + '.jpg" alt="Sample room" loading="lazy"></button>'; }).join('');
+  $('#rooms').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    openRoom(b.dataset.r);
+  });
+  $('#file').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return; e.target.value = '';
+    var url = URL.createObjectURL(f); loadImg(url).then(function (img) { return openPhoto(img, f); });
+  });
+  function setRug(r) { return loadRug(r).then(function () { S.rug = r; draw(); }); }
+  function openRoom(id) { busy(true, 'Opening the room…'); return loadImg('rooms/' + id + '.jpg').then(function (img) { return openPhoto(img, null); }); }
+  window.__rugApi = { openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); } };
+
+  fetch(PARSER + '/warm').catch(function () {});
+  var q = new URLSearchParams(location.search);
+  setRug(RUGS[0]).then(function () { openRoom(q.get('room') || 'r1'); });
+})();

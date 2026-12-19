@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>See this rug in your room · ARQR360</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --ink: #1f1d1a; --soft: #6f6a62; --line: #e6e1d9; --bg: #f6f3ee; --acc: #E0682A; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font: 600 22px/1.2 Georgia, serif; margin: 0 0 4px; }
+  .sub { color: var(--soft); margin: 0 0 14px; font-size: 14px; }
+  .stage { position: relative; background: #ddd8cf; border-radius: 14px; overflow: hidden; touch-action: none; user-select: none; }
+  canvas#view { display: block; width: 100%; height: auto; cursor: grab; }
+  canvas#view.drag { cursor: grabbing; }
+  .busy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(246,243,238,.86); font-weight: 600; text-align: center; padding: 20px; }
+  .busy[hidden] { display: none; }
+  .spin { width: 34px; height: 34px; border: 3px solid #d6cfc4; border-top-color: var(--acc); border-radius: 50%; animation: s 0.9s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(20,18,16,.72); color: #fff; font-size: 13px; padding: 7px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .bar button, .bar label.btn { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 13px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .bar .main { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .bar .sp { flex: 1; }
+  .size { font-weight: 600; }
+  h2 { font-size: 14px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin: 18px 0 8px; }
+  .row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+  .row button { flex: none; border: 2px solid transparent; padding: 0; border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; }
+  .row button.on { border-color: var(--acc); }
+  .row img { display: block; height: 74px; width: auto; }
+  .rugs img { height: 96px; }
+  .credit { color: var(--soft); font-size: 11px; margin-top: 22px; }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>See this rug in your room</h1>
+  <p class="sub">Upload a photo of your room. The floor is found automatically and the rug is laid at its real size. Drag it to move it; it slides under your furniture.</p>
+  <div class="stage" id="stage">
+    <canvas id="view" width="1200" height="800"></canvas>
+    <div class="busy" id="busy"><div class="spin"></div><div id="busyText">Loading…</div></div>
+    <div class="hint" id="hint" hidden>Drag the rug to move it</div>
+  </div>
+  <div class="bar">
+    <label class="btn main" for="file">Upload your room photo</label>
+    <input type="file" id="file" accept="image/*">
+    <button type="button" id="rotL" aria-label="Turn left">⟲ Turn</button>
+    <button type="button" id="rotR" aria-label="Turn right">⟳ Turn</button>
+    <button type="button" id="rot90">Turn 90°</button>
+    <button type="button" id="before">Hold to see before</button>
+    <span class="sp"></span>
+    <span class="size" id="size"></span>
+  </div>
+  <h2>Rugs</h2>
+  <div class="row rugs" id="rugs"></div>
+  <h2>Or try a sample room</h2>
+  <div class="row" id="rooms"></div>
+  <p class="credit">Your photo is processed securely and never stored. Sample room photos from Wikimedia Commons (CC BY / CC BY-SA / CC0; authors credited on their Commons pages).</p>
+</div>
+<script src="/tiles/studio/geom.js?v=3"></script>
+<script src="room.js?v=1"></script>
+</body>
+</html>
