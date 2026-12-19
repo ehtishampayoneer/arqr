@@ -92,7 +92,10 @@
   /* 20 Dec: measure the furniture's height with the guessed camera height, and correct the guess.
      Each furniture pixel's 3D point comes from the depth AI; its height above the floor is camH + up.X.
      The top of a coffee table is about 0.45 m, the top of a sofa's back about 0.85 m, in nearly every home. */
-  var KNOWN = { 64: { h: 0.45, name: 'coffee table' }, 23: { h: 0.85, name: 'sofa' } };
+  // ADE20K ids -> the usual height of the object's top. Only furniture made to fit people: its height barely varies.
+  var KNOWN = { 64: { h: 0.45, name: 'coffee table' }, 23: { h: 0.85, name: 'sofa' }, 30: { h: 0.9, name: 'armchair' },
+    7: { h: 0.6, name: 'bed' }, 15: { h: 0.75, name: 'table' }, 33: { h: 0.75, name: 'desk' }, 19: { h: 0.9, name: 'chair' },
+    35: { h: 2.0, name: 'wardrobe' } };
   function furnitureScale(geo, P, W, H) {
     var dep = geo.depth, w = dep.w, h = dep.h, D = dep.data, f = geo.f, cx = geo.cx, cy = geo.cy, up = geo.up, t = geo.t, Sd = geo.S, camH = geo.camH;
     var found = [];
@@ -116,8 +119,11 @@
       found.push({ id: id, name: KNOWN[id].name, top: top, n: hs.length, k: KNOWN[id].h / top });
     });
     if (!found.length) return null;
-    var ws = 0, lk = 0; found.forEach(function (o) { var wgt = Math.sqrt(o.n) * (o.id === 64 ? 1.5 : 1); ws += wgt; lk += wgt * Math.log(o.k); });
-    var k = Math.exp(lk / ws);
+    // several pieces of furniture vote; any that disagrees strongly with the rest (mislabelled, unusual) is left out
+    var ks = found.map(function (o) { return o.k; }).sort(function (p, q) { return p - q; }), mk = ks[ks.length >> 1];
+    var used = found.filter(function (o) { return Math.abs(Math.log(o.k / mk)) < 0.3; });
+    var ws = 0, lk = 0; used.forEach(function (o) { var wgt = Math.sqrt(o.n) * (o.id === 64 || o.id === 23 ? 1.5 : 1); ws += wgt; lk += wgt * Math.log(o.k); });
+    var k = Math.exp(lk / ws); found = used;
     if (!(k > 0.55 && k < 1.8)) return { k: 1, from: 'none', found: found };
     return { k: k, from: found.map(function (o) { return o.name; }).join(' + '), found: found };
   }
@@ -140,9 +146,9 @@
       // living rooms, from the furniture (a coffee table top is ~45 cm high, a sofa back ~85 cm)
       var scale = null;
       try { var ds = ARQRGeom.doorScale(geo, P.ids, P.w, P.h, W, H); if (ds) scale = { k: ds.k, from: 'door' }; } catch (e) {}
-      if (!scale) try { scale = metricScale(geo, P, floorC, W, H); } catch (e) {}
-      if (!scale) try { scale = furnitureScale(geo, P, W, H); } catch (e) {}
-      S.scale = scale; try { S.scaleFurniture = furnitureScale(geo, P, W, H); } catch (e) {}
+      if (!scale) try { scale = furnitureScale(geo, P, W, H); if (scale && scale.from === 'none') scale = null; } catch (e) {}
+      S.scaleMetric = null; try { S.scaleMetric = metricScale(geo, P, floorC, W, H); } catch (e) {}
+      S.scale = scale;
       if (scale && Math.abs(scale.k - 1) > 0.02) { var g2 = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: geo.f, camH: geo.camH * scale.k }); if (g2) geo = g2; }
       // where a rug may show: the floor, plus any rug already lying there (28 rug)
       var fl = red(floorC), oldRug = labelCanvas(P, [28], W, H), place = new Float32Array(W * H);
