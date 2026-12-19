@@ -66,6 +66,39 @@
     return out;
   }
 
+  /* 20 Dec: measure the furniture's height with the guessed camera height, and correct the guess.
+     Each furniture pixel's 3D point comes from the depth AI; its height above the floor is camH + up.X.
+     The top of a coffee table is about 0.45 m, the top of a sofa's back about 0.85 m, in nearly every home. */
+  var KNOWN = { 64: { h: 0.45, name: 'coffee table' }, 23: { h: 0.85, name: 'sofa' } };
+  function furnitureScale(geo, P, W, H) {
+    var dep = geo.depth, w = dep.w, h = dep.h, D = dep.data, f = geo.f, cx = geo.cx, cy = geo.cy, up = geo.up, t = geo.t, Sd = geo.S, camH = geo.camH;
+    var found = [];
+    Object.keys(KNOWN).forEach(function (id) {
+      id = +id; var hs = [];
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var lx = Math.min(P.w - 1, Math.floor((x + 0.5) / w * P.w)), ly = Math.min(P.h - 1, Math.floor((y + 0.5) / h * P.h));
+        if (P.ids[ly * P.w + lx] !== id) continue;
+        // keep well inside the object: depth blurs across its outline
+        var inside = true;
+        for (var d = -2; d <= 2 && inside; d += 4) { var ax = Math.min(P.w - 1, Math.max(0, lx + d * 3)), ay = Math.min(P.h - 1, Math.max(0, ly + d * 3)); if (P.ids[ly * P.w + ax] !== id || P.ids[ay * P.w + lx] !== id) inside = false; }
+        if (!inside) continue;
+        var Dv = D[y * w + x]; if (!(Dv > t)) continue;
+        var u = (x + 0.5) * W / w - cx, v = (y + 0.5) * H / h - cy, z = Sd / (Dv - t);
+        var X = [u / f * z, v / f * z, z], ht = camH + up[0] * X[0] + up[1] * X[1] + up[2] * X[2];
+        if (ht > 0.05 && ht < 3) hs.push(ht);
+      }
+      if (hs.length < 60) return;
+      hs.sort(function (p, q) { return p - q; });
+      var top = hs[Math.floor(hs.length * 0.9)];
+      found.push({ id: id, name: KNOWN[id].name, top: top, n: hs.length, k: KNOWN[id].h / top });
+    });
+    if (!found.length) return null;
+    var ws = 0, lk = 0; found.forEach(function (o) { var wgt = Math.sqrt(o.n) * (o.id === 64 ? 1.5 : 1); ws += wgt; lk += wgt * Math.log(o.k); });
+    var k = Math.exp(lk / ws);
+    if (!(k > 0.55 && k < 1.8)) return { k: 1, from: 'none', found: found };
+    return { k: k, from: found.map(function (o) { return o.name; }).join(' + '), found: found };
+  }
+
   /* ------------------------------------------------------------------ open a room photo */
   function openPhoto(img, file) {
     busy(true, 'Finding your floor…');
@@ -80,7 +113,13 @@
       if (!floorC) throw new Error('no floor');
       var geo = ARQRGeom.solveAuto(P.depth, { floor: floorC, wall: wallC }, W, H, { photo: photo, f: r[1] || undefined });
       if (!geo) throw new Error('could not measure the floor');
-      try { var ds = ARQRGeom.doorScale(geo, P.ids, P.w, P.h, W, H); if (ds && Math.abs(ds.k - 1) > 0.02) { var g2 = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: geo.f, camH: geo.camH * ds.k }); if (g2) geo = g2; } } catch (e) {}
+      // the camera height is a guess and every size follows from it: correct it from a door (2.05 m) or, in most
+      // living rooms, from the furniture (a coffee table top is ~45 cm high, a sofa back ~85 cm)
+      var scale = null;
+      try { var ds = ARQRGeom.doorScale(geo, P.ids, P.w, P.h, W, H); if (ds) scale = { k: ds.k, from: 'door' }; } catch (e) {}
+      if (!scale) try { scale = furnitureScale(geo, P, W, H); } catch (e) {}
+      S.scale = scale;
+      if (scale && Math.abs(scale.k - 1) > 0.02) { var g2 = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: geo.f, camH: geo.camH * scale.k }); if (g2) geo = g2; }
       // where a rug may show: the floor, plus any rug already lying there (28 rug)
       var fl = red(floorC), oldRug = labelCanvas(P, [28], W, H), place = new Float32Array(W * H);
       var or = oldRug ? red(oldRug) : null;
