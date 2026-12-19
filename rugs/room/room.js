@@ -124,7 +124,8 @@
     var used = found.filter(function (o) { return Math.abs(Math.log(o.k / mk)) < 0.3; });
     var ws = 0, lk = 0; used.forEach(function (o) { var wgt = Math.sqrt(o.n) * (o.id === 64 || o.id === 23 ? 1.5 : 1); ws += wgt; lk += wgt * Math.log(o.k); });
     var k = Math.exp(lk / ws); found = used;
-    if (!(k > 0.55 && k < 1.8)) return { k: 1, from: 'none', found: found };
+    // a phone is held between ~0.7 m (crouching) and ~2 m (arm raised): anything else is a misreading
+    var ch = geo.camH * k; if (!(ch > 0.7 && ch < 2.05) || (used.length === 1 && !(ch > 0.9 && ch < 1.9))) return { k: 1, from: 'none', found: found };
     return { k: k, from: found.map(function (o) { return o.name; }).join(' + '), found: found };
   }
 
