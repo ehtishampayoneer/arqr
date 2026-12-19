@@ -149,6 +149,18 @@
     // the long side across the photo, the way rugs are usually laid in front of a sofa
     var a = toImg(S.x - 0.5, S.y), b = toImg(S.x + 0.5, S.y), c = toImg(S.x, S.y - 0.5), d = toImg(S.x, S.y + 0.5);
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) > Math.hypot(c[0] - d[0], c[1] - d[1])) S.a = Math.PI / 2;
+    inView();
+  }
+  // a rug hanging off the bottom of the photo is slid back, away from the camera, until it is in view
+  function inView() {
+    var R = S.room, rug = S.rug; if (!rug) return;
+    for (var k = 0; k < 40; k++) {
+      var ca = Math.cos(S.a), sa = Math.sin(S.a), low = -1;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) { var lx = c[0] * rug.w / 2, ly = c[1] * rug.l / 2, p = toImg(S.x + lx * ca - ly * sa, S.y + lx * sa + ly * ca); if (p[1] > low) low = p[1]; });
+      if (low <= R.H * 0.97) return;
+      var c0 = toImg(S.x, S.y), nf = toFloor(c0[0], c0[1] - R.H * 0.02); if (!nf) return;
+      S.x = nf[0]; S.y = nf[1];
+    }
   }
 
   /* ------------------------------------------------------------------ rug textures (with smaller copies for far away) */
@@ -254,7 +266,7 @@
     var f = e.target.files[0]; if (!f) return; e.target.value = '';
     var url = URL.createObjectURL(f); loadImg(url).then(function (img) { return openPhoto(img, f); });
   });
-  function setRug(r) { return loadRug(r).then(function () { S.rug = r; draw(); }); }
+  function setRug(r) { return loadRug(r).then(function () { S.rug = r; if (S.room) inView(); draw(); }); }
   function openRoom(id) { busy(true, 'Opening the room…'); return loadImg('rooms/' + id + '.jpg').then(function (img) { return openPhoto(img, null); }); }
   window.__rugApi = { openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); } };
 
