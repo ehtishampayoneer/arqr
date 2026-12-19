@@ -93,9 +93,12 @@
      Each furniture pixel's 3D point comes from the depth AI; its height above the floor is camH + up.X.
      The top of a coffee table is about 0.45 m, the top of a sofa's back about 0.85 m, in nearly every home. */
   // ADE20K ids -> the usual height of the object's top. Only furniture made to fit people: its height barely varies.
-  var KNOWN = { 64: { h: 0.45, name: 'coffee table' }, 23: { h: 0.85, name: 'sofa' }, 30: { h: 0.9, name: 'armchair' },
-    7: { h: 0.6, name: 'bed' }, 15: { h: 0.75, name: 'table' }, 33: { h: 0.75, name: 'desk' }, 19: { h: 0.9, name: 'chair' },
-    35: { h: 2.0, name: 'wardrobe' } };
+  // ADE20K ids -> the heights the top of that object usually has. Some are ambiguous (a "table" may be a low coffee
+  // table or a dining table; a person may be a child or an adult): each object lists every likely height, and the
+  // camera height that makes the most objects agree wins. Bed tops are left out (headboards and pillows mislead).
+  var KNOWN = { 64: { h: [0.45], name: 'coffee table', w: 1.5 }, 15: { h: [0.45, 0.75], name: 'table', w: 1 },
+    23: { h: [0.85], name: 'sofa', w: 1.5 }, 30: { h: [0.9], name: 'armchair', w: 1 }, 19: { h: [0.88], name: 'chair', w: 1 },
+    33: { h: [0.75], name: 'desk', w: 1 }, 35: { h: [2.0], name: 'wardrobe', w: 1 } };
   function furnitureScale(geo, P, W, H) {
     var dep = geo.depth, w = dep.w, h = dep.h, D = dep.data, f = geo.f, cx = geo.cx, cy = geo.cy, up = geo.up, t = geo.t, Sd = geo.S, camH = geo.camH;
     var found = [];
@@ -104,29 +107,54 @@
       for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
         var lx = Math.min(P.w - 1, Math.floor((x + 0.5) / w * P.w)), ly = Math.min(P.h - 1, Math.floor((y + 0.5) / h * P.h));
         if (P.ids[ly * P.w + lx] !== id) continue;
-        // keep well inside the object: depth blurs across its outline
-        var inside = true;
+        var inside = true;   // keep well inside the object: depth blurs across its outline
         for (var d = -2; d <= 2 && inside; d += 4) { var ax = Math.min(P.w - 1, Math.max(0, lx + d * 3)), ay = Math.min(P.h - 1, Math.max(0, ly + d * 3)); if (P.ids[ly * P.w + ax] !== id || P.ids[ay * P.w + lx] !== id) inside = false; }
         if (!inside) continue;
         var Dv = D[y * w + x]; if (!(Dv > t)) continue;
         var u = (x + 0.5) * W / w - cx, v = (y + 0.5) * H / h - cy, z = Sd / (Dv - t);
-        var X = [u / f * z, v / f * z, z], ht = camH + up[0] * X[0] + up[1] * X[1] + up[2] * X[2];
+        var ht = camH + up[0] * u / f * z + up[1] * v / f * z + up[2] * z;
         if (ht > 0.05 && ht < 3) hs.push(ht);
       }
       if (hs.length < 60) return;
       hs.sort(function (p, q) { return p - q; });
-      var top = hs[Math.floor(hs.length * 0.9)];
-      found.push({ id: id, name: KNOWN[id].name, top: top, n: hs.length, k: KNOWN[id].h / top });
+      found.push({ id: id, name: KNOWN[id].name, top: hs[Math.floor(hs.length * 0.9)], n: hs.length, h: KNOWN[id].h, w: KNOWN[id].w });
     });
+    // people: head straight above feet that stand on the floor (like the door check); a child or an adult
+    var ph = personHeights(geo, P, W, H);
+    if (ph) found.push({ id: 12, name: 'person', top: ph.h, n: ph.n, h: [0.9, 1.15, 1.65], w: 0.7 });
     if (!found.length) return null;
-    // several pieces of furniture vote; any that disagrees strongly with the rest (mislabelled, unusual) is left out
-    var ks = found.map(function (o) { return o.k; }).sort(function (p, q) { return p - q; }), mk = ks[ks.length >> 1];
-    var used = found.filter(function (o) { return Math.abs(Math.log(o.k / mk)) < 0.3; });
-    var ws = 0, lk = 0; used.forEach(function (o) { var wgt = Math.sqrt(o.n) * (o.id === 64 || o.id === 23 ? 1.5 : 1); ws += wgt; lk += wgt * Math.log(o.k); });
-    var k = Math.exp(lk / ws); found = used;
-    // a phone is held between ~0.7 m (crouching) and ~2 m (arm raised): anything else is a misreading
-    var ch = geo.camH * k; if (!(ch > 0.7 && ch < 2.05) || (used.length === 1 && !(ch > 0.9 && ch < 1.9))) return { k: 1, from: 'none', found: found };
-    return { k: k, from: found.map(function (o) { return o.name; }).join(' + '), found: found };
+    // try every camera height a phone is held at; each object votes for the closest of its likely heights
+    var best = null;
+    for (var c = 0.65; c <= 2.05; c += 0.01) {
+      var cost = 0.06 * Math.abs(Math.log(c / 1.4));
+      found.forEach(function (o) {
+        var m = o.top * c / camH, e = Infinity;          // the object's height if the camera were at c
+        o.h.forEach(function (hh) { e = Math.min(e, Math.abs(Math.log(m / hh))); });
+        cost += o.w * Math.sqrt(Math.min(o.n, 2000) / 2000) * Math.min(e, 0.3);
+      });
+      if (!best || cost < best.cost) best = { c: c, cost: cost };
+    }
+    var used = found.filter(function (o) { var m = o.top * best.c / camH; return o.h.some(function (hh) { return Math.abs(Math.log(m / hh)) < 0.25; }); });
+    if (!used.length) return { k: 1, from: 'none', found: found };
+    return { k: best.c / camH, from: used.map(function (o) { return o.name; }).join(' + '), found: found };
+  }
+  function personHeights(geo, P, W, H) {
+    var ids = P.ids, iw = P.w, ih = P.h, sx = W / iw, sy = H / ih, f = geo.f, cx = geo.cx, cy = geo.cy, nf = geo.floor.n, up = geo.up, camH = geo.camH;
+    var hs = [], edge = Math.max(3, Math.round(ih * 0.01));
+    for (var x = 0; x < iw; x += 2) {
+      var top = -1, bot = -1;
+      for (var y = 0; y < ih; y++) if (ids[y * iw + x] === 12) { if (top < 0) top = y; bot = y; }
+      if (top < 0 || top <= edge || bot >= ih - edge || bot - top < ih * 0.2) continue;   // whole person in the photo, standing
+      var fl = 0; for (var k = 1; k <= edge + 2 && bot + k < ih; k++) { var q = ids[(bot + k) * iw + x]; if (q === 3 || q === 28) fl++; }
+      if (fl < 2) continue;
+      var u = (x + 0.5) * sx, vb = (bot + 1) * sy, vt = top * sy;
+      var r = [(u - cx) / f, (vb - cy) / f, 1], dn = r[0] * nf[0] + r[1] * nf[1] + r[2] * nf[2]; if (dn <= 1e-4) continue;
+      var Xb = [r[0] * camH / dn, r[1] * camH / dn, camH / dn], a = (vt - cy) / f, den = up[1] - a * up[2]; if (Math.abs(den) < 1e-6) continue;
+      var hh = (a * Xb[2] - Xb[1]) / den; if (hh > 0.4 && hh < 3) hs.push(hh);
+    }
+    if (hs.length < 8) return null;
+    hs.sort(function (p, q) { return p - q; });
+    return { h: hs[Math.floor(hs.length * 0.75)], n: hs.length * 40 };
   }
 
   /* ------------------------------------------------------------------ open a room photo */
