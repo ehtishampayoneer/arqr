@@ -96,6 +96,46 @@
     return { k: k, from: 'depth', camH: camH, n: hs.length };
   }
 
+  function metricFloor(P, floorC, W, H, geo) {
+    var M = P.metric; if (!M || !P.mw) return null;
+    var w = P.depth.w, h = P.depth.h, f = geo.f, cx = geo.cx, cy = geo.cy, fz = (f * P.mw / W) / 300;
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(floorC, 0, 0, w, h);
+    var fm = g.getImageData(0, 0, w, h).data, pts = [];
+    for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
+      var i = y * w + x; if (fm[i * 4] < 200 || fm[(i - 1) * 4] < 200 || fm[(i + 1) * 4] < 200 || fm[(i - w) * 4] < 200 || fm[(i + w) * 4] < 200) continue;
+      var z = M[i] * fz; if (!(z > 0.2 && z < 15)) continue;
+      pts.push([((x + 0.5) * W / w - cx) / f * z, ((y + 0.5) * H / h - cy) / f * z, z]);
+    }
+    if (pts.length < 150) return null;
+    // RANSAC: the plane most floor points lie on (furniture edges and mislabelled bits fall away)
+    var s0 = 7, rnd = function () { s0 = (s0 * 1664525 + 1013904223) >>> 0; return s0 / 4294967296; }, best = null;
+    function plane(a, b, c) { var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      var n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], L = Math.hypot(n[0], n[1], n[2]); if (L < 1e-9) return null;
+      n = [n[0] / L, n[1] / L, n[2] / L]; var d = n[0] * a[0] + n[1] * a[1] + n[2] * a[2]; if (d < 0) { n = [-n[0], -n[1], -n[2]]; d = -d; } return { n: n, d: d }; }
+    for (var it = 0; it < 400; it++) {
+      var pl = plane(pts[(rnd() * pts.length) | 0], pts[(rnd() * pts.length) | 0], pts[(rnd() * pts.length) | 0]);
+      if (!pl || pl.n[1] < 0.5) continue;                                   // a floor lies below the camera
+      var cnt = 0; for (var k = 0; k < pts.length; k += 2) { var q = pts[k]; if (Math.abs(pl.n[0] * q[0] + pl.n[1] * q[1] + pl.n[2] * q[2] - pl.d) < 0.02 + 0.012 * q[2]) cnt++; }
+      if (!best || cnt > best.cnt) best = { cnt: cnt, pl: pl };
+    }
+    if (!best) return null;
+    // least squares on the inliers: y = a x + b z + c
+    var A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], B = [0, 0, 0], ni = 0, pl0 = best.pl;
+    pts.forEach(function (q) { if (Math.abs(pl0.n[0] * q[0] + pl0.n[1] * q[1] + pl0.n[2] * q[2] - pl0.d) >= 0.02 + 0.012 * q[2]) return;
+      var r = [q[0], q[2], 1]; ni++; for (var a2 = 0; a2 < 3; a2++) { B[a2] += r[a2] * q[1]; for (var b2 = 0; b2 < 3; b2++) A[a2][b2] += r[a2] * r[b2]; } });
+    if (ni < pts.length * 0.3) return null;
+    var Ai = inv3(A), co = [0, 1, 2].map(function (r2) { return Ai[r2][0] * B[0] + Ai[r2][1] * B[1] + Ai[r2][2] * B[2]; });
+    var L = Math.hypot(co[0], 1, co[1]), n = [-co[0] / L, 1 / L, -co[1] / L], camH = co[2] / L;
+    if (!(camH > 0.45 && camH < 2.3)) return null;
+    // the floor's own axes (x along the photo's width), origin under the camera; Hm: floor metres -> photo pixels
+    var e1 = [1 - n[0] * n[0], -n[0] * n[1], -n[0] * n[2]], l1 = Math.hypot(e1[0], e1[1], e1[2]); e1 = [e1[0] / l1, e1[1] / l1, e1[2] / l1];
+    var e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]], O = [n[0] * camH, n[1] * camH, n[2] * camH];
+    function Kv(v) { return [f * v[0] + cx * v[2], f * v[1] + cy * v[2], v[2]]; }
+    var c1 = Kv(e1), c2 = Kv(e2), c3 = Kv(O), Hm = [[c1[0], c2[0], c3[0]], [c1[1], c2[1], c3[1]], [c1[2], c2[2], c3[2]]], s9 = Hm[2][2];
+    Hm = Hm.map(function (row) { return row.map(function (v) { return v / s9; }); });
+    return { n: n, camH: camH, Hm: Hm, inliers: ni / pts.length, tiltDeg: Math.acos(Math.min(1, n[1])) * 180 / Math.PI };
+  }
+
   /* 20 Dec: measure the furniture's height with the guessed camera height, and correct the guess.
      Each furniture pixel's 3D point comes from the depth AI; its height above the floor is camH + up.X.
      The top of a coffee table is about 0.45 m, the top of a sofa's back about 0.85 m, in nearly every home. */
@@ -198,6 +238,12 @@
       if (dq.get('lensf')) { var gf = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: +dq.get('lensf') * Math.max(W, H) }); if (gf) geo = gf; }
       if (dq.get('camh')) scale = { k: +dq.get('camh') / geo.camH, from: 'test' };
       if (scale && Math.abs(scale.k - 1) > 0.02) { var g2 = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: geo.f, camH: geo.camH * scale.k }); if (g2) geo = g2; }
+      // 20 Dec: the floor straight from the metric depth AI. It gives every floor point in metres, so the floor's tilt AND
+      // the camera's height come from one fit, with no guessing (the old fit from relative depth could get the tilt a few
+      // degrees too flat, and then the far floor ran off to infinity and the rug shrank far too fast as it moved back).
+      var mf = null; try { mf = metricFloor(P, floorC, W, H, geo); } catch (e) {}
+      S.metricFloor = mf;
+      if (mf) { geo.floor = { n: mf.n, d: mf.camH, Hm: mf.Hm }; geo.camH = mf.camH; geo.up = [-mf.n[0], -mf.n[1], -mf.n[2]]; scale = { k: 1, from: 'metric floor' }; S.scale = scale; }
       // where a rug may show: the floor, plus any rug already lying there (28 rug)
       var fl = red(floorC), oldRug = labelCanvas(P, [28], W, H), place = new Float32Array(W * H);
       var or = oldRug ? red(oldRug) : null;
@@ -320,7 +366,7 @@
     vg.putImageData(out, 0, 0);
     if (S.active && !S.before) outline();
     var sz = $('#size'); sz.hidden = false; sz.textContent = S.rug.name + ' · ' + Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm';
-    if (/[?&]debug=1/.test(location.search) && S.room) { var g = S.room.geo; sz.textContent += ' · cam ' + g.camH.toFixed(2) + ' m · lens ' + (g.f / Math.max(S.room.W, S.room.H)).toFixed(2) + ' · ' + (S.scale ? S.scale.from : 'guess'); }
+    if (/[?&]debug=1/.test(location.search) && S.room) { var g = S.room.geo; sz.textContent += ' · cam ' + g.camH.toFixed(2) + ' m · lens ' + (g.f / Math.max(S.room.W, S.room.H)).toFixed(2) + ' · ' + (S.scale ? S.scale.from : 'guess') + (S.metricFloor ? ' · tilt ' + S.metricFloor.tiltDeg.toFixed(1) + '° · fit ' + Math.round(S.metricFloor.inliers * 100) + '%' : ''); }
     overlay();
   }
   function corners() {
