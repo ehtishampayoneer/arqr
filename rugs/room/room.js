@@ -7,8 +7,8 @@
   'use strict';
   var PARSER = 'https://ehtishampayoneer--arqr-roomseg-parser-web.modal.run';
   var RUGS = [
-    { id: 'sirjan', name: 'Sirjan', w: 1.50, l: 2.28, src: 'rugs/sirjan.jpg' },
-    { id: 'afshar', name: 'Afshar', w: 1.10, l: 1.85, src: 'rugs/afshar.jpg' }
+    { id: 'tabriz-alvin-blue', name: 'Tabriz Alvin Blue', w: 1.60, l: 2.30, src: 'rugs/tabriz-alvin-blue.jpg' },
+    { id: 'annabelle-grey', name: 'Annabelle Grey', w: 1.55, l: 2.25, src: 'rugs/annabelle-grey.jpg' }
   ];
   var ROOMS = ['r1', 'r4', 'r7', 'r2', 'r3', 'r5', 'r6'];
   var $ = function (s) { return document.querySelector(s); };
