@@ -466,6 +466,8 @@ function vStudio() {
     kpi('Requests sent', fmt(reqs), reqs, reqsP, 'msg', '#8A5A2B', tsDaily(n, 'lead')) + '</div>';
   if (!opens && !c.product && !reqs) return '<div style="margin-bottom:16px">' + rangeChips() + '</div>' + note + cards +
     '<div class="card"><div class="pad"><h2 style="margin-bottom:6px">No visits yet in ' + periodName() + '</h2><p class="muted">Share your Studio link, or add the <b>See it in my room</b> button to your product pages. Every room, photo, product tried and request shows here as it happens.</p></div></div>';
+  // 19 Dec 2026: a store can take its own data away: its customer requests and its day-by-day numbers, as spreadsheets
+  cards = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn ghost" data-act="tsleads">' + ic('down') + 'Download requests (CSV)</button><button class="btn ghost" data-act="tsdays">' + ic('down') + 'Download daily numbers (CSV)</button></div>' + cards;
   var fun = [['Opened the Studio', opens], ['Tried a product', c.product], ['Added to a quote', c.quote], ['Asked for a sample, quote or call', reqs]];
   var top = fun[0][1] || 1;
   var cat = (TS.cat && TS.cat.products) || TILES || [], byId = {}; cat.forEach(function (x) { byId[x.id] = x; });
@@ -760,6 +762,7 @@ function act(a, t) {
   if (a === 'libdel') { setLib(lib().filter(function (y) { return y.id !== t.dataset.id; })); renderLib(); toast('Deleted'); return; }
   if (a === 'bulkzip') { bulkZip(t); return; }
   if (a === 'csv') { csv(); return; }
+  if (a === 'tsleads' || a === 'tsdays') { tsCsv(a); return; }
   if (a === 'weekly') { toast('Every Monday 8 am, this report goes to your inbox (demo)'); return; }
   if (a === 'upload') { toast('Opens the photo uploader: 3 close-ups in daylight (demo)'); return; }
 }
@@ -785,6 +788,20 @@ function bulkZip(btn) {
     var it = D.items[i++]; btn.textContent = 'Making ' + i + ' of ' + D.items.length + '…';
     renderTag(cv, st, it, o).then(function () { return canvasBlob(cv); }).then(function (b) { z.file(st.slug + '-' + it.slug + '-qr.png', b); next(); });
   })();
+}
+function tsCsv(kind) {
+  if (!TS.data) return;
+  var q = function (v) { v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, rows;
+  if (kind === 'tsleads') {
+    rows = [['Date', 'Type', 'Name', 'Email', 'Phone', 'Product', 'Message']].concat((TS.data.leads || []).map(function (l) {
+      return [new Date(l.at * 1000).toISOString().slice(0, 16).replace('T', ' '), l.kind, l.name, l.email, l.phone, l.product, l.message || l.note || '']; }));
+  } else {
+    var cols = ['room', 'upload', 'product', 'quote', 'share', 'ar', 'button', 'sample', 'lead'], names = ['Sample rooms opened', 'Own photos', 'Products tried', 'Added to quote', 'Shared', 'AR opened', 'Opened from product page', 'Sample requests', 'Requests'];
+    var d = TS.data.days || {};
+    rows = [['Date'].concat(names)].concat(Object.keys(d).sort().reverse().map(function (k) { return [k].concat(cols.map(function (c) { return d[k][c] || 0; })); }));
+  }
+  download(new Blob(['\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\n')], { type: 'text/csv' }), (TS.shop || 'arqr-demo') + (kind === 'tsleads' ? '-requests' : '-daily') + '.csv');
+  toast('Downloaded');
 }
 function csv() {
   var st = store(), D = data(st.slug), n = S.range, rows = [['Product', 'Category', 'Price', 'Room opens', 'QR scans', 'Placed', 'Added to cart', 'Orders', 'Sales', 'AR link']];
