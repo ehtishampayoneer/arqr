@@ -143,6 +143,11 @@
       if (!floorC) throw new Error('no floor');
       var geo = ARQRGeom.solveAuto(P.depth, { floor: floorC, wall: wallC }, W, H, { photo: photo, f: r[1] || undefined });
       if (!geo) throw new Error('could not measure the floor');
+      // 20 Dec: every phone's main camera has nearly the same lens (26 mm equivalent: focal = ~0.76 x the photo's long side).
+      // Guessing the lens from lines in the photo swung from 0.56 to 1.15 on real photos, and a wrong lens makes the
+      // rug the wrong size. With no lens in the file, use the phone lens unless the lines agree with it.
+      var LONG = Math.max(W, H), fr = geo.f / LONG;
+      if (!r[1] && (fr < 0.66 || fr > 0.9)) { var gl = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: 0.76 * LONG }); if (gl) geo = gl; }
       // the camera height is a guess and every size follows from it: correct it from a door (2.05 m) or, in most
       // living rooms, from the furniture (a coffee table top is ~45 cm high, a sofa back ~85 cm)
       var scale = null;
@@ -276,6 +281,7 @@
     vg.putImageData(out, 0, 0);
     if (S.active && !S.before) outline();
     var sz = $('#size'); sz.hidden = false; sz.textContent = S.rug.name + ' · ' + Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm';
+    if (/[?&]debug=1/.test(location.search) && S.room) { var g = S.room.geo; sz.textContent += ' · cam ' + g.camH.toFixed(2) + ' m · lens ' + (g.f / Math.max(S.room.W, S.room.H)).toFixed(2) + ' · ' + (S.scale ? S.scale.from : 'guess'); }
     overlay();
   }
   function corners() {
