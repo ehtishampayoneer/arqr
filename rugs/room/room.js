@@ -34,8 +34,9 @@
         return new Response(st).arrayBuffer().then(function (buf) {
           var raw = atob(j.depth), n = j.dw * j.dh, D = new Float32Array(n), span = j.dmax - j.dmin;
           for (var q = 0; q < n; q++) D[q] = j.dmin + (raw.charCodeAt(2 * q) | (raw.charCodeAt(2 * q + 1) << 8)) / 65535 * span;
+          var M = null; if (j.mdepth) { var rm = atob(j.mdepth); M = new Float32Array(n); for (q = 0; q < n; q++) M[q] = (rm.charCodeAt(2 * q) | (rm.charCodeAt(2 * q + 1) << 8)) / 1000; }
           return Promise.all([j.floor ? loadImg('data:image/png;base64,' + j.floor) : null, j.wall ? loadImg('data:image/png;base64,' + j.wall) : null])
-            .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, floorImg: im[0], wallImg: im[1] }; });
+            .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, metric: M, floorImg: im[0], wallImg: im[1] }; });
         });
       });
   }
@@ -64,6 +65,28 @@
     var out = new Float32Array(W * H);
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var jj = Math.min(h - 1, (y / s) | 0) * w + Math.min(w - 1, (x / s) | 0); out[y * W + x] = B[jj] > 1e-6 ? A[jj] / B[jj] : 0; }
     return out;
+  }
+
+  /* 20 Dec: any photo, any angle. The room AI's metric depth says how many metres away each floor pixel is;
+     with the floor's tilt from the geometry, that gives the camera's real height above the floor
+     (a parent crouching to photograph a child is ~0.9 m, standing ~1.5 m), and so the room's true scale. */
+  function metricScale(geo, P, floorC, W, H) {
+    var M = P.metric; if (!M) return null;
+    var w = P.depth.w, h = P.depth.h, f = geo.f, cx = geo.cx, cy = geo.cy, nf = geo.floor.n;
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(floorC, 0, 0, w, h);
+    var fm = g.getImageData(0, 0, w, h).data, hs = [];
+    for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
+      var i = y * w + x; if (fm[i * 4] < 200 || fm[(i - 1) * 4] < 200 || fm[(i + 1) * 4] < 200 || fm[(i - w) * 4] < 200 || fm[(i + w) * 4] < 200) continue;
+      var z = M[i]; if (!(z > 0.2 && z < 20)) continue;
+      var rx = ((x + 0.5) * W / w - cx) / f, ry = ((y + 0.5) * H / h - cy) / f;
+      var hh = z * (nf[0] * rx + nf[1] * ry + nf[2]);
+      if (hh > 0.2 && hh < 3) hs.push(hh);
+    }
+    if (hs.length < 80) return null;
+    hs.sort(function (p, q) { return p - q; });
+    var camH = hs[hs.length >> 1], k = camH / geo.camH;
+    if (!(camH > 0.5 && camH < 2.3)) return null;
+    return { k: k, from: 'depth', camH: camH, n: hs.length };
   }
 
   /* 20 Dec: measure the furniture's height with the guessed camera height, and correct the guess.
@@ -117,8 +140,9 @@
       // living rooms, from the furniture (a coffee table top is ~45 cm high, a sofa back ~85 cm)
       var scale = null;
       try { var ds = ARQRGeom.doorScale(geo, P.ids, P.w, P.h, W, H); if (ds) scale = { k: ds.k, from: 'door' }; } catch (e) {}
+      if (!scale) try { scale = metricScale(geo, P, floorC, W, H); } catch (e) {}
       if (!scale) try { scale = furnitureScale(geo, P, W, H); } catch (e) {}
-      S.scale = scale;
+      S.scale = scale; try { S.scaleFurniture = furnitureScale(geo, P, W, H); } catch (e) {}
       if (scale && Math.abs(scale.k - 1) > 0.02) { var g2 = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: geo.f, camH: geo.camH * scale.k }); if (g2) geo = g2; }
       // where a rug may show: the floor, plus any rug already lying there (28 rug)
       var fl = red(floorC), oldRug = labelCanvas(P, [28], W, H), place = new Float32Array(W * H);
