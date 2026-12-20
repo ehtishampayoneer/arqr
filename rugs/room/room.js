@@ -311,7 +311,7 @@
       fl.forEach(function (q) { mx += q[0]; my += q[1]; }); mx /= fl.length; my /= fl.length;
       var sxx = 0, syy = 0, sxy = 0; fl.forEach(function (q) { var dx = q[0] - mx, dy = q[1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
       S.x = mx; S.y = my; S.a = 0.5 * Math.atan2(2 * sxy, sxx - syy) - Math.PI / 2;   // the long side along the old rug's long side
-      S.from = 'old rug'; S.d0 = Math.max(0.8, Math.hypot(S.x, S.y)); return;
+      S.from = 'old rug'; bestSpot(); S.d0 = Math.max(0.8, Math.hypot(S.x, S.y)); return;
     }
     var tab = labelPts(64); if (tab.length < n * 0.01) tab = labelPts(15).filter(function (p) { return p[1] > R.H * 0.45; });
     if (tab.length > n * 0.005) {
@@ -332,7 +332,7 @@
     // the long side across the photo, the way rugs are usually laid in front of a sofa
     var a = toImg(S.x - 0.5, S.y), b = toImg(S.x + 0.5, S.y), c = toImg(S.x, S.y - 0.5), d = toImg(S.x, S.y + 0.5);
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) > Math.hypot(c[0] - d[0], c[1] - d[1])) S.a = Math.PI / 2;
-    S.d0 = 0; inView();
+    S.d0 = 0; inView(); bestSpot();
     S.d0 = Math.max(0.8, Math.hypot(S.x, S.y));             // true size here; gentle change away from here
   }
   // how much of the rug a shopper would actually see here: points inside the photo and on visible floor
@@ -346,6 +346,25 @@
     return hit / n;
   }
   // a rug mostly out of the photo or hidden is moved a little (back, forward, sideways) to where most of it shows
+  // 21 Dec: the first spot. Try spots over ALL the visible floor, both ways round, and start where most of the rug shows,
+  // keeping close to the shopper's natural spot (old rug, coffee table) when that spot already shows most of it.
+  function bestSpot() {
+    var R = S.room; if (!S.rug) return;
+    var a0 = S.a, home = toImg(S.x, S.y), best = null, bs = -1;
+    var here = seen(S.x, S.y); if (here >= 0.8) return;
+    for (var t = 0; t < 2; t++) {
+      S.a = a0 + t * Math.PI / 2;
+      for (var v = 0.3; v <= 0.97; v += 0.03) for (var u = 0.05; u <= 0.95; u += 0.045) {
+        var px = u * R.W, py = v * R.H;
+        if (R.place[Math.floor(py) * R.W + Math.floor(px)] < 0.5) continue;          // the rug's middle on visible floor
+        var f = toFloor(px, py); if (!f) continue;
+        var sc = seen(f[0], f[1]) - 0.12 * Math.hypot((px - home[0]) / R.W, (py - home[1]) / R.H) - (t ? 0.02 : 0);
+        if (sc > bs) { bs = sc; best = [f[0], f[1], S.a]; }
+      }
+    }
+    S.a = a0;
+    if (best && bs > here + 0.05) { S.x = best[0]; S.y = best[1]; S.a = best[2]; }
+  }
   function inView() {
     var R = S.room; if (!S.rug) return;
     var c0 = toImg(S.x, S.y), best = [S.x, S.y], bs = seen(S.x, S.y);
