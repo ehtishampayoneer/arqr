@@ -12,7 +12,7 @@
     { id: 'tabriz-alvin-blue', name: 'Tabriz Alvin Blue', w: 1.60, l: 2.30, src: 'rugs/tabriz-alvin-blue.jpg', sizes: [[160, 230], [200, 290], [240, 310], [300, 400]] },
     { id: 'annabelle-grey', name: 'Annabelle Grey', w: 1.55, l: 2.25, src: 'rugs/annabelle-grey.jpg', sizes: [[155, 225]] }
   ];
-  var ROOMS = ['r1', 'r4', 'r7', 'r3', 'r6'];          // 21 Dec: r2 and r5 show almost no floor, so the rug hardly shows
+  var ROOMS = ['r1', 'r4', 'r7', 'r2', 'r3', 'r6'];    // 21 Dec: r5 shows almost no floor, so the rug hardly shows
   var $ = function (s) { return document.querySelector(s); };
   var view = $('#view'), vg = view.getContext('2d');
   var S = { room: null, rug: null, x: 0, y: 0, a: 0, before: false, cmp: false, split: 0.5, other: null };

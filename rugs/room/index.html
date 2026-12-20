@@ -23,7 +23,7 @@
   .spin { width: 34px; height: 34px; border: 3px solid #d6cfc4; border-top-color: var(--acc); border-radius: 50%; animation: s 0.9s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
   .chip { position: absolute; left: 12px; top: 12px; background: rgba(255,255,255,.94); border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.12); pointer-events: none; z-index: 3; }
-  .tools { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; background: rgba(255,255,255,.94); border-radius: 999px; padding: 5px; box-shadow: 0 2px 12px rgba(0,0,0,.16); z-index: 3; }
+  .tools { position: absolute; right: 12px; top: 12px; display: flex; gap: 4px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; background: rgba(255,255,255,.94); border-radius: 999px; padding: 5px; box-shadow: 0 2px 12px rgba(0,0,0,.16); z-index: 3; }
   .tools button, .tools label { border: 0; background: transparent; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
   .tools .main { background: var(--ink); color: #fff; }
   .tools button:hover { background: #f0ece5; }
@@ -38,17 +38,17 @@
   .split::before { content: ''; width: 3px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.4); }
   .split b { position: absolute; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; font-size: 16px; }
   .split[hidden], .cmpl[hidden] { display: none; }
-  .cmpl { position: absolute; top: 52px; z-index: 3; background: rgba(20,18,16,.75); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; pointer-events: auto; }
+  .cmpl { position: absolute; top: 66px; z-index: 3; background: rgba(20,18,16,.75); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; pointer-events: auto; }
   .cmpl select { background: transparent; color: #fff; border: 0; font: inherit; cursor: pointer; }
   .cmpl select option { color: var(--ink); }
-  .toast { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); background: rgba(20,18,16,.85); color: #fff; font-size: 13px; padding: 8px 14px; border-radius: 999px; z-index: 6; pointer-events: none; }
+  .toast { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: rgba(20,18,16,.85); color: #fff; font-size: 13px; padding: 8px 14px; border-radius: 999px; z-index: 6; pointer-events: none; }
   .toast[hidden] { display: none; }
   /* on the rug itself: a turn handle at one corner and its size while it moves */
   .handle { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; cursor: grab; z-index: 4; touch-action: none; }
   .handle svg { width: 22px; height: 22px; }
   .handle[hidden], .tag[hidden] { display: none; }
   .tag { position: absolute; transform: translate(-50%, -50%); background: rgba(20,18,16,.78); color: #fff; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; pointer-events: none; z-index: 4; white-space: nowrap; transition: opacity .3s; }
-  .hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(20,18,16,.75); color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 999px; pointer-events: none; z-index: 3; max-width: calc(100% - 24px); width: max-content; text-align: center; }
+  .hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(20,18,16,.75); color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 999px; pointer-events: none; z-index: 3; max-width: calc(100% - 24px); width: max-content; text-align: center; }
   .hint[hidden] { display: none; }
   aside { min-height: 0; min-width: 0; overflow-y: auto; }
   h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 2px 0 8px; }
@@ -73,6 +73,9 @@
     .tools { gap: 2px; padding: 4px; }
     .tools button, .tools label { padding: 8px 8px; }
     .tools .t { display: none; }
+    .tools { left: 50%; right: auto; top: 8px; transform: translateX(-50%); }
+    .chip { display: none; }
+    .cmpl { top: 58px; }
     #before, .tools .sep { display: none; }   /* Compare shows the room before too */
     .tools select { padding: 8px 4px; max-width: 112px; font-size: 12px; }
   }
@@ -114,6 +117,6 @@
   <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=27"></script>
+<script src="room.js?v=28"></script>
 </body>
 </html>
