@@ -70,10 +70,11 @@
     .grid button { flex: none; width: 64px; }
     .grid span, .credit { display: none; }
     .rooms button { width: 84px; }
-    .tools button, .tools label { padding: 8px 9px; }
+    .tools { gap: 2px; padding: 4px; }
+    .tools button, .tools label { padding: 8px 8px; }
     .tools .t { display: none; }
     #before, .tools .sep { display: none; }   /* Compare shows the room before too */
-    .tools select { padding: 8px 6px; max-width: 120px; }
+    .tools select { padding: 8px 4px; max-width: 112px; font-size: 12px; }
   }
 </style>
 </head>
@@ -113,6 +114,6 @@
   <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=24"></script>
+<script src="room.js?v=25"></script>
 </body>
 </html>
