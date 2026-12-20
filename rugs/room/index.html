@@ -31,6 +31,7 @@
   .tools button.on { background: var(--acc); color: #fff; }
   .tools select { border: 0; background: #f0ece5; border-radius: 999px; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
   .tools svg { flex: none; }
+  #ar[hidden] { display: none !important; }
   .tools .sep { width: 1px; background: var(--line); margin: 6px 2px; flex: none; }
   /* compare: a line across the photo; drag it. Left = before (or another rug), right = this rug */
   .split { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; z-index: 4; touch-action: none; display: flex; justify-content: center; }
@@ -69,7 +70,9 @@
     .grid button { flex: none; width: 64px; }
     .grid span, .credit { display: none; }
     .rooms button { width: 84px; }
-    .tools button, .tools label { padding: 8px 10px; }
+    .tools button, .tools label { padding: 8px 9px; }
+    .tools .t { display: none; }
+    .tools select { padding: 8px 6px; max-width: 120px; }
   }
 </style>
 </head>
@@ -85,12 +88,12 @@
     <div class="tools">
       <label class="main" for="file"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Your room</label>
       <select id="sz" title="Rug size" aria-label="Rug size"></select>
-      <button type="button" id="rot90" title="Turn the rug a quarter turn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>Turn</button>
-      <button type="button" id="cmp" title="Compare: before and after, or two rugs side by side"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/></svg>Compare</button>
+      <button type="button" id="rot90" title="Turn the rug a quarter turn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><span class="t">Turn</span></button>
+      <button type="button" id="cmp" title="Compare: before and after, or two rugs side by side"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/></svg><span class="t">Compare</span></button>
       <button type="button" id="before" title="Hold to see the room without the rug">Before</button>
       <span class="sep"></span>
-      <button type="button" id="save" title="Save this picture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Save</button>
-      <button type="button" id="share" title="Send this picture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.9l7.6-4.3M8.2 13.1l7.6 4.3"/></svg>Share</button>
+      <button type="button" id="save" title="Save this picture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span class="t">Save</span></button>
+      <button type="button" id="share" title="Send this picture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.9l7.6-4.3M8.2 13.1l7.6 4.3"/></svg><span class="t">Share</span></button>
       <a class="main" id="ar" hidden style="text-decoration:none;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>Live in AR</a>
     </div>
     <div class="split" id="split" hidden><b>⇆</b></div>
@@ -109,6 +112,6 @@
   <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=22"></script>
+<script src="room.js?v=23"></script>
 </body>
 </html>
