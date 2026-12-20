@@ -348,8 +348,8 @@
   function inView() {
     var R = S.room; if (!S.rug) return;
     var c0 = toImg(S.x, S.y), best = [S.x, S.y], bs = seen(S.x, S.y);
-    if (bs > 0.55) return;
-    for (var dy = -0.3; dy <= 0.1001; dy += 0.025) for (var dx = -0.2; dx <= 0.2001; dx += 0.05) {
+    if (bs > 0.8) return;                                    // 21 Dec: most of it must show at the start, not a strip
+    for (var dy = -0.35; dy <= 0.2501; dy += 0.025) for (var dx = -0.3; dx <= 0.3001; dx += 0.05) {
       var f = toFloor(c0[0] + dx * R.W, c0[1] + dy * R.H); if (!f) continue;
       var sc = seen(f[0], f[1]) - 0.15 * Math.hypot(dx, dy);
       if (sc > bs + 0.02) { bs = sc; best = f; }
@@ -528,7 +528,7 @@
     var f = e.target.files[0]; if (!f) return; e.target.value = '';
     var url = URL.createObjectURL(f); loadImg(url).then(function (img) { return openPhoto(img, f); });
   });
-  function setRug(r) { return loadRug(r).then(function () { S.rug = r; if (S.room && seen(S.x, S.y) < 0.35) inView(); draw(); }); }
+  function setRug(r) { return loadRug(r).then(function () { S.rug = r; if (S.room && seen(S.x, S.y) < 0.12) inView();          // only if the new rug would be almost fully hidden draw(); }); }
   function openRoom(id) { busy(true, 'Opening the room…'); return loadImg('rooms/' + id + '.jpg').then(function (img) { return openPhoto(img, null); }); }
   window.__rugApi = { corners: function () { return corners(); }, toStage: function (p) { return toStage(p); }, openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); } };
 
