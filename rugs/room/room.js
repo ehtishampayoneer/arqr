@@ -12,7 +12,7 @@
     { id: 'tabriz-alvin-blue', name: 'Tabriz Alvin Blue', w: 1.60, l: 2.30, src: 'rugs/tabriz-alvin-blue.jpg', sizes: [[160, 230], [200, 290], [240, 310], [300, 400]] },
     { id: 'annabelle-grey', name: 'Annabelle Grey', w: 1.55, l: 2.25, src: 'rugs/annabelle-grey.jpg', sizes: [[155, 225]] }
   ];
-  var ROOMS = ['r1', 'r4', 'r7', 'r2', 'r3', 'r5', 'r6'];
+  var ROOMS = ['r1', 'r4', 'r7', 'r3', 'r6'];          // 21 Dec: r2 and r5 show almost no floor, so the rug hardly shows
   var $ = function (s) { return document.querySelector(s); };
   var view = $('#view'), vg = view.getContext('2d');
   var S = { room: null, rug: null, x: 0, y: 0, a: 0, before: false, cmp: false, split: 0.5, other: null };
@@ -271,7 +271,10 @@
       S.room.mpp = mpp; S.room.P = P;
       startSpot();
       view.width = W; view.height = H;
-      busy(false); $('#hint').hidden = false; S.active = false;
+      busy(false); var hn = $('#hint');
+      // 21 Dec: a photo with only a strip of floor: the rug is right but hardly shows. Say how to take a better photo.
+      hn.textContent = seen(S.x, S.y) < 0.25 ? 'Only a little floor shows in this photo · for the best view, take it from further back' : 'Drag the rug to move it · turn it with ⟳';
+      hn.hidden = false; S.active = false;
       draw();
     }).catch(function (e) { console.error(e); busy(true, 'We could not find the floor in this photo. Try a photo with more of the floor in view.'); });
   }

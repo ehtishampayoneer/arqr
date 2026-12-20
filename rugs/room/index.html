@@ -48,7 +48,7 @@
   .handle svg { width: 22px; height: 22px; }
   .handle[hidden], .tag[hidden] { display: none; }
   .tag { position: absolute; transform: translate(-50%, -50%); background: rgba(20,18,16,.78); color: #fff; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; pointer-events: none; z-index: 4; white-space: nowrap; transition: opacity .3s; }
-  .hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(20,18,16,.75); color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 999px; pointer-events: none; white-space: nowrap; z-index: 3; }
+  .hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(20,18,16,.75); color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 999px; pointer-events: none; z-index: 3; max-width: calc(100% - 24px); width: max-content; text-align: center; }
   .hint[hidden] { display: none; }
   aside { min-height: 0; min-width: 0; overflow-y: auto; }
   h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin: 2px 0 8px; }
@@ -114,6 +114,6 @@
   <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=26"></script>
+<script src="room.js?v=27"></script>
 </body>
 </html>
