@@ -472,7 +472,7 @@
     var ids = Object.keys(pts);
     if (ids.length >= 2) {
       var a = pts[ids[0]], b = pts[ids[1]];
-      gest = { kind: 'twist', ang: Math.atan2(b[1] - a[1], b[0] - a[0]), a: S.a };
+      gest = { kind: 'twist', ang: Math.atan2(b[1] - a[1], b[0] - a[0]), a: S.a, seen: seen(S.x, S.y) };
     } else if (ids.length === 1) gest = { kind: 'move', p: pts[ids[0]], x: S.x, y: S.y };
     else gest = null;
   }
@@ -485,12 +485,15 @@
     if (gest.kind === 'move') {
       // 20 Dec: the rug only goes where a shopper can still see most of it: not behind a sofa, not past the walls
       var nx = gest.x + f[0] - gest.p[0], ny = gest.y + f[1] - gest.p[1];
-      if (seen(nx, ny) >= 0.35) { S.x = nx; S.y = ny; }
+      // 21 Dec: in a room with little floor in view the rug may start mostly hidden; a move is then allowed whenever
+      // it doesn't hide MORE of it (it used to be stuck, as every spot was under the 35% bar)
+      var bar = Math.min(0.35, seen(S.x, S.y) - 0.02);
+      if (seen(nx, ny) >= bar) { S.x = nx; S.y = ny; }
       else {                                                  // slide along the edge instead of stopping dead
-        if (seen(nx, S.y) >= 0.35) S.x = nx; else if (seen(S.x, ny) >= 0.35) S.y = ny;
+        if (seen(nx, S.y) >= bar) S.x = nx; else if (seen(S.x, ny) >= bar) S.y = ny;
       }
     }
-    else { var ids = Object.keys(pts), a = pts[ids[0]], b = pts[ids[1]], was = S.a; S.a = gest.a + Math.atan2(b[1] - a[1], b[0] - a[0]) - gest.ang; if (seen(S.x, S.y) < 0.25) S.a = was; }
+    else { var ids = Object.keys(pts), a = pts[ids[0]], b = pts[ids[1]], was = S.a; S.a = gest.a + Math.atan2(b[1] - a[1], b[0] - a[0]) - gest.ang; if (seen(S.x, S.y) < Math.min(0.25, gest.seen - 0.02)) S.a = was; }
     schedule();
   });
   ['pointerup', 'pointercancel'].forEach(function (ev) { view.addEventListener(ev, function (e) { delete pts[e.pointerId]; startGesture(); if (!gest) { view.classList.remove('drag'); busyOff(); } }); });
@@ -498,9 +501,9 @@
   var hd = $('#handle'), turn = null;
   hd.addEventListener('pointerdown', function (e) {
     var f = floorAt(e); if (!f) return; e.preventDefault(); e.stopPropagation();
-    turn = { ang: angleOf(f), a: S.a }; try { hd.setPointerCapture(e.pointerId); } catch (x) {} busyOn(); schedule();
+    turn = { ang: angleOf(f), a: S.a, seen: seen(S.x, S.y) }; try { hd.setPointerCapture(e.pointerId); } catch (x) {} busyOn(); schedule();
   });
-  hd.addEventListener('pointermove', function (e) { if (!turn) return; var f = floorAt(e); if (!f) return; var was = S.a; S.a = turn.a + angleOf(f) - turn.ang; if (seen(S.x, S.y) < 0.25) S.a = was; schedule(); });
+  hd.addEventListener('pointermove', function (e) { if (!turn) return; var f = floorAt(e); if (!f) return; var was = S.a; S.a = turn.a + angleOf(f) - turn.ang; if (seen(S.x, S.y) < Math.min(0.25, turn.seen - 0.02)) S.a = was; schedule(); });
   ['pointerup', 'pointercancel'].forEach(function (ev) { hd.addEventListener(ev, function () { turn = null; busyOff(); }); });
   // the mouse wheel turns it on a computer
   $('#stage').addEventListener('wheel', function (e) { if (!S.room) return; e.preventDefault(); busyOn(); S.a += (e.deltaY > 0 ? 1 : -1) * Math.min(0.12, Math.abs(e.deltaY) * 0.002); schedule(); busyOff(); }, { passive: false });
