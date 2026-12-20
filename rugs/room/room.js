@@ -8,13 +8,14 @@
   var PARSER = 'https://ehtishampayoneer--arqr-roomseg-parser-web.modal.run';
   var SCALER = 'https://ehtishampayoneer--arqr-roomscale-scale-web.modal.run';
   var RUGS = [
-    { id: 'tabriz-alvin-blue', name: 'Tabriz Alvin Blue', w: 1.60, l: 2.30, src: 'rugs/tabriz-alvin-blue.jpg' },
-    { id: 'annabelle-grey', name: 'Annabelle Grey', w: 1.55, l: 2.25, src: 'rugs/annabelle-grey.jpg' }
+    // sizes = the sizes the store sells (w x l, cm), from the product page (runners are a different picture: not here)
+    { id: 'tabriz-alvin-blue', name: 'Tabriz Alvin Blue', w: 1.60, l: 2.30, src: 'rugs/tabriz-alvin-blue.jpg', sizes: [[160, 230], [200, 290], [240, 310], [300, 400]] },
+    { id: 'annabelle-grey', name: 'Annabelle Grey', w: 1.55, l: 2.25, src: 'rugs/annabelle-grey.jpg', sizes: [[155, 225]] }
   ];
   var ROOMS = ['r1', 'r4', 'r7', 'r2', 'r3', 'r5', 'r6'];
   var $ = function (s) { return document.querySelector(s); };
   var view = $('#view'), vg = view.getContext('2d');
-  var S = { room: null, rug: null, x: 0, y: 0, a: 0, before: false };
+  var S = { room: null, rug: null, x: 0, y: 0, a: 0, before: false, cmp: false, split: 0.5, other: null };
   window.__rug = S;                                   // for tests
 
   function busy(on, txt) { $('#busy').hidden = !on; if (txt) $('#busyText').textContent = txt; }
@@ -372,17 +373,38 @@
   }
 
   /* ------------------------------------------------------------------ draw */
-  var out = null;
+  var out = null, out2 = null;
   function draw() {
     var R = S.room; if (!R || !S.rug) return;
     if (!out || out.width !== R.W || out.height !== R.H) out = new ImageData(new Uint8ClampedArray(R.pdata.data), R.W, R.H);
     var od = out.data, pdd = R.pdata.data; od.set(pdd);
     if (!S.before) paintRug(od);
+    if (S.cmp && !S.before) {
+      // 21 Dec: left of the line = the room before, or the other rug at the same spot; right = this rug
+      if (!out2 || out2.width !== R.W || out2.height !== R.H) out2 = new ImageData(new Uint8ClampedArray(pdd.length), R.W, R.H);
+      var o2 = out2.data; o2.set(pdd);
+      if (S.other && S.other.levels) { var keep = S.rug; S.rug = S.other; paintRug(o2); S.rug = keep; }
+      var sx = Math.round(S.split * R.W);
+      for (var yy = 0; yy < R.H; yy++) { var r0 = yy * R.W * 4; od.set(o2.subarray(r0, r0 + sx * 4), r0); }
+    }
     vg.putImageData(out, 0, 0);
     if (S.active && !S.before) outline();
     var sz = $('#size'); sz.hidden = false; sz.textContent = S.rug.name + ' · ' + Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm';
     if (/[?&]debug=1/.test(location.search) && S.room) { var g = S.room.geo; sz.textContent += ' · cam ' + g.camH.toFixed(2) + ' m · lens ' + (g.f / Math.max(S.room.W, S.room.H)).toFixed(2) + ' · ' + (S.scale ? S.scale.from : 'guess') + (S.metricFloor ? ' · tilt ' + S.metricFloor.tiltDeg.toFixed(1) + '° · fit ' + Math.round(S.metricFloor.inliers * 100) + '%' : ''); }
-    overlay();
+    overlay(); cmpUi();
+  }
+  function cmpUi() {
+    var on = S.cmp && S.room && !S.before;
+    ['#split', '#cmpL', '#cmpR'].forEach(function (k) { $(k).hidden = !on; });
+    $('#cmp').classList.toggle('on', S.cmp);
+    if (!on) return;
+    var top = toStage([S.split * S.room.W, 0]), sp = $('#split'); sp.style.left = top[0] + 'px';
+    var cr = view.getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+    sp.style.top = (cr.top - sr.top) + 'px'; sp.style.bottom = (sr.bottom - cr.bottom) + 'px';
+    var L = $('#cmpL'), Rr = $('#cmpR');
+    L.style.left = Math.max(cr.left - sr.left + 8, top[0] - L.offsetWidth - 10) + 'px';
+    Rr.style.left = Math.min(cr.right - sr.left - Rr.offsetWidth - 8, top[0] + 10) + 'px';
+    Rr.textContent = S.rug.name;
   }
   function corners() {
     var D = dims(S.x, S.y), ca = Math.cos(S.a), sa = Math.sin(S.a), hw = D[0] / 2, hl = D[1] / 2;
@@ -531,11 +553,65 @@
     var f = e.target.files[0]; if (!f) return; e.target.value = '';
     var url = URL.createObjectURL(f); loadImg(url).then(function (img) { return openPhoto(img, f); });
   });
-  function setRug(r) { return loadRug(r).then(function () { S.rug = r; if (S.room && seen(S.x, S.y) < 0.12) inView(); draw(); }); }   // keeps its spot: moves only if the new rug would be almost fully hidden
+  function setRug(r) { return loadRug(r).then(function () { S.rug = r; sizes(r); if (S.cmp) others(); if (S.room && seen(S.x, S.y) < 0.12) inView(); draw(); }); }   // keeps its spot: moves only if the new rug would be almost fully hidden
   function openRoom(id) { busy(true, 'Opening the room…'); return loadImg('rooms/' + id + '.jpg').then(function (img) { return openPhoto(img, null); }); }
+  /* ------------------------------------------------------------------ 21 Dec: the toolbar (size, compare, save, share, live AR) */
+  function cm(r) { return Math.round(r.l * 100) + ' × ' + Math.round(r.w * 100) + ' cm'; }
+  function sizes(r) {
+    var sel = $('#sz');
+    sel.innerHTML = r.sizes.map(function (z, i) { var on = Math.round(r.w * 100) === z[0] && Math.round(r.l * 100) === z[1]; return '<option value="' + i + '"' + (on ? ' selected' : '') + '>' + z[1] + ' × ' + z[0] + ' cm</option>'; }).join('');
+    sel.disabled = r.sizes.length < 2;
+    var ar = $('#ar'); ar.hidden = !r.ar; if (r.ar) ar.href = r.ar;
+  }
+  $('#sz').addEventListener('change', function () { var z = S.rug.sizes[+this.value]; S.rug.w = z[0] / 100; S.rug.l = z[1] / 100; busyOn(); draw(); busyOff(); });
+  function others() {
+    var sel = $('#cmpWith'), cur = sel.value;
+    sel.innerHTML = '<option value="">Before</option>' + RUGS.filter(function (r) { return r !== S.rug; }).map(function (r) { return '<option value="' + r.id + '">' + r.name + '</option>'; }).join('');
+    if ([].some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
+    S.other = RUGS.filter(function (r) { return r.id === sel.value; })[0] || null;
+  }
+  $('#cmpWith').addEventListener('change', function () {
+    var r = RUGS.filter(function (x) { return x.id === this.value; }, this)[0] || null;
+    (r ? loadRug(r) : Promise.resolve()).then(function () { S.other = r; draw(); });
+  });
+  $('#cmp').addEventListener('click', function () { S.cmp = !S.cmp; if (S.cmp) { S.split = 0.5; others(); } draw(); });
+  var sp = $('#split'), sdrag = false;
+  sp.addEventListener('pointerdown', function (e) { sdrag = true; e.preventDefault(); e.stopPropagation(); try { sp.setPointerCapture(e.pointerId); } catch (x) {} });
+  sp.addEventListener('pointermove', function (e) { if (!sdrag) return; var r = view.getBoundingClientRect(); S.split = Math.max(0.02, Math.min(0.98, (e.clientX - r.left) / r.width)); schedule(); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { sp.addEventListener(ev, function () { sdrag = false; }); });
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 2600); }
+  // the picture to keep or send: the room with the rug, its name and real size written under it
+  function picture() {
+    return new Promise(function (ok) {
+      var was = S.active; S.active = false; draw();
+      var W = view.width, H = view.height, bar = Math.round(Math.max(40, W / 22)), c = canvasOf(W, H + bar), g = c.getContext('2d');
+      g.drawImage(view, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, H, W, bar);
+      g.fillStyle = '#1f1d1a'; g.font = '600 ' + Math.round(bar * 0.42) + 'px -apple-system, Segoe UI, sans-serif'; g.textBaseline = 'middle';
+      g.fillText(S.rug.name + '  ·  ' + cm(S.rug) + (S.cmp ? '  (right)' + (S.other ? '  ·  left: ' + S.other.name + ' ' + cm(S.other) : '  ·  left: before') : ''), bar * 0.4, H + bar / 2);
+      g.fillStyle = '#6f6a62'; g.textAlign = 'right'; g.fillText('arqr360.com', W - bar * 0.4, H + bar / 2);
+      S.active = was; draw();
+      c.toBlob(function (b) { ok(b); }, 'image/jpeg', 0.9);
+    });
+  }
+  function fname() { return 'my-room-' + S.rug.id + '-' + Math.round(S.rug.l * 100) + 'x' + Math.round(S.rug.w * 100) + '.jpg'; }
+  function download(b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }
+  $('#save').addEventListener('click', function () { if (!S.room) return; picture().then(function (b) { download(b); toast('Saved to your downloads'); }); });
+  $('#share').addEventListener('click', function () {
+    if (!S.room) return;
+    picture().then(function (b) {
+      var f = new File([b], fname(), { type: 'image/jpeg' }), text = S.rug.name + ', ' + cm(S.rug) + ', in my room';
+      if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: S.rug.name, text: text }).catch(function () {});
+      download(b); toast('Picture saved: attach it to a message or email');
+    });
+  });
   window.__rugApi = { corners: function () { return corners(); }, toStage: function (p) { return toStage(p); }, openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); } };
 
   fetch(PARSER + '/warm').catch(function () {});
   var q = new URLSearchParams(location.search);
-  setRug(RUGS[0]).then(function () { openRoom(q.get('room') || 'r1'); });
+  // a shop's "see it in my room" button can open the right rug and size: ?rug=tabriz-alvin-blue&size=290x200
+  var first = RUGS.filter(function (r) { return r.id === q.get('rug'); })[0] || RUGS[0];
+  var zq = (q.get('size') || '').match(/(\d+)\s*x\s*(\d+)/i);
+  if (zq) { var a1 = Math.min(+zq[1], +zq[2]), b1 = Math.max(+zq[1], +zq[2]); first.sizes.forEach(function (z) { if (z[0] === a1 && z[1] === b1) { first.w = a1 / 100; first.l = b1 / 100; } }); }
+  [].forEach.call($('#rugs').children, function (x) { x.classList.toggle('on', RUGS[+x.dataset.i] === first); });
+  setRug(first).then(function () { openRoom(q.get('room') || 'r1'); });
 })();

@@ -23,11 +23,25 @@
   .spin { width: 34px; height: 34px; border: 3px solid #d6cfc4; border-top-color: var(--acc); border-radius: 50%; animation: s 0.9s linear infinite; }
   @keyframes s { to { transform: rotate(360deg); } }
   .chip { position: absolute; left: 12px; top: 12px; background: rgba(255,255,255,.94); border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.12); pointer-events: none; z-index: 3; }
-  .tools { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(255,255,255,.94); border-radius: 999px; padding: 5px; box-shadow: 0 2px 12px rgba(0,0,0,.16); z-index: 3; }
+  .tools { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; background: rgba(255,255,255,.94); border-radius: 999px; padding: 5px; box-shadow: 0 2px 12px rgba(0,0,0,.16); z-index: 3; }
   .tools button, .tools label { border: 0; background: transparent; border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink); white-space: nowrap; display: flex; align-items: center; gap: 6px; }
   .tools .main { background: var(--ink); color: #fff; }
   .tools button:hover { background: #f0ece5; }
   .tools .main:hover { background: #000; }
+  .tools button.on { background: var(--acc); color: #fff; }
+  .tools select { border: 0; background: #f0ece5; border-radius: 999px; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .tools svg { flex: none; }
+  .tools .sep { width: 1px; background: var(--line); margin: 6px 2px; flex: none; }
+  /* compare: a line across the photo; drag it. Left = before (or another rug), right = this rug */
+  .split { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; z-index: 4; touch-action: none; display: flex; justify-content: center; }
+  .split::before { content: ''; width: 3px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.4); }
+  .split b { position: absolute; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .split[hidden], .cmpl[hidden] { display: none; }
+  .cmpl { position: absolute; top: 52px; z-index: 3; background: rgba(20,18,16,.75); color: #fff; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; pointer-events: auto; }
+  .cmpl select { background: transparent; color: #fff; border: 0; font: inherit; cursor: pointer; }
+  .cmpl select option { color: var(--ink); }
+  .toast { position: absolute; left: 50%; bottom: 70px; transform: translateX(-50%); background: rgba(20,18,16,.85); color: #fff; font-size: 13px; padding: 8px 14px; border-radius: 999px; z-index: 6; pointer-events: none; }
+  .toast[hidden] { display: none; }
   /* on the rug itself: a turn handle at one corner and its size while it moves */
   .handle { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.3); display: flex; align-items: center; justify-content: center; cursor: grab; z-index: 4; touch-action: none; }
   .handle svg { width: 22px; height: 22px; }
@@ -70,9 +84,19 @@
     <div class="tag" id="tag" hidden></div>
     <div class="tools">
       <label class="main" for="file"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Your room</label>
-      <button type="button" id="rot90" title="Turn 90°">Turn 90°</button>
+      <select id="sz" title="Rug size" aria-label="Rug size"></select>
+      <button type="button" id="rot90" title="Turn the rug a quarter turn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>Turn</button>
+      <button type="button" id="cmp" title="Compare: before and after, or two rugs side by side"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/></svg>Compare</button>
       <button type="button" id="before" title="Hold to see the room without the rug">Before</button>
+      <span class="sep"></span>
+      <button type="button" id="save" title="Save this picture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Save</button>
+      <button type="button" id="share" title="Send this picture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.9l7.6-4.3M8.2 13.1l7.6 4.3"/></svg>Share</button>
+      <a class="main" id="ar" hidden style="text-decoration:none;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>Live in AR</a>
     </div>
+    <div class="split" id="split" hidden><b>⇆</b></div>
+    <div class="cmpl" id="cmpL" hidden><select id="cmpWith"></select></div>
+    <div class="cmpl" id="cmpR" hidden></div>
+    <div class="toast" id="toast" hidden></div>
     <div class="busy" id="busy"><div class="spin"></div><div id="busyText">Loading…</div></div>
   </div>
   <aside>
@@ -85,6 +109,6 @@
   <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=21"></script>
+<script src="room.js?v=22"></script>
 </body>
 </html>
