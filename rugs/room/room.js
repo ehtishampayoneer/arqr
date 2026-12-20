@@ -280,6 +280,19 @@
     return [[A / det, -(b * k - c * h) / det, (b * f - c * e) / det], [B / det, (a * k - c * g) / det, -(a * f - c * d) / det], [C / det, -(a * h - b * g) / det, (a * e - b * d) / det]];
   }
   function toFloor(u, v) { var m = S.room.Hi, w = m[2][0] * u + m[2][1] * v + m[2][2]; if (Math.abs(w) < 1e-12) return null; return [(m[0][0] * u + m[0][1] * v + m[0][2]) / w, (m[1][0] * u + m[1][1] * v + m[1][2]) / w]; }
+  /* 21 Dec 2026: how the rug keeps its size as it moves.
+     A real rug shrinks on screen exactly as fast as the floor does. One photo can't measure a room exactly, so the
+     far floor is often shrunk too much, and a rug pushed back turned into a strip. The rug is now true size where it is
+     first placed (calibrated against the sofa, table, people) and, as it moves back or forward, it only grows or shrinks
+     GENTLY: on screen it changes by about the square root of what the full perspective would do. It always lies flat on
+     the floor, in the floor's perspective, and the size tag always shows its real size. */
+  var GENTLE = 0.55;                                       // 0 = full perspective, 1 = same size everywhere
+  function grow(x, y) {
+    if (!S.d0) return 1;
+    var d = Math.max(0.3, Math.hypot(x, y));
+    return Math.max(0.7, Math.min(2.2, Math.pow(d / S.d0, GENTLE)));
+  }
+  function dims(x, y) { var k = grow(x, y); return [S.rug.w * k, S.rug.l * k]; }
   function toImg(x, y) { var m = S.room.Hm, w = m[2][0] * x + m[2][1] * y + m[2][2]; return [(m[0][0] * x + m[0][1] * y + m[0][2]) / w, (m[1][0] * x + m[1][1] * y + m[1][2]) / w]; }
   // first spot, like a shopper would put it: on the rug already there (lined up with it), else under the
   // coffee table, else in the middle of the floor in view
@@ -290,13 +303,14 @@
   }
   function startSpot() {
     var R = S.room, P = R.P, n = P.w * P.h, f = null;
+    S.d0 = 0;
     var rugPx = labelPts(28);
     if (rugPx.length > n * 0.02) {
       var fl = rugPx.map(function (p) { return toFloor(p[0], p[1]); }).filter(Boolean), mx = 0, my = 0;
       fl.forEach(function (q) { mx += q[0]; my += q[1]; }); mx /= fl.length; my /= fl.length;
       var sxx = 0, syy = 0, sxy = 0; fl.forEach(function (q) { var dx = q[0] - mx, dy = q[1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
       S.x = mx; S.y = my; S.a = 0.5 * Math.atan2(2 * sxy, sxx - syy) - Math.PI / 2;   // the long side along the old rug's long side
-      S.from = 'old rug'; return;
+      S.from = 'old rug'; S.d0 = Math.max(0.8, Math.hypot(S.x, S.y)); return;
     }
     var tab = labelPts(64); if (tab.length < n * 0.01) tab = labelPts(15).filter(function (p) { return p[1] > R.H * 0.45; });
     if (tab.length > n * 0.005) {
@@ -317,13 +331,14 @@
     // the long side across the photo, the way rugs are usually laid in front of a sofa
     var a = toImg(S.x - 0.5, S.y), b = toImg(S.x + 0.5, S.y), c = toImg(S.x, S.y - 0.5), d = toImg(S.x, S.y + 0.5);
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) > Math.hypot(c[0] - d[0], c[1] - d[1])) S.a = Math.PI / 2;
-    inView();
+    S.d0 = 0; inView();
+    S.d0 = Math.max(0.8, Math.hypot(S.x, S.y));             // true size here; gentle change away from here
   }
   // how much of the rug a shopper would actually see here: points inside the photo and on visible floor
   function seen(x, y) {
-    var R = S.room, rug = S.rug, ca = Math.cos(S.a), sa = Math.sin(S.a), n = 0, hit = 0;
+    var R = S.room, D = dims(x, y), ca = Math.cos(S.a), sa = Math.sin(S.a), n = 0, hit = 0;
     for (var gy = 0; gy < 9; gy++) for (var gx = 0; gx < 7; gx++) {
-      var lx = ((gx + 0.5) / 7 - 0.5) * rug.w, ly = ((gy + 0.5) / 9 - 0.5) * rug.l, p = toImg(x + lx * ca - ly * sa, y + lx * sa + ly * ca); n++;
+      var lx = ((gx + 0.5) / 7 - 0.5) * D[0], ly = ((gy + 0.5) / 9 - 0.5) * D[1], p = toImg(x + lx * ca - ly * sa, y + lx * sa + ly * ca); n++;
       if (p[0] < 0 || p[1] < 0 || p[0] >= R.W || p[1] >= R.H) continue;
       if (R.place[Math.floor(p[1]) * R.W + Math.floor(p[0])] > 0.5) hit++;
     }
@@ -370,7 +385,7 @@
     overlay();
   }
   function corners() {
-    var ca = Math.cos(S.a), sa = Math.sin(S.a), hw = S.rug.w / 2, hl = S.rug.l / 2;
+    var D = dims(S.x, S.y), ca = Math.cos(S.a), sa = Math.sin(S.a), hw = D[0] / 2, hl = D[1] / 2;
     return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (c) { var lx = c[0] * hw, ly = c[1] * hl; return toImg(S.x + lx * ca - ly * sa, S.y + lx * sa + ly * ca); });
   }
   // while it moves: a thin dashed outline, so the shopper sees the whole rug even where furniture hides it
@@ -386,9 +401,9 @@
   }
   // the middle of the part of the rug that shows (for the size tag)
   function visibleCentre() {
-    var R = S.room, rug = S.rug, ca = Math.cos(S.a), sa = Math.sin(S.a), sx = 0, sy = 0, n = 0;
+    var R = S.room, D = dims(S.x, S.y), ca = Math.cos(S.a), sa = Math.sin(S.a), sx = 0, sy = 0, n = 0;
     for (var gy = 0; gy < 9; gy++) for (var gx = 0; gx < 7; gx++) {
-      var lx = ((gx + 0.5) / 7 - 0.5) * rug.w, ly = ((gy + 0.5) / 9 - 0.5) * rug.l, p = toImg(S.x + lx * ca - ly * sa, S.y + lx * sa + ly * ca);
+      var lx = ((gx + 0.5) / 7 - 0.5) * D[0], ly = ((gy + 0.5) / 9 - 0.5) * D[1], p = toImg(S.x + lx * ca - ly * sa, S.y + lx * sa + ly * ca);
       if (p[0] < 0 || p[1] < 0 || p[0] >= R.W || p[1] >= R.H || R.place[Math.floor(p[1]) * R.W + Math.floor(p[0])] <= 0.5) continue;
       sx += p[0]; sy += p[1]; n++;
     }
@@ -404,7 +419,7 @@
     t.textContent = Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm'; t.hidden = !S.active;
   }
   function paintRug(od) {
-    var R = S.room, rug = S.rug, W = R.W, H = R.H, hw = rug.w / 2, hl = rug.l / 2, ca = Math.cos(S.a), sa = Math.sin(S.a);
+    var R = S.room, rug = S.rug, D = dims(S.x, S.y), W = R.W, H = R.H, hw = D[0] / 2, hl = D[1] / 2, ca = Math.cos(S.a), sa = Math.sin(S.a);
     var SH = 0.025;                                  // contact shadow reach (m)
     // corners -> pixel box
     var xs = [], ys = [];
@@ -413,10 +428,10 @@
     });
     var u0 = Math.max(0, Math.floor(Math.min.apply(null, xs)) - 1), u1 = Math.min(W - 1, Math.ceil(Math.max.apply(null, xs)) + 1);
     var v0 = Math.max(0, Math.floor(Math.min.apply(null, ys)) - 1), v1 = Math.min(H - 1, Math.ceil(Math.max.apply(null, ys)) + 1);
-    var m = R.Hi, L0 = rug.levels[0], tpm = L0.w / rug.w;                 // texels per metre (top level)
+    var m = R.Hi, L0 = rug.levels[0], tpm = L0.w / D[0];                 // texels per metre (top level)
     for (var v = v0; v <= v1; v++) {
       var mp = R.mpp[v], lev = Math.max(0, Math.min(rug.levels.length - 1, Math.floor(Math.log2(Math.max(1, mp * tpm))))), T = rug.levels[lev];
-      var sx = T.w / rug.w, sy = T.h / rug.l;
+      var sx = T.w / D[0], sy = T.h / D[1];
       for (var u = u0; u <= u1; u++) {
         var i = v * W + u, pl = R.place[i]; if (pl < 0.02) continue;
         var uu = u + 0.5, vv = v + 0.5, w = m[2][0] * uu + m[2][1] * vv + m[2][2]; if (Math.abs(w) < 1e-12) continue;
@@ -513,7 +528,7 @@
     var f = e.target.files[0]; if (!f) return; e.target.value = '';
     var url = URL.createObjectURL(f); loadImg(url).then(function (img) { return openPhoto(img, f); });
   });
-  function setRug(r) { return loadRug(r).then(function () { S.rug = r; if (S.room) inView(); draw(); }); }
+  function setRug(r) { return loadRug(r).then(function () { S.rug = r; if (S.room && seen(S.x, S.y) < 0.35) inView(); draw(); }); }
   function openRoom(id) { busy(true, 'Opening the room…'); return loadImg('rooms/' + id + '.jpg').then(function (img) { return openPhoto(img, null); }); }
   window.__rugApi = { corners: function () { return corners(); }, toStage: function (p) { return toStage(p); }, openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); } };
 
