@@ -273,7 +273,7 @@
       view.width = W; view.height = H;
       busy(false); var hn = $('#hint');
       // 21 Dec: a photo with only a strip of floor: the rug is right but hardly shows. Say how to take a better photo.
-      hn.textContent = seen(S.x, S.y) < 0.25 ? 'Only a little floor shows in this photo · for the best view, take it from further back' : 'Drag the rug to move it · turn it with ⟳';
+      hn.textContent = file && seen(S.x, S.y) < 0.25 ? 'Only a little floor shows in this photo · for the best view, take it from further back' : 'Drag the rug to move it · turn it with ⟳';
       hn.hidden = false; S.active = false;
       draw();
     }).catch(function (e) { console.error(e); busy(true, 'We could not find the floor in this photo. Try a photo with more of the floor in view.'); });
