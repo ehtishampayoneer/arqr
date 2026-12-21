@@ -62,7 +62,8 @@
   var scaleAsk = Promise.resolve(null);
   // 21 Dec: our own sample rooms never change, so the AI's answers for them are saved (rooms/<id>.json: exactly what the
   // two servers replied). They open at once; if a saved answer is missing, the AI is asked as for any photo.
-  function saved(id) { return fetch('rooms/' + id + '.json').then(function (r) { if (!r.ok) throw new Error('no saved answer'); return r.json(); }); }
+  var early = {};                                     // asked for as soon as a room is picked, not after its photo has arrived
+  function saved(id) { var p = early[id]; if (p) { delete early[id]; return p; } return fetch('rooms/' + id + '.json').then(function (r) { if (!r.ok) throw new Error('no saved answer'); return r.json(); }); }
   function parse(photo, id) {
     if (id) return saved(id).then(unpack).catch(function () { return parse(photo); });
     var k = Math.min(1, 1280 / Math.max(photo.width, photo.height)), c = canvasOf(Math.round(photo.width * k), Math.round(photo.height * k));
@@ -660,8 +661,8 @@
   function setRug(r) { return loadRug(r).then(function () { S.rug = r; sizes(r); if (S.cmp) others(); if (S.room && seen(S.x, S.y) < 0.12) inView(); draw(); }); }   // keeps its spot: moves only if the new rug would be almost fully hidden
   var asked = null;
   function openRoom(id) {
+    if (ROOMS.indexOf(id) >= 0) { early[id] = saved(id); early[id].catch(function () {}); }   // alongside the photo, used by parse()
     asked = id; markRoom(id); busy(true, 'Opening the room…');
-    if (ROOMS.indexOf(id) >= 0) saved(id).catch(function () {});   // fetched alongside the photo (the browser keeps it)
     return loadImg('rooms/' + id + '.jpg').then(function (img) { if (asked === id) return openPhoto(img, null, ROOMS.indexOf(id) >= 0 ? id : null); });
   }
   /* ------------------------------------------------------------------ 21 Dec: the toolbar (size, compare, save, share, live AR) */

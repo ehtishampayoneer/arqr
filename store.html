@@ -483,6 +483,7 @@
     .pager{grid-column:1/-1;grid-row:3;align-self:start}
     .shot{flex:none;aspect-ratio:var(--shot,3/2)}
     .grid.fill .shot img{object-fit:cover}
+    .shot img.sq{object-fit:cover;object-position:50% 64%}   /* square rug photos: only empty backdrop is trimmed */
     .meta{flex:1}
     .brand-figure{min-height:200px}
     .brand-figure img{position:absolute;inset:0}
@@ -862,7 +863,7 @@ function render(){
   /* the product photograph, which covers the line art once it loads */
   [].forEach.call(gridEl.querySelectorAll('.shot'), function(shot, k){
     var it = slice[k], probe = new Image();
-    probe.onload = function(){ var soft = document.createElement('i'); soft.className = 'soft'; soft.style.backgroundImage = 'url("' + probe.src + '")'; probe.alt = it.n; shot.appendChild(soft); shot.appendChild(probe); };
+    probe.onload = function(){ var soft = document.createElement('i'); soft.className = 'soft'; soft.style.backgroundImage = 'url("' + probe.src + '")'; probe.alt = it.n; if (shop.slug === 'terra' && probe.naturalWidth === probe.naturalHeight) probe.className = 'sq'; shot.appendChild(soft); shot.appendChild(probe); };
     probe.src = 'assets/shops/' + shop.slug + '/' + it.f + '.webp' + V;
   });
 
