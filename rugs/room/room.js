@@ -642,14 +642,14 @@
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { bf.addEventListener(ev, function () { if (S.before) { S.before = false; draw(); } }); });
 
   /* ------------------------------------------------------------------ choosers */
-  $('#rugs').innerHTML = RUGS.map(function (r, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '><img src="' + r.src.replace(/\.\w+$/, '_t.jpg') + '" alt="' + r.name + '"><span>' + r.name + '<br>' + Math.round(r.l * 100) + ' × ' + Math.round(r.w * 100) + ' cm</span></button>'; }).join('');
+  $('#rugs').innerHTML = RUGS.map(function (r, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '><img src="' + r.src.replace(/\.\w+$/, '_t.jpg') + '" fetchpriority="low" alt="' + r.name + '"><span>' + r.name + '<br>' + Math.round(r.l * 100) + ' × ' + Math.round(r.w * 100) + ' cm</span></button>'; }).join('');
   $('#rugs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
     setRug(RUGS[+b.dataset.i]);
   });
   function markRoom(id) { [].forEach.call($('#rooms').children, function (x) { x.classList.toggle('on', x.dataset.r === id); }); }   // none: the shopper's own photo
-  $('#rooms').innerHTML = ROOMS.map(function (r, i) { return '<button type="button" data-r="' + r + '"' + (i ? '' : ' class="on"') + '><img src="rooms/' + r + '_t.jpg" alt="Sample room"></button>'; }).join('');
+  $('#rooms').innerHTML = ROOMS.map(function (r, i) { return '<button type="button" data-r="' + r + '"' + (i ? '' : ' class="on"') + '><img src="rooms/' + r + '_t.jpg" fetchpriority="low" alt="Sample room"></button>'; }).join('');
   $('#rooms').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     openRoom(b.dataset.r);
