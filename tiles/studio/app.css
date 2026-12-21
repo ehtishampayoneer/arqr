@@ -306,3 +306,15 @@ model-viewer{width:100%;height:min(62vh,520px);background:var(--soft);border-rad
   .room-strip .rs.own .ownpic svg{width:18px;height:18px}
   .room-strip .rs.own span{display:block;position:absolute;left:32px;top:9px;margin:0;color:#fff;font-size:11.5px;font-weight:600;max-width:58px}
 }
+
+/* 21 Dec 2026: phones - the photo box hugs the photo (it was a tall box with empty bands above and below the room),
+   and the products panel takes all the space that frees */
+@media (max-width:760px){
+  .ebody{grid-template-rows:auto minmax(0,1fr)}
+  .canvas-wrap{flex:none}
+  #view,#overlay{max-height:56vh}
+  .panel{max-height:none;min-height:0}
+  .bigview .ebody{grid-template-rows:minmax(0,1fr)}
+  .bigview .canvas-wrap{flex:1}
+  .bigview #view,.bigview #overlay{max-height:100%}
+}
