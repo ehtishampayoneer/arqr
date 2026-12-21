@@ -10,8 +10,25 @@
   var RUGS = [
     // sizes = the sizes the store sells (w x l, cm), from the product page (runners are a different picture: not here)
     { id: 'tabriz-alvin-blue', name: 'Tabriz Alvin Blue', w: 1.60, l: 2.30, src: 'rugs/tabriz-alvin-blue.jpg', sizes: [[160, 230], [200, 290], [240, 310], [300, 400]] },
-    { id: 'annabelle-grey', name: 'Annabelle Grey', w: 1.55, l: 2.25, src: 'rugs/annabelle-grey.jpg', sizes: [[155, 225]] }
+    { id: 'annabelle-grey', name: 'Annabelle Grey', w: 1.55, l: 2.25, src: 'rugs/annabelle-grey.jpg', sizes: [[155, 225]] },
+    { id: 'tabriz-alvin-runner', name: 'Tabriz Alvin Blue runner', w: 0.80, l: 4.00, src: 'rugs/tabriz-alvin-runner.webp', sizes: [[80, 400]] }
   ];
+  // the sample catalogue's rugs (/terra): flat pictures made from their 3D models, sizes as listed. cut = fringe or uneven edge (see-through)
+  var TERRA = [
+    { id: 'antique-turkish-runner-carpet', name: 'Antique Turkish Runner Carpet', w: 1.00, l: 1.96, src: 'rugs/terra/antique-turkish-runner-carpet.webp', sizes: [[100, 196]], cut: true },
+    { id: 'ava-large-geometric-hand-tufted-wool-rug', name: 'Ava Large Geometric Hand Tufted Wool Rug', w: 1.60, l: 2.30, src: 'rugs/terra/ava-large-geometric-hand-tufted-wool-rug.webp', sizes: [[160, 230]], cut: true },
+    { id: 'bess-arabian-gallery-kilim-i-runner', name: 'Bess Arabian Gallery Kilim Runner', w: 1.47, l: 3.00, src: 'rugs/terra/bess-arabian-gallery-kilim-i-runner.webp', sizes: [[147, 300]], cut: true },
+    { id: 'bhadoi-rug', name: 'Bhadoi Rug', w: 1.72, l: 2.41, src: 'rugs/terra/bhadoi-rug.webp', sizes: [[172, 241]], cut: true },
+    { id: 'boho-rug', name: 'Boho Rug', w: 1.83, l: 3.00, src: 'rugs/terra/boho-rug.webp', sizes: [[183, 300]] },
+    { id: 'carpet-2', name: 'Carpet II', w: 1.68, l: 3.00, src: 'rugs/terra/carpet-2.webp', sizes: [[168, 300]], cut: true },
+    { id: 'carpet-carpet', name: 'Carpet Carpet', w: 1.96, l: 3.00, src: 'rugs/terra/carpet-carpet.webp', sizes: [[196, 300]] },
+    { id: 'fine-persian-heriz-carpet', name: 'Fine Persian Heriz Carpet', w: 2.20, l: 3.00, src: 'rugs/terra/fine-persian-heriz-carpet.webp', sizes: [[220, 300]], cut: true },
+    { id: 'game-ready-carpet', name: 'Carpet', w: 1.10, l: 1.69, src: 'rugs/terra/game-ready-carpet.webp', sizes: [[110, 169]] },
+    { id: 'persian-nain-carpet', name: 'Persian Nain Carpet', w: 2.23, l: 3.00, src: 'rugs/terra/persian-nain-carpet.webp', sizes: [[223, 300]], cut: true },
+    { id: 'persian-tabriz-pictorial-carpet', name: 'Persian Tabriz Pictorial Carpet', w: 2.18, l: 3.00, src: 'rugs/terra/persian-tabriz-pictorial-carpet.webp', sizes: [[218, 300]], cut: true },
+    { id: 'signed-persian-nain-square-carpet', name: 'Signed Persian Nain Square Carpet', w: 2.62, l: 2.88, src: 'rugs/terra/signed-persian-nain-square-carpet.webp', sizes: [[262, 288]], cut: true }
+  ];
+  if (new URLSearchParams(location.search).get('shop') === 'terra') RUGS = TERRA;   // a shop's button shows that shop's rugs only
   var ROOMS = ['r1', 'r4', 'r7', 'r2', 'r3', 'r6'];    // 21 Dec: r5 shows almost no floor, so the rug hardly shows
   var $ = function (s) { return document.querySelector(s); };
   var view = $('#view'), vg = view.getContext('2d');
@@ -496,7 +513,7 @@
         var q = i * 4;
         if (edge < 0) {                                                       // just outside: a soft contact shadow
           var dd = Math.max(-ex, 0), de = Math.max(-ey, 0), dist = Math.hypot(dd, de);
-          if (dist < SH) { var k = 1 - 0.22 * (1 - dist / SH) * (1 - dist / SH) * pl; od[q] *= k; od[q + 1] *= k; od[q + 2] *= k; }
+          if (dist < SH && !rug.cut) { var k = 1 - 0.22 * (1 - dist / SH) * (1 - dist / SH) * pl; od[q] *= k; od[q + 1] *= k; od[q + 2] *= k; }
           if (edge < -mp) continue;
         }
         var cov = Math.max(0, Math.min(1, edge / mp + 0.5)) * pl;           // smooth edge, one pixel wide
@@ -507,8 +524,14 @@
         var ax = Math.max(0, Math.min(1, tx - x0)), ay = Math.max(0, Math.min(1, ty - y0)), d = T.d;
         var a00 = (y0 * T.w + x0) * 4, a10 = (y0 * T.w + x1) * 4, a01 = (y1 * T.w + x0) * 4, a11 = (y1 * T.w + x1) * 4;
         var s = R.shade[i] * (edge < 0.008 ? 0.86 + 0.14 * Math.max(0, edge) / 0.008 : 1);  // a thin darker band = the rug's thickness
+        var w00 = (1 - ax) * (1 - ay), w10 = ax * (1 - ay), w01 = (1 - ax) * ay, w11 = ax * ay, al = 1;
+        if (rug.cut) {                                                        // see-through between the fringe threads
+          w00 *= d[a00 + 3] / 255; w10 *= d[a10 + 3] / 255; w01 *= d[a01 + 3] / 255; w11 *= d[a11 + 3] / 255; al = w00 + w10 + w01 + w11;
+          if (al < 0.01) continue;
+          w00 /= al; w10 /= al; w01 /= al; w11 /= al; cov *= al;
+        }
         for (var c = 0; c < 3; c++) {
-          var col = (d[a00 + c] * (1 - ax) + d[a10 + c] * ax) * (1 - ay) + (d[a01 + c] * (1 - ax) + d[a11 + c] * ax) * ay;
+          var col = d[a00 + c] * w00 + d[a10 + c] * w10 + d[a01 + c] * w01 + d[a11 + c] * w11;
           od[q + c] = od[q + c] * (1 - cov) + col * s * cov;
         }
       }
@@ -570,7 +593,7 @@
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { bf.addEventListener(ev, function () { if (S.before) { S.before = false; draw(); } }); });
 
   /* ------------------------------------------------------------------ choosers */
-  $('#rugs').innerHTML = RUGS.map(function (r, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '><img src="' + r.src.replace('.jpg', '_t.jpg') + '" alt="' + r.name + '"><span>' + r.name + '<br>' + Math.round(r.l * 100) + ' × ' + Math.round(r.w * 100) + ' cm</span></button>'; }).join('');
+  $('#rugs').innerHTML = RUGS.map(function (r, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '><img src="' + r.src.replace(/\.\w+$/, '_t.jpg') + '" alt="' + r.name + '"><span>' + r.name + '<br>' + Math.round(r.l * 100) + ' × ' + Math.round(r.w * 100) + ' cm</span></button>'; }).join('');
   $('#rugs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
@@ -653,5 +676,7 @@
   if (zq) { var a1 = Math.min(+zq[1], +zq[2]), b1 = Math.max(+zq[1], +zq[2]); first.sizes.forEach(function (z) { if (z[0] === a1 && z[1] === b1) { first.w = a1 / 100; first.l = b1 / 100; } }); }
   [].forEach.call($('#rugs').children, function (x) { x.classList.toggle('on', RUGS[+x.dataset.i] === first); });
   loadRug(first).catch(function () {}); var r0 = q.get('room') || 'r1'; loadImg('rooms/' + r0 + '.jpg').catch(function () {});   // both pictures at the same time
+  if (RUGS.length > 6) $('#rugs').classList.add('many');
+  var fb = $('#rugs .on'); if (fb) { fb.parentNode.scrollTop = fb.offsetTop - fb.parentNode.offsetTop - 8; fb.parentNode.scrollLeft = fb.offsetLeft - fb.parentNode.offsetLeft - 8; }
   setRug(first).then(function () { openRoom(r0); });
 })();

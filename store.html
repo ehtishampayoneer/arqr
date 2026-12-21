@@ -152,6 +152,15 @@
   .place svg{width:16px;height:16px;display:block;flex:none}
   .place:hover{filter:brightness(1.07)}
   .place:active{transform:scale(.98)}
+  /* rugs, on a computer only: the rug on a photo of the shopper's own room (phones have live AR) */
+  .place.photo{text-decoration:none}
+  .acts{display:flex;gap:8px;margin:13px 14px 14px}
+  .prod:has(.acts) .pname{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acts .place{margin:0;width:auto}
+  .acts .photo{flex:1;min-width:0}
+  .acts .phone{flex:none;width:42px;padding:0;background:transparent;color:var(--tone);box-shadow:inset 0 0 0 1.5px var(--tone)}
+  .ar-box .place.photo{width:100%;margin:18px 0 0}
+  .place.photo[hidden]{display:none}
 
   /* ---- pages ---- */
   /* one page means no pager, and an empty one still held its padding */
@@ -582,6 +591,7 @@
     <div class="ar-shot"><svg viewBox="0 0 48 48"><use id="arIcon" href="#ic-sofa"></use></svg></div>
     <h3 id="arTitle"></h3>
     <p id="arText"></p>
+    <a class="place photo" id="arPhoto" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h3l2-3h6l2 3h3v13H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.8" stroke="currentColor" stroke-width="1.8"/></svg><span>Or use a photo of your room here</span></a>
     <div class="ar-qr" id="arQr"><img id="arQrImg" src="assets/qr-novara.svg?v=99" alt=""></div>
   </div>
 </div>
@@ -791,6 +801,8 @@ function selection(){
   return list;
 }
 
+function onPhoto(){ return shop.slug === 'terra' && !isIOS && !isAndroid; }
+function photoUrl(it){ return '/rugs/room/?shop=terra&rug=' + encodeURIComponent(it.f); }
 function render(){
   var list = selection();
   var per = perPage();
@@ -805,17 +817,19 @@ function render(){
         '<svg viewBox="0 0 48 48"><use href="#' + it.i + '"></use></svg>' +
       '</div>' +
       '<div class="meta">' +
-        '<span class="pname">' + esc(it.n) + '</span>' +
+        '<span class="pname" title="' + esc(it.n) + '">' + esc(it.n) + '</span>' +
         '<span class="price">' + esc(it.p) + '</span>' +
         '<span class="dims">' + esc(it.d) + '</span>' +
       '</div>' +
-      '<button class="place" type="button" data-k="' + shop.items.indexOf(it) + '">' +
-        '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6 20.2 7v10L12 21.4 3.8 17V7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.8 7 12 11.7 20.2 7M12 11.7v9.7" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>' +
-        esc(t(shop.cta)) + '</button>' +
+      (onPhoto()
+        ? '<div class="acts"><a class="place photo" href="' + photoUrl(it) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7h3l2-3h6l2 3h3v13H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.8" stroke="currentColor" stroke-width="1.8"/></svg>' + esc(t('See it in your room')) + '</a>' +
+          '<button class="place phone" type="button" data-k="' + shop.items.indexOf(it) + '" title="See it live in AR on your phone" aria-label="See it live in AR on your phone"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6 20.2 7v10L12 21.4 3.8 17V7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.8 7 12 11.7 20.2 7M12 11.7v9.7" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button></div>'
+        : '<button class="place" type="button" data-k="' + shop.items.indexOf(it) + '">' +
+          '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6 20.2 7v10L12 21.4 3.8 17V7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3.8 7 12 11.7 20.2 7M12 11.7v9.7" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>' + esc(t(shop.cta)) + '</button>') +
     '</li>';
   }).join('');
 
-  [].forEach.call(gridEl.querySelectorAll('.place'), function(b){
+  [].forEach.call(gridEl.querySelectorAll('button.place'), function(b){
     b.addEventListener('click', function(){ place(shop.items[+b.dataset.k]); });
   });
 
@@ -955,6 +969,7 @@ function showSheet(it){
     : 'AR opens on a phone. Scan this code with your camera to load ' + esc(shop.name) +
       "'s web store on your phone, then tap <strong>" + esc(t(shop.cta)) + '</strong>.';
   document.getElementById('arQr').style.display = (isIOS || isAndroid) ? 'none' : 'block';
+  var ph = document.getElementById('arPhoto'); ph.hidden = !onPhoto(); if (onPhoto()) ph.href = photoUrl(it);
   arEl.classList.add('open');
 }
 function shut(){ arEl.classList.remove('open'); }
