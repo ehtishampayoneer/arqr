@@ -70,6 +70,13 @@
     .grid button { flex: none; width: 64px; }
     .grid span, .credit { display: none; }
     .rooms button { width: 84px; }
+    /* 21 Dec: the photo box hugs the photo (no empty bands), the choices get the space it frees */
+    .app { grid-template-rows: auto auto minmax(0, 1fr); }
+    .stage { min-height: 200px; }
+    canvas#view { max-height: 58vh; }
+    aside { overflow-y: auto; padding-top: 12px; }
+    .grid button { width: 76px; } .rooms button { width: 104px; }
+    .grid span { display: block; font-size: 10.5px; padding: 3px 5px; line-height: 1.25; }
     .tools { gap: 2px; padding: 4px; }
     .tools button, .tools label { padding: 8px 8px; }
     .tools .t { display: none; }
@@ -117,6 +124,6 @@
   <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=29"></script>
+<script src="room.js?v=30"></script>
 </body>
 </html>
