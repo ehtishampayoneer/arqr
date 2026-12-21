@@ -531,7 +531,8 @@
     var h = $('#handle'), t = $('#tag'); if (!S.room || S.before) { h.hidden = true; t.hidden = true; return; }
     var best = null, bs = -Infinity;
     corners().forEach(function (p) { if (p[0] < 0 || p[1] < 0 || p[0] > S.room.W || p[1] > S.room.H) return; var sc = p[0] + p[1]; if (sc > bs) { bs = sc; best = p; } });
-    h.hidden = !best; if (best) { var q = toStage(best); h.style.left = q[0] + 'px'; h.style.top = q[1] + 'px'; }
+    h.hidden = !best; if (best) { var q = toStage(best), st = $('#stage'), hr = h.offsetWidth / 2 + 4;   // the whole button stays on the photo, never half off its edge
+      q = [Math.max(hr, Math.min(st.clientWidth - hr, q[0])), Math.max(hr, Math.min(st.clientHeight - hr, q[1]))]; h.style.left = q[0] + 'px'; h.style.top = q[1] + 'px'; }
     var vis = visibleCentre(), c = toStage(vis || toImg(S.x, S.y)); t.style.left = c[0] + 'px'; t.style.top = c[1] + 'px';
     t.textContent = Math.round(S.rug.l * 100) + ' × ' + Math.round(S.rug.w * 100) + ' cm'; t.hidden = !S.active;
   }
