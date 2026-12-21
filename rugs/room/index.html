@@ -82,9 +82,7 @@
     canvas#view { border-radius: 14px; }
     /* more room for the choices: bigger rug and room pictures */
     .rugs button { width: 92px; } .rooms button { width: 120px; }
-  }
-  @media (max-width: 370px) {
-    .tools { gap: 0; } .tools button, .tools label { padding: 8px 6px; } .tools select { max-width: 96px; font-size: 11.5px; }
+
     .tools { gap: 2px; padding: 4px; }
     .tools button, .tools label { padding: 8px 8px; }
     .tools .t { display: none; }
@@ -93,6 +91,9 @@
     .cmpl { top: 58px; }
     #before, .tools .sep { display: none; }   /* Compare shows the room before too */
     .tools select { padding: 8px 4px; max-width: 112px; font-size: 12px; }
+  }
+  @media (max-width: 370px) {
+    .tools { gap: 0 !important; } .tools button, .tools label { padding: 8px 6px !important; } .tools select { max-width: 96px; font-size: 11.5px; }
   }
 </style>
 </head>
@@ -132,6 +133,6 @@
   <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=31"></script>
+<script src="room.js?v=32"></script>
 </body>
 </html>
