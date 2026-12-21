@@ -70,7 +70,7 @@
     return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.86); })
       .then(function (b) {
         // 20 Dec: the room's true scale (Depth Anything 3 metric) on its own server, asked at the same time
-        scaleAsk = fetch(SCALER + '/scale', { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg' } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+        scaleAsk = fetch(SCALER + '/scale', { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined, body: b, headers: { 'Content-Type': 'image/jpeg' } }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
         return fetch(PARSER + '/parse', { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg' } });
       })
       .then(function (r) { if (!r.ok) throw new Error('parser ' + r.status); return r.json(); })
@@ -252,14 +252,16 @@
   /* ------------------------------------------------------------------ open a room photo */
   var turn = 0;                                       // a slow photo must not replace a room picked after it
   function openPhoto(img, file, id) {
-    var mine = ++turn;
+    var mine = ++turn, done = false;
     busy(true, id ? 'Opening the room…' : 'Finding your floor…');
+    // 22 Dec: after a quiet spell the AI needs some seconds to wake. Say so, or it looks stuck
+    if (!id) setTimeout(function () { if (mine === turn && !done) busy(true, 'Measuring your room… the first photo can take about 20 seconds'); }, 6000);
     var k = Math.min(1, 1650 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
     var W = Math.round((img.naturalWidth || img.width) * k), H = Math.round((img.naturalHeight || img.height) * k);
     var photo = canvasOf(W, H); photo.getContext('2d').drawImage(img, 0, 0, W, H);
     var lens = file && ARQRGeom.focalFromFile ? ARQRGeom.focalFromFile(file, W, H) : Promise.resolve(null);
     return Promise.all([parse(photo, id), lens]).then(function (r) {
-      if (mine !== turn) return;
+      done = true; if (mine !== turn) return;
       var P = r[0];
       var floorC = P.floorImg ? maskCanvas(P.floorImg, W, H) : labelCanvas(P, [3], W, H);
       var wallC = P.wallImg ? maskCanvas(P.wallImg, W, H) : labelCanvas(P, [0], W, H);
@@ -332,7 +334,7 @@
       hn.textContent = file && seen(S.x, S.y) < 0.25 ? 'Only a little floor shows in this photo · for the best view, take it from further back' : 'Drag the rug to move it · turn it with ⟳';
       hn.hidden = false; S.active = false;
       draw();
-    }).catch(function (e) { if (mine !== turn) return; console.error(e); busy(true, 'We could not find the floor in this photo. Try a photo with more of the floor in view.'); });
+    }).catch(function (e) { done = true; if (mine !== turn) return; console.error(e); busy(true, 'We could not find the floor in this photo. Try a photo with more of the floor in view.'); });
   }
   // 21 Dec: a tall photo on a wide screen: a soft copy of the same photo fills the sides
   function backdrop(photo) { var b = $('#back'), k = 80 / Math.max(photo.width, photo.height); b.width = Math.round(photo.width * k); b.height = Math.round(photo.height * k); b.getContext('2d').drawImage(photo, 0, 0, b.width, b.height); b.hidden = false; }

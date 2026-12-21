@@ -463,6 +463,29 @@
   /* A tablet is a touch screen at desktop width, so this is keyed to the
      absence of a mouse rather than to a breakpoint — the width rules above
      were leaving it a 19px target on anything wider than a phone. */
+  /* 22 Dec: on a computer or tablet the catalogue is a page again, not one squeezed screen: every card shows the
+     whole product and its whole button, and the footer sits below. (Fitting it in one screen left the pictures a
+     72px strip once the footer grew.) Phones keep their own one-screen layout. */
+  .shot .soft{position:absolute;inset:-14px;background-size:cover;background-position:center;filter:blur(14px) saturate(1.05)}
+  .shot img{object-fit:contain}
+  @media(min-width:761px){
+    body{height:auto;min-height:100svh;overflow:visible}
+    .shell{flex:1 0 auto;overflow:visible}
+    .col{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;column-gap:12px;align-items:center}
+    .cats{grid-column:1;grid-row:1}
+    .tools{grid-column:2;grid-row:1;margin-top:0}
+    .grid{grid-column:1/-1;grid-row:2;overflow:visible;grid-template-rows:none;grid-auto-rows:auto}
+    .pager{grid-column:1/-1;grid-row:3;align-self:start}
+    .shot{flex:none;aspect-ratio:var(--shot,3/2)}
+    .meta{flex:1}
+    .brand-figure{min-height:200px}
+    .brand-figure img{position:absolute;inset:0}
+  }
+  @media(min-width:761px) and (max-width:1000px){
+    .shell{grid-template-rows:auto auto}
+    .brand{height:230px}
+    .brand-figure{min-height:0}
+  }
   @media(hover:none){
   }
 
@@ -996,6 +1019,7 @@ function render(){
   if (page > pages) page = pages;
   var slice = list.slice((page - 1) * per, page * per);
 
+  gridEl.style.setProperty('--shot', { terra: '5/4', corso: '4/3' }[shop.slug] || '3/2');   // the shape of this shop's photos
   gridEl.innerHTML = slice.map(function(it){
     return '<li class="prod">' +
       '<div class="shot">' +
@@ -1020,7 +1044,7 @@ function render(){
   /* the product photograph, which covers the line art once it loads */
   [].forEach.call(gridEl.querySelectorAll('.shot'), function(shot, k){
     var it = slice[k], probe = new Image();
-    probe.onload = function(){ probe.alt = it.n; shot.appendChild(probe); };
+    probe.onload = function(){ var soft = document.createElement('i'); soft.className = 'soft'; soft.style.backgroundImage = 'url("' + probe.src + '")'; probe.alt = it.n; shot.appendChild(soft); shot.appendChild(probe); };
     probe.src = 'assets/shops/' + shop.slug + '/' + it.f + '.webp' + V;
   });
 
