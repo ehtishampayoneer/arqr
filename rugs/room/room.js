@@ -86,7 +86,7 @@
           for (var q = 0; q < n; q++) D[q] = j.dmin + (raw.charCodeAt(2 * q) | (raw.charCodeAt(2 * q + 1) << 8)) / 65535 * span;
           var M = null; if (j.sc && j.sc.mnet && j.sc.dw === j.dw && j.sc.dh === j.dh) { var rm = atob(j.sc.mnet); M = new Float32Array(n); for (q = 0; q < n; q++) M[q] = (rm.charCodeAt(2 * q) | (rm.charCodeAt(2 * q + 1) << 8)) / 100; }
           return Promise.all([j.floor ? loadImg('data:image/png;base64,' + j.floor) : null, j.wall ? loadImg('data:image/png;base64,' + j.wall) : null])
-            .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, metric: M, mw: j.sc && j.sc.mw, Hm: j.Hm, floorImg: im[0], wallImg: im[1] }; });
+            .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, metric: M, mw: j.sc && j.sc.mw, lens: j.sc && j.sc.lens, Hm: j.Hm, floorImg: im[0], wallImg: im[1] }; });
         });
   }
   // a W x H mask canvas: the server's refined floor, or labels
@@ -264,12 +264,22 @@
       var floorC = P.floorImg ? maskCanvas(P.floorImg, W, H) : labelCanvas(P, [3], W, H);
       var wallC = P.wallImg ? maskCanvas(P.wallImg, W, H) : labelCanvas(P, [0], W, H);
       if (!floorC) throw new Error('no floor');
+      // 22 Dec: a wide photo (a phone's 0.5x button) whose file does not say its lens: the server reads the lens from the
+      // picture itself. Only a clearly wide answer is used; every other photo is treated as before.
+      var LONG = Math.max(W, H);
+      // A clearly wide photo in a phone's shape (4:3 or 16:9) is the phone's 0.5x lens, and those are nearly all 13-14 mm
+      // (0.38-0.40 of the long side): that beats the reading, which on 15 real 0.5x photos was 10-45% too long.
+      if (!r[1] && P.lens > 0.25 && P.lens < 0.64) {
+        var ar = LONG / Math.min(W, H), phone = Math.abs(ar - 4 / 3) < 0.03 || Math.abs(ar - 16 / 9) < 0.04;
+        r[1] = (phone && P.lens < 0.54 ? 0.39 : P.lens) * LONG;
+      }
+      S.lens = r[1] ? r[1] / LONG : null;
       var geo = ARQRGeom.solveAuto(P.depth, { floor: floorC, wall: wallC }, W, H, { photo: photo, f: r[1] || undefined });
       if (!geo) throw new Error('could not measure the floor');
       // 20 Dec: every phone's main camera has nearly the same lens (26 mm equivalent: focal = ~0.76 x the photo's long side).
       // Guessing the lens from lines in the photo swung from 0.56 to 1.15 on real photos, and a wrong lens makes the
       // rug the wrong size. With no lens in the file, use the phone lens unless the lines agree with it.
-      var LONG = Math.max(W, H), fr = geo.f / LONG;
+      var fr = geo.f / LONG;
       if (!r[1] && (fr < 0.66 || fr > 0.9)) { var gl = ARQRGeom.solve(P.depth, { floor: floorC, wall: wallC }, W, H, { f: 0.76 * LONG }); if (gl) geo = gl; }
       // the camera height is a guess and every size follows from it: correct it from a door (2.05 m) or, in most
       // living rooms, from the furniture (a coffee table top is ~45 cm high, a sofa back ~85 cm)
