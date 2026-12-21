@@ -171,7 +171,7 @@
   function markStrip() {
     Array.prototype.forEach.call(document.querySelectorAll('#roomStrip .rs'), function (b) {
       var on = !!(S.room && (b.dataset.room === S.room.id || (b.dataset.own && S.room.id === 'upload'))); b.classList.toggle('on', on);
-      if (on) { var st = b.parentNode; st.scrollLeft = b.offsetLeft - (st.clientWidth - b.offsetWidth) / 2; }
+      if (on) { var st = b.parentNode; st.scrollLeft = b.offsetLeft - (st.clientWidth - b.offsetWidth) / 2; st.scrollTop = b.offsetTop - st.offsetTop - (st.clientHeight - b.offsetHeight) / 2; }
     });
   }
   $('#roomStrip').addEventListener('click', function (e) {
