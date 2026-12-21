@@ -28,8 +28,27 @@
     { id: 'persian-tabriz-pictorial-carpet', name: 'Persian Tabriz Pictorial Carpet', w: 2.18, l: 3.00, src: 'rugs/terra/persian-tabriz-pictorial-carpet.webp', sizes: [[218, 300]], cut: true },
     { id: 'signed-persian-nain-square-carpet', name: 'Signed Persian Nain Square Carpet', w: 2.62, l: 2.88, src: 'rugs/terra/signed-persian-nain-square-carpet.webp', sizes: [[262, 288]], cut: true }
   ];
+  // the sample rugs made for other stores (/sample/<id>). fr: the fringe hangs past the listed length
+  var SAMPLES = [
+    { id: 'afshar-2015-070', name: 'Afshar #2015-070', w: 1.10, l: 1.85, src: 'rugs/afshar-2015-070.webp', sizes: [[110, 185]], store: 'prg', cut: true, fr: 1.0859 },
+    { id: 'mashad-8842', name: 'Mashad #8842', w: 2.86, l: 3.80, src: 'rugs/mashad-8842.webp', sizes: [[286, 380]], store: 'prg', cut: true, fr: 1.0116 },
+    { id: 'sirjan-2015-016', name: 'Sirjan #2015-016', w: 1.50, l: 2.28, src: 'rugs/sirjan-2015-016.webp', sizes: [[150, 228]], store: 'prg', cut: true, fr: 1.0702 },
+    { id: 'belmont-old-rose', name: 'Belmont, Old Rose', w: 1.83, l: 2.74, src: 'rugs/belmont-old-rose.webp', sizes: [[183, 274]], store: 'nordic' },
+    { id: 'chobi-15545', name: 'Afghan Chobi Royal 15545', w: 1.69, l: 2.48, src: 'rugs/chobi-15545.webp', sizes: [[169, 248]], store: 'iranian' },
+    { id: 'dazzle-jz826a', name: 'Dazzle JZ-826A', w: 1.00, l: 1.50, src: 'rugs/dazzle-jz826a.webp', sizes: [[100, 150]], store: 'heritage' },
+    { id: 'jozan-a6237', name: 'Floral Jozan', w: 1.04, l: 1.81, src: 'rugs/jozan-a6237.webp', sizes: [[104, 181]], store: 'rugshop', cut: true, fr: 1.0884 },
+    { id: 'kabul-runner-rost', name: 'Kabul runner, Rost', w: 0.67, l: 5.00, src: 'rugs/kabul-runner-rost.webp', sizes: [[67, 500]], store: 'mattbutiken' },
+    { id: 'keshan-rohdan', name: 'Keshan Rohdan', w: 2.10, l: 3.08, src: 'rugs/keshan-rohdan.webp', sizes: [[210, 308]], store: 'bouznah', cut: true, fr: 1.0455 },
+    { id: 'sahara-luxe', name: 'Sahara Luxe', w: 1.60, l: 2.30, src: 'rugs/sahara-luxe.webp', sizes: [[160, 230], [200, 290], [240, 330], [280, 380], [300, 400]], store: 'rugnroll' },
+    { id: 'spatial-drift-rug', name: 'Spatial Drift', w: 1.40, l: 1.98, src: 'rugs/spatial-drift-rug.webp', sizes: [[140, 198]], store: 'spatial' },
+    { id: 'vintage-persa-661856', name: 'Vintage Persian runner', w: 0.81, l: 2.57, src: 'rugs/vintage-persa-661856.webp', sizes: [[81, 257]], store: 'piso', cut: true, fr: 1.0311 }
+  ];
+  var own = SAMPLES.filter(function (r) { return r.id === new URLSearchParams(location.search).get('rug'); })[0];
+  if (own) RUGS = SAMPLES.filter(function (r) { return r.store === own.store; });      // only that store's rugs, never another store's
   if (new URLSearchParams(location.search).get('shop') === 'terra') RUGS = TERRA;   // a shop's button shows that shop's rugs only
-  var ROOMS = ['r1', 'r4', 'r7', 'r2', 'r3', 'r6'];    // 21 Dec: r5 shows almost no floor, so the rug hardly shows
+  // 21 Dec: only rooms with plenty of open floor. r2-r5 and r7 hide most of theirs behind furniture, so the rug seemed to vanish.
+  // g1-g5 are our own built rooms: their exact floor is known (Hm in the saved answer), nothing is estimated.
+  var ROOMS = ['g1', 'r1', 'g2', 'g5', 'g3', 'g4'];
   var $ = function (s) { return document.querySelector(s); };
   var view = $('#view'), vg = view.getContext('2d');
   var S = { room: null, rug: null, x: 0, y: 0, a: 0, before: false, cmp: false, split: 0.5, other: null };
@@ -67,7 +86,7 @@
           for (var q = 0; q < n; q++) D[q] = j.dmin + (raw.charCodeAt(2 * q) | (raw.charCodeAt(2 * q + 1) << 8)) / 65535 * span;
           var M = null; if (j.sc && j.sc.mnet && j.sc.dw === j.dw && j.sc.dh === j.dh) { var rm = atob(j.sc.mnet); M = new Float32Array(n); for (q = 0; q < n; q++) M[q] = (rm.charCodeAt(2 * q) | (rm.charCodeAt(2 * q + 1) << 8)) / 100; }
           return Promise.all([j.floor ? loadImg('data:image/png;base64,' + j.floor) : null, j.wall ? loadImg('data:image/png;base64,' + j.wall) : null])
-            .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, metric: M, mw: j.sc && j.sc.mw, floorImg: im[0], wallImg: im[1] }; });
+            .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, metric: M, mw: j.sc && j.sc.mw, Hm: j.Hm, floorImg: im[0], wallImg: im[1] }; });
         });
   }
   // a W x H mask canvas: the server's refined floor, or labels
@@ -288,6 +307,7 @@
       var ref = vals.length ? vals[Math.floor(vals.length * 0.6)] : 128;
       var shade = new Float32Array(W * H);
       for (i = 0; i < W * H; i++) shade[i] = Math.max(0.72, Math.min(1.1, (Lb[i] || ref) / ref));
+      if (P.Hm) { geo.floor.Hm = P.Hm; S.scale = { k: 1, from: 'known room' }; }
       var Hm = geo.floor.Hm, Hi = inv3(Hm);
       S.room = { W: W, H: H, photo: photo, pdata: pd, place: place, shade: shade, Hm: Hm, Hi: Hi, geo: geo };
       // metres per pixel along each row (the floor gets smaller towards the horizon)
@@ -324,7 +344,7 @@
     var d = Math.max(0.3, Math.hypot(x, y));
     return Math.max(0.7, Math.min(2.2, Math.pow(d / S.d0, GENTLE)));
   }
-  function dims(x, y) { var k = grow(x, y); return [S.rug.w * k, S.rug.l * k]; }
+  function dims(x, y) { var k = grow(x, y); return [S.rug.w * k, S.rug.l * (S.rug.fr || 1) * k]; }
   function toImg(x, y) { var m = S.room.Hm, w = m[2][0] * x + m[2][1] * y + m[2][2]; return [(m[0][0] * x + m[0][1] * y + m[0][2]) / w, (m[1][0] * x + m[1][1] * y + m[1][2]) / w]; }
   // first spot, like a shopper would put it: on the rug already there (lined up with it), else under the
   // coffee table, else in the middle of the floor in view
@@ -336,6 +356,7 @@
   function startSpot() {
     var R = S.room, P = R.P, n = P.w * P.h, f = null;
     S.d0 = 0;
+    if (P.Hm && openSpot()) { S.from = 'open floor'; S.d0 = Math.max(0.8, Math.hypot(S.x, S.y)); return; }
     var rugPx = labelPts(28);
     if (rugPx.length > n * 0.02) {
       var fl = rugPx.map(function (p) { return toFloor(p[0], p[1]); }).filter(Boolean), mx = 0, my = 0;
@@ -395,6 +416,20 @@
     }
     S.a = a0;
     if (best && bs > here + 0.05) { S.x = best[0]; S.y = best[1]; S.a = best[2]; }
+  }
+  // our own built rooms have open floor in front: the rug starts there, near the viewer and wholly in view, square to the walls
+  function openSpot() {
+    var R = S.room, best = null, bs = -1; if (!S.rug) return false;
+    for (var t = 0; t < 2; t++) {
+      S.a = t * Math.PI / 2;
+      for (var v = 0.55; v <= 0.95; v += 0.02) for (var u = 0.2; u <= 0.8; u += 0.03) {
+        var f = toFloor(u * R.W, v * R.H); if (!f) continue;
+        var sc = seen(f[0], f[1]) - 0.35 * Math.abs(u - 0.5) + 0.6 * Math.min(v, 0.86);
+        if (sc > bs) { bs = sc; best = [f[0], f[1], S.a]; }
+      }
+    }
+    if (!best) return false;
+    S.x = best[0]; S.y = best[1]; S.a = best[2]; return true;
   }
   function inView() {
     var R = S.room; if (!S.rug) return;
@@ -675,7 +710,7 @@
   var zq = (q.get('size') || '').match(/(\d+)\s*x\s*(\d+)/i);
   if (zq) { var a1 = Math.min(+zq[1], +zq[2]), b1 = Math.max(+zq[1], +zq[2]); first.sizes.forEach(function (z) { if (z[0] === a1 && z[1] === b1) { first.w = a1 / 100; first.l = b1 / 100; } }); }
   [].forEach.call($('#rugs').children, function (x) { x.classList.toggle('on', RUGS[+x.dataset.i] === first); });
-  loadRug(first).catch(function () {}); var r0 = q.get('room') || 'r1'; loadImg('rooms/' + r0 + '.jpg').catch(function () {});   // both pictures at the same time
+  loadRug(first).catch(function () {}); var r0 = q.get('room') || ROOMS[0]; loadImg('rooms/' + r0 + '.jpg').catch(function () {});   // both pictures at the same time
   if (RUGS.length > 6) $('#rugs').classList.add('many');
   var fb = $('#rugs .on'); if (fb) { fb.parentNode.scrollTop = fb.offsetTop - fb.parentNode.offsetTop - 8; fb.parentNode.scrollLeft = fb.offsetLeft - fb.parentNode.offsetLeft - 8; }
   setRug(first).then(function () { openRoom(r0); });

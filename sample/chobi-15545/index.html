@@ -45,6 +45,12 @@
   .go:hover{background:#C9571E}
   .desk{display:none;flex:none;margin-top:16px;text-align:center}
   .desk img{width:170px;height:170px;display:block;margin:0 auto;border-radius:12px;border:1px solid var(--line);background:#fff;padding:6px}
+  /* computers only (inside .desk): the rug on a photo of the shopper's own room */
+  .room-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 6px;border-radius:100px;background:var(--tone);color:#fff;
+    font:700 16px var(--f-head);padding:15px;text-decoration:none;box-shadow:0 4px 12px -6px rgba(224,104,42,.55)}
+  .room-go:hover{background:#C9571E}
+  .room-go svg{width:19px;height:19px;display:block}
+  .desk .or{margin:0 0 12px}
   .desk p{margin:8px 0 0;font-size:13px;color:var(--ink-soft)}
   .by{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px 0 0;font-size:11.5px;color:var(--ink-soft);text-decoration:none}
   .by img{height:18px;width:auto}
@@ -124,7 +130,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
     View in your room
   </button>
-  <div class="desk"><img src="/sample/chobi-15545/qr.png" alt="QR code"><p>AR runs on a phone. Scan this with your phone camera.</p></div>
+  <div class="desk">
+    <a class="room-go" href="/rugs/room/?rug=chobi-15545" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>See it in your room</a>
+    <p class="or">Use a photo of your own room, right here on your computer.</p>
+    <img src="/sample/chobi-15545/qr.png" alt="QR code"><p>Or see it live in AR: scan this with your phone camera.</p></div>
   <a class="by" href="https://arqr360.com/?utm_source=sample&amp;utm_medium=powered-by" target="_blank" rel="noopener">Powered by <img src="/assets/logo-bar.png" alt="ARQR360"></a>
 </div>
 
