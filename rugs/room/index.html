@@ -16,8 +16,10 @@
   h1 { font: 600 20px/1.2 Georgia, serif; margin: 0; white-space: nowrap; }
   .sub { color: var(--soft); font-size: 13px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .stage { position: relative; min-height: 0; min-width: 0; background: #e4dfd6; border-radius: 14px; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
-  canvas#view { display: block; max-width: 100%; max-height: 100%; cursor: grab; }
+  canvas#view { position: relative; display: block; max-width: 100%; max-height: 100%; cursor: grab; }
   canvas#view.drag { cursor: grabbing; }
+  #back { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(22px) brightness(.92); opacity: .75; pointer-events: none; }
+  #back[hidden] { display: none; }
   .busy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(246,243,238,.86); font-weight: 600; text-align: center; padding: 20px; z-index: 5; }
   .busy[hidden] { display: none; }
   .spin { width: 34px; height: 34px; border: 3px solid #d6cfc4; border-top-color: var(--acc); border-radius: 50%; animation: s 0.9s linear infinite; }
@@ -79,6 +81,7 @@
     .grid span { display: block; font-size: 10.5px; padding: 3px 5px; line-height: 1.25; }
     /* a tall photo: the space beside it is page background, not grey bands; the photo keeps the rounded corners */
     .stage { background: transparent; border-radius: 0; }
+    #back { display: none; }
     canvas#view { border-radius: 14px; }
     /* more room for the choices: bigger rug and room pictures */
     .rugs button { width: 92px; } .rooms button { width: 120px; }
@@ -101,6 +104,7 @@
 <div class="app">
   <header><h1>See this rug in your room</h1><p class="sub">Your floor is found automatically and the rug is laid at its real size. Drag to move, turn it with the round handle.</p></header>
   <div class="stage" id="stage">
+    <canvas id="back" aria-hidden="true" hidden></canvas>
     <canvas id="view" width="1200" height="800"></canvas>
     <div class="chip" id="size" hidden></div>
     <div class="hint" id="hint" hidden>Drag the rug to move it · turn it with ⟳</div>
@@ -133,6 +137,6 @@
   <input type="file" id="file" accept="image/*">
 </div>
 <script src="/tiles/studio/geom.js?v=3"></script>
-<script src="room.js?v=32"></script>
+<script src="room.js?v=33"></script>
 </body>
 </html>

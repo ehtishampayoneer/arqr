@@ -24,7 +24,11 @@
 
   /* ------------------------------------------------------------------ the room AI */
   var scaleAsk = Promise.resolve(null);
-  function parse(photo) {
+  // 21 Dec: our own sample rooms never change, so the AI's answers for them are saved (rooms/<id>.json: exactly what the
+  // two servers replied). They open at once; if a saved answer is missing, the AI is asked as for any photo.
+  function saved(id) { return fetch('rooms/' + id + '.json').then(function (r) { if (!r.ok) throw new Error('no saved answer'); return r.json(); }); }
+  function parse(photo, id) {
+    if (id) return saved(id).then(unpack).catch(function () { return parse(photo); });
     var k = Math.min(1, 1280 / Math.max(photo.width, photo.height)), c = canvasOf(Math.round(photo.width * k), Math.round(photo.height * k));
     c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height);
     return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.86); })
@@ -35,7 +39,9 @@
       })
       .then(function (r) { if (!r.ok) throw new Error('parser ' + r.status); return r.json(); })
       .then(function (j) { return scaleAsk.then(function (sj) { j.sc = sj; return j; }); })
-      .then(function (j) {
+      .then(unpack);
+  }
+  function unpack(j) {
         var bin = atob(j.labels_z), u = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
         var st = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'));
@@ -46,7 +52,6 @@
           return Promise.all([j.floor ? loadImg('data:image/png;base64,' + j.floor) : null, j.wall ? loadImg('data:image/png;base64,' + j.wall) : null])
             .then(function (im) { return { ids: new Uint8Array(buf), w: j.w, h: j.h, depth: { w: j.dw, h: j.dh, data: D }, metric: M, mw: j.sc && j.sc.mw, floorImg: im[0], wallImg: im[1] }; });
         });
-      });
   }
   // a W x H mask canvas: the server's refined floor, or labels
   function maskCanvas(img, W, H) { var c = canvasOf(W, H), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, W, H); return c; }
@@ -209,13 +214,16 @@
   }
 
   /* ------------------------------------------------------------------ open a room photo */
-  function openPhoto(img, file) {
-    busy(true, 'Finding your floor…');
+  var turn = 0;                                       // a slow photo must not replace a room picked after it
+  function openPhoto(img, file, id) {
+    var mine = ++turn;
+    busy(true, id ? 'Opening the room…' : 'Finding your floor…');
     var k = Math.min(1, 1650 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
     var W = Math.round((img.naturalWidth || img.width) * k), H = Math.round((img.naturalHeight || img.height) * k);
     var photo = canvasOf(W, H); photo.getContext('2d').drawImage(img, 0, 0, W, H);
     var lens = file && ARQRGeom.focalFromFile ? ARQRGeom.focalFromFile(file, W, H) : Promise.resolve(null);
-    return Promise.all([parse(photo), lens]).then(function (r) {
+    return Promise.all([parse(photo, id), lens]).then(function (r) {
+      if (mine !== turn) return;
       var P = r[0];
       var floorC = P.floorImg ? maskCanvas(P.floorImg, W, H) : labelCanvas(P, [3], W, H);
       var wallC = P.wallImg ? maskCanvas(P.wallImg, W, H) : labelCanvas(P, [0], W, H);
@@ -271,13 +279,16 @@
       S.room.mpp = mpp; S.room.P = P;
       startSpot();
       view.width = W; view.height = H;
+      backdrop(photo);
       busy(false); var hn = $('#hint');
       // 21 Dec: a photo with only a strip of floor: the rug is right but hardly shows. Say how to take a better photo.
       hn.textContent = file && seen(S.x, S.y) < 0.25 ? 'Only a little floor shows in this photo · for the best view, take it from further back' : 'Drag the rug to move it · turn it with ⟳';
       hn.hidden = false; S.active = false;
       draw();
-    }).catch(function (e) { console.error(e); busy(true, 'We could not find the floor in this photo. Try a photo with more of the floor in view.'); });
+    }).catch(function (e) { if (mine !== turn) return; console.error(e); busy(true, 'We could not find the floor in this photo. Try a photo with more of the floor in view.'); });
   }
+  // 21 Dec: a tall photo on a wide screen: a soft copy of the same photo fills the sides
+  function backdrop(photo) { var b = $('#back'), k = 80 / Math.max(photo.width, photo.height); b.width = Math.round(photo.width * k); b.height = Math.round(photo.height * k); b.getContext('2d').drawImage(photo, 0, 0, b.width, b.height); b.hidden = false; }
   function inv3(m) {
     var a = m[0][0], b = m[0][1], c = m[0][2], d = m[1][0], e = m[1][1], f = m[1][2], g = m[2][0], h = m[2][1], k = m[2][2];
     var A = e * k - f * h, B = -(d * k - f * g), C = d * h - e * g, det = a * A + b * B + c * C;
@@ -559,24 +570,29 @@
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { bf.addEventListener(ev, function () { if (S.before) { S.before = false; draw(); } }); });
 
   /* ------------------------------------------------------------------ choosers */
-  $('#rugs').innerHTML = RUGS.map(function (r, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '><img src="' + r.src + '" alt="' + r.name + '"><span>' + r.name + '<br>' + Math.round(r.l * 100) + ' × ' + Math.round(r.w * 100) + ' cm</span></button>'; }).join('');
+  $('#rugs').innerHTML = RUGS.map(function (r, i) { return '<button type="button" data-i="' + i + '"' + (i ? '' : ' class="on"') + '><img src="' + r.src.replace('.jpg', '_t.jpg') + '" alt="' + r.name + '"><span>' + r.name + '<br>' + Math.round(r.l * 100) + ' × ' + Math.round(r.w * 100) + ' cm</span></button>'; }).join('');
   $('#rugs').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
     setRug(RUGS[+b.dataset.i]);
   });
-  $('#rooms').innerHTML = ROOMS.map(function (r, i) { return '<button type="button" data-r="' + r + '"' + (i ? '' : ' class="on"') + '><img src="rooms/' + r + '.jpg" alt="Sample room" loading="lazy"></button>'; }).join('');
+  function markRoom(id) { [].forEach.call($('#rooms').children, function (x) { x.classList.toggle('on', x.dataset.r === id); }); }   // none: the shopper's own photo
+  $('#rooms').innerHTML = ROOMS.map(function (r, i) { return '<button type="button" data-r="' + r + '"' + (i ? '' : ' class="on"') + '><img src="rooms/' + r + '_t.jpg" alt="Sample room"></button>'; }).join('');
   $('#rooms').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    [].forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
     openRoom(b.dataset.r);
   });
   $('#file').addEventListener('change', function (e) {
     var f = e.target.files[0]; if (!f) return; e.target.value = '';
-    var url = URL.createObjectURL(f); loadImg(url).then(function (img) { return openPhoto(img, f); });
+    var url = URL.createObjectURL(f); loadImg(url).then(function (img) { asked = null; markRoom(null); return openPhoto(img, f); });
   });
   function setRug(r) { return loadRug(r).then(function () { S.rug = r; sizes(r); if (S.cmp) others(); if (S.room && seen(S.x, S.y) < 0.12) inView(); draw(); }); }   // keeps its spot: moves only if the new rug would be almost fully hidden
-  function openRoom(id) { busy(true, 'Opening the room…'); return loadImg('rooms/' + id + '.jpg').then(function (img) { return openPhoto(img, null); }); }
+  var asked = null;
+  function openRoom(id) {
+    asked = id; markRoom(id); busy(true, 'Opening the room…');
+    if (ROOMS.indexOf(id) >= 0) saved(id).catch(function () {});   // fetched alongside the photo (the browser keeps it)
+    return loadImg('rooms/' + id + '.jpg').then(function (img) { if (asked === id) return openPhoto(img, null, ROOMS.indexOf(id) >= 0 ? id : null); });
+  }
   /* ------------------------------------------------------------------ 21 Dec: the toolbar (size, compare, save, share, live AR) */
   function cm(r) { return Math.round(r.l * 100) + ' × ' + Math.round(r.w * 100) + ' cm'; }
   function sizes(r) {
@@ -628,12 +644,14 @@
   });
   window.__rugApi = { corners: function () { return corners(); }, toStage: function (p) { return toStage(p); }, openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); } };
 
-  fetch(PARSER + '/warm').catch(function () {});
+  fetch(PARSER + '/warm').catch(function () {});       // both AI servers wake up while the shopper looks at the sample room
+  fetch(SCALER + '/warm').catch(function () {});
   var q = new URLSearchParams(location.search);
   // a shop's "see it in my room" button can open the right rug and size: ?rug=tabriz-alvin-blue&size=290x200
   var first = RUGS.filter(function (r) { return r.id === q.get('rug'); })[0] || RUGS[0];
   var zq = (q.get('size') || '').match(/(\d+)\s*x\s*(\d+)/i);
   if (zq) { var a1 = Math.min(+zq[1], +zq[2]), b1 = Math.max(+zq[1], +zq[2]); first.sizes.forEach(function (z) { if (z[0] === a1 && z[1] === b1) { first.w = a1 / 100; first.l = b1 / 100; } }); }
   [].forEach.call($('#rugs').children, function (x) { x.classList.toggle('on', RUGS[+x.dataset.i] === first); });
-  setRug(first).then(function () { openRoom(q.get('room') || 'r1'); });
+  loadRug(first).catch(function () {}); var r0 = q.get('room') || 'r1'; loadImg('rooms/' + r0 + '.jpg').catch(function () {});   // both pictures at the same time
+  setRug(first).then(function () { openRoom(r0); });
 })();
