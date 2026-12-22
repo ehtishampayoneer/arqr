@@ -18,6 +18,8 @@
     '@keyframes xmGlow{0%,100%{opacity:1;filter:drop-shadow(0 0 4px var(--c)) drop-shadow(0 0 1px var(--c))}50%{opacity:.45;filter:none}}' +
     '.xm-bell{transform-box:fill-box;transform-origin:50% 0;animation:xmSwing 3.2s ease-in-out infinite}' +
     '@keyframes xmSwing{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-9deg)}}' +
+    '.xm-drift{position:absolute;left:0;right:0;top:0;height:22px;pointer-events:none;z-index:0;overflow:visible}' +
+    '.xm-drift.xm-fixed{position:fixed;z-index:2147482500}.xm-drift svg{display:block;overflow:visible}' +
     '.xm-hat{position:absolute;pointer-events:none;z-index:3;overflow:visible;transform-origin:50% 85%}' +
     '.xm-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147482000}' +
     '@media(max-width:760px){.xm-strand{top:-1px;bottom:auto}}';     /* phones: along the very top, clear of the heading */
@@ -42,8 +44,30 @@
     g.appendChild(el('path', { d: 'M' + x + ' 4 l-5 -3 v6 z M' + x + ' 4 l5 -3 v6 z', fill: '#C8372D' }));   // a little red bow
     return g;
   }
+  /* ---- 23 Dec: settled snow along the very top edge, with a few icicles hanging from it */
+  var drift = document.createElement('div'); drift.className = 'xm-drift'; drift.setAttribute('aria-hidden', 'true');
+  if (bar) bar.insertBefore(drift, bar.firstChild); else { drift.classList.add('xm-fixed'); document.body.appendChild(drift); }
+  var seedN = 7; function rnd() { seedN = (seedN * 16807) % 2147483647; return seedN / 2147483647; }   // the same drift on every visit
+  function snowEdge(w) {
+    seedN = 7;
+    var sm = w < 700, base = sm ? 5 : 6, svg = el('svg', { width: w, height: 22, viewBox: '0 0 ' + w + ' 22' }), d = 'M0 0 L0 ' + base, x = 0;
+    while (x < w) { var bw = 18 + rnd() * 46, bh = base + 1.5 + rnd() * (sm ? 3.5 : 5); d += ' Q' + (x + bw / 2) + ' ' + (bh * 2 - base) + ' ' + Math.min(w, x + bw) + ' ' + base; x += bw; }
+    d += ' L' + w + ' 0 Z';
+    var defs = el('defs', {}), gr = el('linearGradient', { id: 'xmSnowG', x1: 0, y1: 0, x2: 0, y2: 1 });
+    gr.appendChild(el('stop', { offset: '0', 'stop-color': '#FFFFFF' })); gr.appendChild(el('stop', { offset: '1', 'stop-color': '#E8EEF5' }));
+    defs.appendChild(gr); svg.appendChild(defs);
+    svg.appendChild(el('path', { d: d, fill: 'rgba(120,135,155,.34)', transform: 'translate(0 1.6)' }));      // a soft shadow under the snow
+    svg.appendChild(el('path', { d: d, fill: 'url(#xmSnowG)' }));
+    for (x = 30 + rnd() * 60; x < w - 20; x += 70 + rnd() * 120) {                                          // icicles
+      var L = (sm ? 4 : 5) + rnd() * (sm ? 6 : 10), iw = 2 + rnd() * 2.2, top = base + 1;
+      svg.appendChild(el('path', { d: 'M' + (x - iw) + ' ' + top + ' Q' + (x - iw * 0.3) + ' ' + (top + L * 0.6) + ' ' + x + ' ' + (top + L) + ' Q' + (x + iw * 0.3) + ' ' + (top + L * 0.6) + ' ' + (x + iw) + ' ' + top + ' Z', fill: 'rgba(214,232,245,.92)', stroke: 'rgba(150,175,200,.55)', 'stroke-width': '.6' }));
+      svg.appendChild(el('path', { d: 'M' + (x - iw * 0.35) + ' ' + (top + 1) + ' L' + (x - iw * 0.1) + ' ' + (top + L * 0.55), stroke: 'rgba(255,255,255,.95)', 'stroke-width': '.8', 'stroke-linecap': 'round' }));
+    }
+    drift.innerHTML = ''; drift.appendChild(svg);
+  }
   function lights() {
     var w = bar ? bar.clientWidth : innerWidth; if (!w) return;
+    snowEdge(w);
     var seg = w < 700 ? 46 : 64, n = Math.max(4, Math.round(w / seg)), s = w / n, sag = 7;
     var svg = el('svg', { width: w, height: 24, viewBox: '0 0 ' + w + ' 24' }), d = 'M0 0';
     for (var i = 0; i < n; i++) d += ' Q' + (i * s + s / 2) + ' ' + (sag * 2) + ' ' + ((i + 1) * s) + ' 0';
