@@ -327,7 +327,9 @@
       var mpp = new Float32Array(H);
       for (var y = 0; y < H; y++) { var a = toFloor(W / 2, y), b = toFloor(W / 2 + 1, y); mpp[y] = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 1; }
       S.room.mpp = mpp; S.room.P = P;
-      startSpot();
+      var wb = Hi[2][0] * W / 2 + Hi[2][1] * (H - 1) + Hi[2][2], f0 = toFloor(W / 2, H - 1);   // which side is 'in front of the camera'
+      S.room.sF = wb < 0 ? -1 : 1; if (f0) S.room.sI = (Hm[2][0] * f0[0] + Hm[2][1] * f0[1] + Hm[2][2]) < 0 ? -1 : 1;
+      startSpot(); S.seen0 = seen(S.x, S.y);
       view.width = W; view.height = H;
       backdrop(photo);
       busy(false); var hn = $('#hint');
@@ -344,7 +346,11 @@
     var A = e * k - f * h, B = -(d * k - f * g), C = d * h - e * g, det = a * A + b * B + c * C;
     return [[A / det, -(b * k - c * h) / det, (b * f - c * e) / det], [B / det, (a * k - c * g) / det, -(a * f - c * d) / det], [C / det, -(a * h - b * g) / det, (a * e - b * d) / det]];
   }
-  function toFloor(u, v) { var m = S.room.Hi, w = m[2][0] * u + m[2][1] * v + m[2][2]; if (Math.abs(w) < 1e-12) return null; return [(m[0][0] * u + m[0][1] * v + m[0][2]) / w, (m[1][0] * u + m[1][1] * v + m[1][2]) / w]; }
+  // 22 Dec: a point at or above the horizon has no floor under it (the maths gives a spot BEHIND the camera); a rug
+  // dragged there got a NaN angle and vanished for good. Such points, and anything over 25 m away, are refused.
+  function toFloor(u, v) { var R = S.room, m = R.Hi, w = m[2][0] * u + m[2][1] * v + m[2][2]; if (Math.abs(w) < 1e-12 || (R.sF && w * R.sF <= 0)) return null;
+    var f = [(m[0][0] * u + m[0][1] * v + m[0][2]) / w, (m[1][0] * u + m[1][1] * v + m[1][2]) / w]; return isFinite(f[0]) && isFinite(f[1]) && Math.hypot(f[0], f[1]) < 25 ? f : null; }
+  function good(x, y, a) { return isFinite(x) && isFinite(y) && isFinite(a) && Math.hypot(x, y) < 25; }
   /* 21 Dec 2026: how the rug keeps its size as it moves.
      A real rug shrinks on screen exactly as fast as the floor does. One photo can't measure a room exactly, so the
      far floor is often shrunk too much, and a rug pushed back turned into a strip. The rug is now true size where it is
@@ -358,7 +364,7 @@
     return Math.max(0.7, Math.min(2.2, Math.pow(d / S.d0, GENTLE)));
   }
   function dims(x, y) { var k = grow(x, y); return [S.rug.w * k, S.rug.l * (S.rug.fr || 1) * k]; }
-  function toImg(x, y) { var m = S.room.Hm, w = m[2][0] * x + m[2][1] * y + m[2][2]; return [(m[0][0] * x + m[0][1] * y + m[0][2]) / w, (m[1][0] * x + m[1][1] * y + m[1][2]) / w]; }
+  function toImg(x, y) { var m = S.room.Hm, w = m[2][0] * x + m[2][1] * y + m[2][2]; if (S.room.sI && w * S.room.sI <= 0) return [-1e6, -1e6]; return [(m[0][0] * x + m[0][1] * y + m[0][2]) / w, (m[1][0] * x + m[1][1] * y + m[1][2]) / w]; }
   // first spot, like a shopper would put it: on the rug already there (lined up with it), else under the
   // coffee table, else in the middle of the floor in view
   function labelPts(id) {
@@ -401,6 +407,9 @@
     S.d0 = Math.max(0.8, Math.hypot(S.x, S.y));             // true size here; gentle change away from here
   }
   // how much of the rug a shopper would actually see here: points inside the photo and on visible floor
+  // 22 Dec: how much of the rug must still show after a move or turn: a fixed bar for the room (it used to be 'a bit
+  // less than now', so many small moves crept it under a sofa until it was gone)
+  function bar(top) { return Math.min(top, Math.max(0.12, (S.seen0 || 0.5) * 0.8)); }
   function seen(x, y) {
     var R = S.room, D = dims(x, y), ca = Math.cos(S.a), sa = Math.sin(S.a), n = 0, hit = 0;
     for (var gy = 0; gy < 9; gy++) for (var gx = 0; gx < 7; gx++) {
@@ -474,6 +483,7 @@
   var out = null, out2 = null;
   function draw() {
     var R = S.room; if (!R || !S.rug) return;
+    if (!good(S.x, S.y, S.a)) { S.a = 0; startSpot(); }                // 22 Dec: a safety net: a broken spot is never kept
     if (!out || out.width !== R.W || out.height !== R.H) out = new ImageData(new Uint8ClampedArray(R.pdata.data), R.W, R.H);
     var od = out.data, pdd = R.pdata.data; od.set(pdd);
     if (!S.before) paintRug(od);
@@ -594,6 +604,8 @@
   function floorAt(e) { var p = pix(e); return toFloor(p[0], p[1]); }
   function busyOn() { S.active = true; $('#hint').hidden = true; clearTimeout(idle); }
   function busyOff() { clearTimeout(idle); idle = setTimeout(function () { S.active = false; draw(); }, 1200); }
+  function turnTo(a) { var b = Math.min(bar(0.5), seen(S.x, S.y)); if (good(S.x, S.y, a) && seen2(a) >= b) S.a = a; }
+  function seen2(a) { var k = S.a; S.a = a; var v = seen(S.x, S.y); S.a = k; return v; }
   function angleOf(f) { return Math.atan2(f[1] - S.y, f[0] - S.x); }
   function startGesture() {
     var ids = Object.keys(pts);
@@ -614,29 +626,29 @@
       var nx = gest.x + f[0] - gest.p[0], ny = gest.y + f[1] - gest.p[1];
       // 21 Dec: in a room with little floor in view the rug may start mostly hidden; a move is then allowed whenever
       // it doesn't hide MORE of it (it used to be stuck, as every spot was under the 35% bar)
-      var bar = Math.min(0.35, seen(S.x, S.y) - 0.02);
-      if (seen(nx, ny) >= bar) { S.x = nx; S.y = ny; }
+      var b = Math.min(bar(0.6), seen(S.x, S.y));               // already below it (a bigger size picked): may not get worse
+      if (good(nx, ny, S.a) && seen(nx, ny) >= b) { S.x = nx; S.y = ny; }
       else {                                                  // slide along the edge instead of stopping dead
-        if (seen(nx, S.y) >= bar) S.x = nx; else if (seen(S.x, ny) >= bar) S.y = ny;
+        if (good(nx, S.y, S.a) && seen(nx, S.y) >= b) S.x = nx; else if (good(S.x, ny, S.a) && seen(S.x, ny) >= b) S.y = ny;
       }
     }
-    else { var ids = Object.keys(pts), a = pts[ids[0]], b = pts[ids[1]], was = S.a; S.a = gest.a + Math.atan2(b[1] - a[1], b[0] - a[0]) - gest.ang; if (seen(S.x, S.y) < Math.min(0.25, gest.seen - 0.02)) S.a = was; }
+    else { var ids = Object.keys(pts), a = pts[ids[0]], b = pts[ids[1]]; turnTo(gest.a + Math.atan2(b[1] - a[1], b[0] - a[0]) - gest.ang); }
     schedule();
   });
-  ['pointerup', 'pointercancel'].forEach(function (ev) { view.addEventListener(ev, function (e) { delete pts[e.pointerId]; startGesture(); if (!gest) { view.classList.remove('drag'); busyOff(); } }); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { view.addEventListener(ev, function (e) { delete pts[e.pointerId]; startGesture(); if (!gest) { view.classList.remove('drag'); if (seen(S.x, S.y) < bar(0.5)) { inView(); schedule(); } busyOff(); } }); });
   // the round handle
   var hd = $('#handle'), turn = null;
   hd.addEventListener('pointerdown', function (e) {
     var f = floorAt(e); if (!f) return; e.preventDefault(); e.stopPropagation();
     turn = { ang: angleOf(f), a: S.a, seen: seen(S.x, S.y) }; try { hd.setPointerCapture(e.pointerId); } catch (x) {} busyOn(); schedule();
   });
-  hd.addEventListener('pointermove', function (e) { if (!turn) return; var f = floorAt(e); if (!f) return; var was = S.a; S.a = turn.a + angleOf(f) - turn.ang; if (seen(S.x, S.y) < Math.min(0.25, turn.seen - 0.02)) S.a = was; schedule(); });
+  hd.addEventListener('pointermove', function (e) { if (!turn) return; var f = floorAt(e); if (!f) return; turnTo(turn.a + angleOf(f) - turn.ang); schedule(); });
   ['pointerup', 'pointercancel'].forEach(function (ev) { hd.addEventListener(ev, function () { turn = null; busyOff(); }); });
   // the mouse wheel turns it on a computer
-  $('#stage').addEventListener('wheel', function (e) { if (!S.room) return; e.preventDefault(); busyOn(); S.a += (e.deltaY > 0 ? 1 : -1) * Math.min(0.12, Math.abs(e.deltaY) * 0.002); schedule(); busyOff(); }, { passive: false });
+  $('#stage').addEventListener('wheel', function (e) { if (!S.room) return; e.preventDefault(); busyOn(); turnTo(S.a + (e.deltaY > 0 ? 1 : -1) * Math.min(0.12, Math.abs(e.deltaY) * 0.002)); schedule(); busyOff(); }, { passive: false });
   var queued = false; function schedule() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; draw(); }); }
   window.addEventListener('resize', function () { overlay(); });
-  $('#rot90').addEventListener('click', function () { S.a += Math.PI / 2; busyOn(); draw(); busyOff(); });
+  $('#rot90').addEventListener('click', function () { S.a = (S.a + Math.PI / 2) % (2 * Math.PI); if (seen(S.x, S.y) < bar(0.5)) inView(); busyOn(); draw(); busyOff(); });
   var bf = $('#before');
   bf.addEventListener('pointerdown', function () { S.before = true; draw(); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { bf.addEventListener(ev, function () { if (S.before) { S.before = false; draw(); } }); });
@@ -714,7 +726,7 @@
       download(b); toast('Picture saved: attach it to a message or email');
     });
   });
-  window.__rugApi = { corners: function () { return corners(); }, toStage: function (p) { return toStage(p); }, openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); } };
+  window.__rugApi = { corners: function () { return corners(); }, toStage: function (p) { return toStage(p); }, openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); }, seen: function () { return seen(S.x, S.y); } };
 
   fetch(PARSER + '/warm').catch(function () {});       // both AI servers wake up while the shopper looks at the sample room
   fetch(SCALER + '/warm').catch(function () {});
