@@ -75,8 +75,16 @@
         return fetch(PARSER + '/parse', { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg' } });
       })
       .then(function (r) { if (!r.ok) throw new Error('parser ' + r.status); return r.json(); })
-      .then(function (j) { return scaleAsk.then(function (sj) { j.sc = sj; return j; }); })
-      .then(unpack);
+      .then(function (j) {
+        // 22 Dec: the size AI can be slow to wake (it once waited 2.5 min for a free graphics card). The rug no longer
+        // waits more than 5 s for it: it is placed with the furniture-based size, and moved to the exact size when it answers.
+        var late = new Promise(function (res) { setTimeout(function () { res('late'); }, 5000); });
+        return Promise.race([scaleAsk, late]).then(function (sj) {
+          if (sj !== 'late') { j.sc = sj; return unpack(j); }
+          var j2 = Object.assign({}, j); j.sc = null;
+          return unpack(j).then(function (P) { P.later = scaleAsk.then(function (s) { if (!s) return null; j2.sc = s; return unpack(j2); }); return P; });
+        });
+      });
   }
   function unpack(j) {
         var bin = atob(j.labels_z), u = new Uint8Array(bin.length);
@@ -252,16 +260,16 @@
 
   /* ------------------------------------------------------------------ open a room photo */
   var turn = 0;                                       // a slow photo must not replace a room picked after it
-  function openPhoto(img, file, id) {
+  function openPhoto(img, file, id, pre, keep) {
     var mine = ++turn, done = false;
-    busy(true, id ? 'Opening the room…' : 'Finding your floor…');
+    if (!pre) busy(true, id ? 'Opening the room…' : 'Finding your floor…');
     // 22 Dec: after a quiet spell the AI needs some seconds to wake. Say so, or it looks stuck
-    if (!id) setTimeout(function () { if (mine === turn && !done) busy(true, 'Measuring your room… the first photo can take about 20 seconds'); }, 6000);
+    if (!id && !pre) setTimeout(function () { if (mine === turn && !done) busy(true, 'Measuring your room… the first photo can take about 20 seconds'); }, 6000);
     var k = Math.min(1, 1650 / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
     var W = Math.round((img.naturalWidth || img.width) * k), H = Math.round((img.naturalHeight || img.height) * k);
     var photo = canvasOf(W, H); photo.getContext('2d').drawImage(img, 0, 0, W, H);
     var lens = file && ARQRGeom.focalFromFile ? ARQRGeom.focalFromFile(file, W, H) : Promise.resolve(null);
-    return Promise.all([parse(photo, id), lens]).then(function (r) {
+    return Promise.all([pre || parse(photo, id), lens]).then(function (r) {
       done = true; if (mine !== turn) return;
       var P = r[0];
       var floorC = P.floorImg ? maskCanvas(P.floorImg, W, H) : labelCanvas(P, [3], W, H);
@@ -330,13 +338,18 @@
       var wb = Hi[2][0] * W / 2 + Hi[2][1] * (H - 1) + Hi[2][2], f0 = toFloor(W / 2, H - 1);   // which side is 'in front of the camera'
       S.room.sF = wb < 0 ? -1 : 1; if (f0) S.room.sI = (Hm[2][0] * f0[0] + Hm[2][1] * f0[1] + Hm[2][2]) < 0 ? -1 : 1;
       startSpot(); S.seen0 = seen(S.x, S.y);
+      if (keep) { var kf = toFloor(keep.p[0], keep.p[1]); S.a = keep.a; if (kf && seen(kf[0], kf[1]) >= bar(0.6)) { S.x = kf[0]; S.y = kf[1]; } }   // the exact size came late: same spot
       view.width = W; view.height = H;
       backdrop(photo);
       busy(false); var hn = $('#hint');
       // 21 Dec: a photo with only a strip of floor: the rug is right but hardly shows. Say how to take a better photo.
       hn.textContent = file && seen(S.x, S.y) < 0.25 ? 'Only a little floor shows in this photo · for the best view, take it from further back' : 'Drag the rug to move it · turn it with ⟳';
-      hn.hidden = false; S.active = false;
+      if (!keep) hn.hidden = false; S.active = false;
       draw();
+      if (P.later) P.later.then(function (P2) {
+        if (!P2 || mine !== turn) return;
+        (function go() { if (gest || twirl) return setTimeout(go, 300); if (mine === turn) openPhoto(img, file, id, P2, { p: toImg(S.x, S.y), a: S.a }); })();
+      });
     }).catch(function (e) { done = true; if (mine !== turn) return; console.error(e); busy(true, 'We could not find the floor in this photo. Try a photo with more of the floor in view.'); });
   }
   // 21 Dec: a tall photo on a wide screen: a soft copy of the same photo fills the sides
@@ -637,13 +650,13 @@
   });
   ['pointerup', 'pointercancel'].forEach(function (ev) { view.addEventListener(ev, function (e) { delete pts[e.pointerId]; startGesture(); if (!gest) { view.classList.remove('drag'); if (seen(S.x, S.y) < bar(0.5)) { inView(); schedule(); } busyOff(); } }); });
   // the round handle
-  var hd = $('#handle'), turn = null;
+  var hd = $('#handle'), twirl = null;   // 22 Dec: was 'turn', the same name as the photo counter above: hovering the handle broke the rug
   hd.addEventListener('pointerdown', function (e) {
     var f = floorAt(e); if (!f) return; e.preventDefault(); e.stopPropagation();
-    turn = { ang: angleOf(f), a: S.a, seen: seen(S.x, S.y) }; try { hd.setPointerCapture(e.pointerId); } catch (x) {} busyOn(); schedule();
+    twirl = { ang: angleOf(f), a: S.a }; try { hd.setPointerCapture(e.pointerId); } catch (x) {} busyOn(); schedule();
   });
-  hd.addEventListener('pointermove', function (e) { if (!turn) return; var f = floorAt(e); if (!f) return; turnTo(turn.a + angleOf(f) - turn.ang); schedule(); });
-  ['pointerup', 'pointercancel'].forEach(function (ev) { hd.addEventListener(ev, function () { turn = null; busyOff(); }); });
+  hd.addEventListener('pointermove', function (e) { if (!twirl) return; var f = floorAt(e); if (!f) return; turnTo(twirl.a + angleOf(f) - twirl.ang); schedule(); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { hd.addEventListener(ev, function () { twirl = null; busyOff(); }); });
   // the mouse wheel turns it on a computer
   $('#stage').addEventListener('wheel', function (e) { if (!S.room) return; e.preventDefault(); busyOn(); turnTo(S.a + (e.deltaY > 0 ? 1 : -1) * Math.min(0.12, Math.abs(e.deltaY) * 0.002)); schedule(); busyOff(); }, { passive: false });
   var queued = false; function schedule() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; draw(); }); }
@@ -728,6 +741,7 @@
   });
   window.__rugApi = { corners: function () { return corners(); }, toStage: function (p) { return toStage(p); }, openRoom: openRoom, setRug: function (i) { return setRug(RUGS[i]); }, draw: draw, toImg: function (x, y) { return toImg(x, y); }, seen: function () { return seen(S.x, S.y); } };
 
+  var woke = 0; $('label[for=file]').addEventListener('pointerdown', function () { if (Date.now() - woke < 20000) return; woke = Date.now(); fetch(PARSER + '/warm').catch(function () {}); fetch(SCALER + '/warm').catch(function () {}); });   // 22 Dec
   fetch(PARSER + '/warm').catch(function () {});       // both AI servers wake up while the shopper looks at the sample room
   fetch(SCALER + '/warm').catch(function () {});
   var q = new URLSearchParams(location.search);
