@@ -387,7 +387,8 @@ ${body}
   </div>
 </footer>
 
-${doc.slug === 'start' ? '<script>ARQR_I18N.apply();</script>\n' : ''}</body>
+${doc.slug === 'start' ? '<script>ARQR_I18N.apply();</script>\n' : ''}<script src="/xmas.js?v=2" defer></script>
+</body>
 </html>
 `;
 }

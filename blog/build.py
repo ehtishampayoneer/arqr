@@ -139,6 +139,7 @@ footer a{{color:var(--soft)}}
 </article>
 <footer>&copy; 2026 ARQR360 &middot; <a href="/">arqr360.com</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/privacy">Privacy</a></footer>
 </div>
+<script src="/xmas.js?v=2" defer></script>
 </body>
 </html>
 """
@@ -180,6 +181,7 @@ footer a{{color:var(--soft)}}
 {cards}
 <footer>&copy; 2026 ARQR360 &middot; <a href="/">arqr360.com</a> &middot; <a href="/terms">Terms</a> &middot; <a href="/privacy">Privacy</a></footer>
 </div>
+<script src="/xmas.js?v=2" defer></script>
 </body>
 </html>
 """
