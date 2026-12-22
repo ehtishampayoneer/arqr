@@ -37,8 +37,10 @@ const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 (async () => {
   /* the pages' own asset version, so bump-assets.js keeps owning it */
-  const version = (fs.readFileSync('index.html', 'utf8')
-    .match(/\?v=(\d+)(?![0-9a-zA-Z])/) || [, '1'])[1];
+  /* 23 Dec 2026: the logo's own ?v= first. "the first ?v= on the page" was exit-offer.css?v=7, so a rerun
+     turned the live logo's v=99 back into v=7, an older cached copy for returning visitors. */
+  const home = fs.readFileSync('index.html', 'utf8');
+  const version = (home.match(/logo-bar\.png\?v=(\d+)/) || home.match(/\?v=(\d+)(?![0-9a-zA-Z])/) || [, '1'])[1];
 
   const tag = async (file, cls, label) => {
     const m = await sharp(file).metadata();
