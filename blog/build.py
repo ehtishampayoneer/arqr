@@ -985,6 +985,10 @@ def jsonld_for(post):
     }
     return json.dumps(data, indent=2)
 
+import sys
+sys.path.insert(0, ROOT)
+from price_update import fix as price_fix  # old sources still say $249 / $29
+
 def build():
     os.makedirs(ROOT, exist_ok=True)
     # article pages, newest first in listing
@@ -1001,7 +1005,7 @@ def build():
             jsonld=jsonld_for(post),
         )
         with open(os.path.join(d, "index.html"), "w") as f:
-            f.write(page)
+            f.write(price_fix(page, post["slug"]))
     cards = "\n".join(
         f'<a class="card" href="/blog/{p["slug"]}">'
         f'<h2>{html.escape(p["title"])}</h2>'
@@ -1010,7 +1014,7 @@ def build():
         for p in ordered
     )
     with open(os.path.join(ROOT, "index.html"), "w") as f:
-        f.write(INDEX_TEMPLATE.format(cards=cards))
+        f.write(price_fix(INDEX_TEMPLATE.format(cards=cards), 'blog'))
     print(f"built {len(POSTS)} articles + index")
 
 POSTS += [
