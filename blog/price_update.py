@@ -44,7 +44,7 @@ def fix(s, slug):
     s = re.sub(r'(No per-view fees), no product cap', r'\1', s)
     s = re.sub(r', no product cap, no per', ', no per', s)
     s = s.replace('with view production included and no product cap', 'with view production included')
-    s = s.replace('Your whole catalogue. ARQR360 does not charge per model.', 'Ten. ' + PLANS)
+    s = s.replace('Your whole catalogue. ARQR360 does not charge per model.', ('Ten. ' + PLANS) if FLAT.search(slug) else 'Shoes and other shaped pieces are quoted for your range first.')
     s = s.replace('Your whole catalogue gets', 'Your catalogue gets')
     s = s.replace(' with no product cap and models included', ', with models included').replace('no product cap and flat pricing', 'flat, public pricing')
     return s
