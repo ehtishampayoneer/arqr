@@ -5,6 +5,7 @@ window.ARQR_LANG = {
   title: 'ARQR | معرضك داخل غرفتهم',
   t: {
     /* ---------------- part5: web store wording, Sales Engine, Custom plan ---------------- */
+    "Prices exclude tax. Any tax in your country is added at checkout.": "الأسعار لا تشمل الضريبة. تُضاف ضريبة بلدك عند الدفع.",
     "10 products for Starter, 25 for Studio, 50 for Showroom.": "10 منتجات في Starter و25 في Studio و50 في Showroom.",
     "Photo": "صورة",
     "straight and clear, showing the whole product": "مستقيمة وواضحة وتُظهر المنتج كاملاً",
@@ -126,7 +127,7 @@ window.ARQR_LANG = {
     "Apply for your own web store": "اطلب متجرك الإلكتروني الخاص",
     "Sample AR web stores | ARQR360": "متاجر إلكترونية نموذجية بالواقع المعزز | ARQR360",
     /* ---------------- end part5 */
-                            /* the /start guide and later home page strings */
+                                /* the /start guide and later home page strings */
     "See it. Place it. Love it.": "شاهِده. ضَعه. أحبّه.",
     "Back to ARQR360": "العودة إلى ARQR360",
     "© 2026 ARQR360, Lahore, Pakistan.": "© 2026 ARQR360، لاهور، باكستان.",

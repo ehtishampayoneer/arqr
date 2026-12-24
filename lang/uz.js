@@ -484,6 +484,7 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "info@arqr360.com ga yozish",
     "Use the contact form": "Aloqa shaklidan foydalaning",
     "Follow us": "Bizni kuzating",
+    "Prices exclude tax. Any tax in your country is added at checkout.": "Narxlar soliqsiz. Mamlakatingizdagi soliq to‘lov paytida qo‘shiladi.",
     "10 products for Starter, 25 for Studio, 50 for Showroom.": "Starter uchun 10 ta, Studio uchun 25 ta, Showroom uchun 50 ta mahsulot.",
     "Photo": "Surat",
     "straight and clear, showing the whole product": "to‘g‘ridan va aniq, mahsulot to‘liq ko‘rinsin",

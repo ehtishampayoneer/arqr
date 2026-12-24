@@ -484,6 +484,7 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "Написать на info@arqr360.com",
     "Use the contact form": "Заполнить форму",
     "Follow us": "Мы в соцсетях",
+    "Prices exclude tax. Any tax in your country is added at checkout.": "Цены указаны без налога. Налог вашей страны добавляется при оплате.",
     "10 products for Starter, 25 for Studio, 50 for Showroom.": "10 товаров для Starter, 25 для Studio, 50 для Showroom.",
     "Photo": "Фото",
     "straight and clear, showing the whole product": "прямо и чётко, товар виден целиком",

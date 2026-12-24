@@ -484,6 +484,7 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "info@arqr360.com にメール",
     "Use the contact form": "お問い合わせフォームを使う",
     "Follow us": "フォローする",
+    "Prices exclude tax. Any tax in your country is added at checkout.": "価格は税抜です。お住まいの国の税金は、お支払い時に加算されます。",
     "10 products for Starter, 25 for Studio, 50 for Showroom.": "Starter は10商品、Studio は25商品、Showroom は50商品。",
     "Photo": "枚の写真",
     "straight and clear, showing the whole product": "正面から鮮明に、商品全体が写ったもの",

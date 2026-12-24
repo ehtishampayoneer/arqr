@@ -1,5 +1,6 @@
 /* Arabic for part5 (lang/ar.js is hand-written; node lang-source/add-ar.js merges this in). */
 module.exports = {
+"Prices exclude tax. Any tax in your country is added at checkout.": "الأسعار لا تشمل الضريبة. تُضاف ضريبة بلدك عند الدفع.",
 "10 products for Starter, 25 for Studio, 50 for Showroom.": "10 منتجات في Starter و25 في Studio و50 في Showroom.",
 "Photo": "صورة",
 "straight and clear, showing the whole product": "مستقيمة وواضحة وتُظهر المنتج كاملاً",

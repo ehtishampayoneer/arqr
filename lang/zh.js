@@ -484,6 +484,7 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "发邮件至 info@arqr360.com",
     "Use the contact form": "使用联系表单",
     "Follow us": "关注我们",
+    "Prices exclude tax. Any tax in your country is added at checkout.": "价格不含税。你所在国家的税费会在结账时加上。",
     "10 products for Starter, 25 for Studio, 50 for Showroom.": "Starter 10 件产品，Studio 25 件，Showroom 50 件。",
     "Photo": "张照片",
     "straight and clear, showing the whole product": "正面拍摄、清晰，完整显示产品",

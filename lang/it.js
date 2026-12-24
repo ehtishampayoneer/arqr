@@ -484,6 +484,7 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "Scrivi a info@arqr360.com",
     "Use the contact form": "Usa il modulo di contatto",
     "Follow us": "Seguici",
+    "Prices exclude tax. Any tax in your country is added at checkout.": "Prezzi tasse escluse. Le tasse del tuo Paese si aggiungono al pagamento.",
     "10 products for Starter, 25 for Studio, 50 for Showroom.": "10 prodotti per Starter, 25 per Studio, 50 per Showroom.",
     "Photo": "Foto",
     "straight and clear, showing the whole product": "dritta e nitida, con il prodotto intero",

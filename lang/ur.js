@@ -484,6 +484,7 @@ window.ARQR_LANG = {
     "Email info@arqr360.com": "info@arqr360.com پر ای میل کریں",
     "Use the contact form": "رابطہ فارم استعمال کریں",
     "Follow us": "ہمیں فالو کریں",
+    "Prices exclude tax. Any tax in your country is added at checkout.": "قیمتوں میں ٹیکس شامل نہیں۔ آپ کے ملک کا ٹیکس ادائیگی کے وقت شامل ہوگا۔",
     "10 products for Starter, 25 for Studio, 50 for Showroom.": "Starter میں 10، Studio میں 25 اور Showroom میں 50 مصنوعات۔",
     "Photo": "تصویر",
     "straight and clear, showing the whole product": "سیدھی اور صاف، جس میں پوری چیز نظر آئے",

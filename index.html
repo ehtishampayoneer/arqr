@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="exit-offer.css?v=7"><link rel="stylesheet" href="chat-bot.css?v=2">
-  <script src="i18n.js?v=105"></script>
+  <script src="i18n.js?v=106"></script>
 <style>
   :root{
     /* one warm palette for the whole site */
@@ -1050,6 +1050,7 @@
   @media(max-width:620px){.bill{width:100%;margin-bottom:26px}.bill button{flex:1 1 auto;padding:0 10px;gap:7px}}
   .pr-grid[data-bill="month"] .plan-year,
   .pr-grid[data-bill="year"] .plan-band,.pr-grid[data-bill="year"] .plan-setup,.pr-grid[data-bill="year"] .first-pay{display:none!important}
+  .tax-note{grid-column:1/-1;margin:0;text-align:center;font-size:14.5px;line-height:1.5;color:var(--ink-soft)}
   .first-pay{margin:0 0 16px;font-size:14.5px;font-weight:700;color:var(--ink)}
   .plan-year{margin:0 0 14px;padding:14px;border-radius:14px;border:1.5px solid #BFE6CF;background:#F3FBF6}
   .year-note{margin:0;font-size:13px;line-height:1.5;color:var(--ink-soft)}
@@ -2527,6 +2528,8 @@
         <p class="plan-extra">Need more products? Move to a bigger plan.</p>
         <a class="plan-go" href="https://buy.polar.sh/polar_cl_E9folXB1cEr0o5y47dXcbgY4xCiWQ26K4eO1e3eUezW" data-month="https://buy.polar.sh/polar_cl_E9folXB1cEr0o5y47dXcbgY4xCiWQ26K4eO1e3eUezW" data-year="https://buy.polar.sh/polar_cl_TUgA6deU8orO9cvXUSNvs0EBID7IXsPtMZhso33ewXx">Get Showroom<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
+
+      <p class="tax-note">Prices exclude tax. Any tax in your country is added at checkout.</p>
 
       <div class="plan plan-custom rev" data-tier="custom">
         <div class="pc-left">
