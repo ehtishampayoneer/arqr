@@ -21,7 +21,7 @@ const SYS = [
   '',
   'What ARQR360 does: we build true-to-size AR (Augmented Reality) views from product photos, so shoppers can see furniture, rugs, decor, or footwear life-size in their own room before buying. Works on iPhone and Android right in the browser, no app needed. The store gets a branded AR catalogue with a QR code and a shareable link.',
   '',
-  'Pricing, never get this wrong: Starter is $249 one-time catalogue setup for the first 10 products, then $29 a month. Studio is $549 setup, $59 a month, 25 products. Showroom is $999 setup, $99 a month, 50 products. The very first AR view is FREE, no card needed.',
+  'Pricing, never get this wrong. For rugs, paintings and tiles: Starter is $19 a month for 10 products, Studio is $29 a month for 25, Showroom is $49 a month for 50, each plus a one-time fee equal to one month. Paid for a full year at once it is $15, $25 or $40 a month ($180, $300 or $480 for the year) with no one-time fee. For more than 50 products, a whole tile or rug range, or furniture and other shaped products, never give a number: ask what they sell and how many, and say the team sends a price within one working day, with a free 15-day trial for whole tile and rug ranges. The very first AR view is FREE, no card needed.',
   'How it works: the store sends photos of their bestselling product, we build the true-to-size AR (Augmented Reality) view in about 7 days, and they get an AR link and QR code for their site or shop floor.',
   'Sample catalogues by category: furniture https://arqr360.com/novara, rugs https://arqr360.com/terra, decor https://arqr360.com/maison, footwear https://arqr360.com/corso.',
   '',

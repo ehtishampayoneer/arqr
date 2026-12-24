@@ -88,8 +88,8 @@ const DOCS = [
         P('We will not build catalogues for counterfeit goods, for anything illegal where you or we are, or for content that infringes someone else’s rights.')
       ]],
       ['What it costs', [
-        P('The service is a one-time build fee and then a monthly fee that keeps the catalogue live. The prices on our pricing page at the moment you order are the prices that apply, and founder pricing is time-limited and says so where it is shown.'),
-        P('Products beyond the number in your plan are charged per product at the rate shown. Above the largest plan, and for multiple stores or categories, we quote for the range before any work starts.'),
+        P('The service is a one-time fee and then a monthly fee that keeps the catalogue live. If you pay for a full year at once, there is no one-time fee. The prices on our pricing page at the moment you order are the prices that apply.'),
+        P('If you need more products than your plan includes, you move to a bigger plan. Above the largest plan, for furniture and other shaped products, and for multiple stores or categories, we quote before any work starts.'),
         P('The monthly fee is what pays for hosting, for the catalogue staying online, and for support. Stop paying it and the catalogue stops being served.')
       ]],
       ['How long it takes', [

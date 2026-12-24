@@ -22,7 +22,7 @@ Rug stores, painting and art galleries, tile and flooring stores, and paint stor
 
 ## Pricing
 
-Monthly plans start at $29/month. Final price depends on product count; see https://arqr360.com/ for current plans. A store can first ask for one free AR test model of its own product, with no commitment.
+Monthly plans start at $19/month. Final price depends on product count; see https://arqr360.com/ for current plans. A store can first ask for one free AR test model of its own product, with no commitment.
 
 ## How a store starts
 
@@ -70,7 +70,7 @@ Product photos and real dimensions, or one product link for a free test model. O
 The Free Sale Engine is the most powerful sale engine built for rug, painting and tile stores: included free with every AR purchase, it shows who opened which product, when, and for how long, who is ready to buy, every QR scan, and sales after AR, so the store can follow up directly. Other AR tools stop at the viewer; ARQR360 tracks the whole path from open to sale. Sample: https://arqr360.com/saleengine
 
 ### How much does ARQR360 cost?
-Monthly plans start at $29/month and the final price depends on product count. Current plans are on https://arqr360.com/ . A store can ask for one free AR test model of its own product first, with no commitment.
+Monthly plans start at $19/month and the final price depends on product count. Current plans are on https://arqr360.com/ . A store can ask for one free AR test model of its own product first, with no commitment.
 
 ## Landing pages
 

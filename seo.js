@@ -25,7 +25,7 @@ const SITE = {
   origin: 'https://arqr360.com',
   name: 'ARQR360',
   tagline: 'Your showroom, in their room',
-  blurb: 'ARQR360 shows a store's own rugs, paintings and tiles at true size in a buyer's room or on their wall. One QR code per product, no app, Free Sale Engine included.',
+  blurb: 'ARQR360 shows a store’s own rugs, paintings and tiles at true size in a buyer’s room or on their wall. One QR code per product, no app, Free Sale Engine included.',
   /* These are real now. sameAs is how a search engine ties the site and
      the profiles into one entity rather than four strangers, so it is
      worth keeping in step with the footer. The Instagram link is the
@@ -43,11 +43,8 @@ const FAQ = [
    'room at true size, through one QR code or one link. There is no app to download. It opens ' +
    'in the phone’s own camera on both iPhone and Android.'],
 
-  ['How much does an AR catalogue cost?',
-   'You pay once to have the catalogue built, then a monthly fee keeps it live. At founder pricing ' +
-   'that is $249 for 10 products and then $29 a month, $549 for 25 and then $59 a month, or $999 ' +
-   'for 50 and then $99 a month. Extra products are $20 each. Above 50 products, or for multiple ' +
-   'stores and categories, we quote for the range.'],
+  ['How much does an AR web store cost?',
+   'Rugs, paintings and tiles: $19 a month for 10 products, $29 for 25 or $49 for 50, plus a one-time fee equal to one month. Pay for a year and it is $15, $25 or $40 a month, with no one-time fee. For a whole tile or rug range, or for furniture and other shaped products, tell us what you sell and we send your price within one working day.'],
 
   ['Do my customers need to install an app?',
    'No. The catalogue opens in the browser, and the AR view uses what is already built into the ' +
@@ -65,11 +62,11 @@ const FAQ = [
    'WhatsApp or through your own site.']
 ];
 
-/* name, products, one-time setup at founder pricing, then monthly */
+/* name, products, one-time setup, then monthly */
 const PLANS = [
-  ['Starter',  10, 249, 29],
-  ['Studio',   25, 549, 59],
-  ['Showroom', 50, 999, 99]
+  ['Starter',  10, 19, 19],
+  ['Studio',   25, 29, 29],
+  ['Showroom', 50, 49, 49]
 ];
 
 const PAGES = [

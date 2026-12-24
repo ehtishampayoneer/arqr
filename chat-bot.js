@@ -31,7 +31,7 @@
       reply: 'Simple. 1: you send us a link to one product. 2: we build an exact true-to-size AR (Augmented Reality) view. 3: your shoppers point their phone at their room and see it life-size before buying. Fewer returns, faster yeses. Want your first one free?',
       chips: ['Yes, free model please', 'How much?'] },
     { keys: ['price', 'pricing', 'cost', 'how much', 'plan', 'subscription', 'monthly', 'fee', 'charge'],
-      reply: 'Our starter plan is $249 one-time for your first 10 products, then $29 a month. And your very first product model is free, no card needed. Want us to build it?',
+      reply: 'For rugs, paintings and tiles, plans start at $19 a month for 10 products, plus a one-time $19. Pay for a year and it is $15 a month with no one-time fee. Bigger ranges and furniture get their own price. And your very first product model is free, no card needed. Want us to build it?',
       chips: ['Yes, free model please', 'How does it work?'] },
     { keys: ['how long', 'timeline', 'when will', 'delivery', 'fast', 'ready'],
       reply: 'Your free model is usually ready in a day or two. We email you the moment it is live, with a link you can open on any phone.',

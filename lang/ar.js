@@ -5,6 +5,18 @@ window.ARQR_LANG = {
   title: 'ARQR | معرضك داخل غرفتهم',
   t: {
     /* ---------------- part5: web store wording, Sales Engine, Custom plan ---------------- */
+    "The one-time fee is the same as one month. Pay for a year and there is no one-time fee.": "الرسوم لمرة واحدة تساوي شهراً واحداً. ادفع لسنة كاملة ولن تكون هناك رسوم لمرة واحدة.",
+    "Pay for a year": "الدفع لسنة",
+    "No one-time fee": "بدون رسوم لمرة واحدة",
+    "Need more products? Move to a bigger plan.": "تحتاج منتجات أكثر؟ انتقل إلى خطة أكبر.",
+    "For whole tile or rug ranges, and stores with more than 50 products.": "لتشكيلات البلاط أو السجاد الكاملة، وللمتاجر التي لديها أكثر من 50 منتجاً.",
+    "Tell us your range and get your price within one working day. Start with a free 15-day trial: no contract, no payment details.": "أخبرنا بتشكيلتك واحصل على سعرك خلال يوم عمل واحد. ابدأ بتجربة مجانية لمدة 15 يوماً: بلا عقد وبلا بيانات دفع.",
+    "Get your price": "احصل على سعرك",
+    "These prices are for rugs, paintings and tiles. Furniture and other shaped products get their own quote before we start.": "هذه الأسعار للسجاد واللوحات والبلاط. أما الأثاث والمنتجات المجسّمة الأخرى فلها عرض سعر خاص قبل البدء.",
+    "Rugs, paintings and tiles: $19 a month for 10 products, $29 for 25 or $49 for 50, plus a one-time fee equal to one month. Pay for a year and it is $15, $25 or $40 a month, with no one-time fee. For a whole tile or rug range, or for furniture and other shaped products, tell us what you sell and we send your price within one working day.": "السجاد واللوحات والبلاط: 19$ شهرياً لعشرة منتجات، أو 29$ لـ25 منتجاً، أو 49$ لـ50 منتجاً، إضافة إلى رسوم لمرة واحدة تساوي شهراً واحداً. عند الدفع لسنة يصبح السعر 15$ أو 25$ أو 40$ شهرياً بلا رسوم لمرة واحدة. لتشكيلة بلاط أو سجاد كاملة، أو للأثاث والمنتجات المجسّمة الأخرى، أخبرنا بما تبيعه ونرسل لك السعر خلال يوم عمل واحد.",
+    "$180 paid once for the year": "$180 تُدفع مرة واحدة عن السنة",
+    "$300 paid once for the year": "$300 تُدفع مرة واحدة عن السنة",
+    "$480 paid once for the year": "$480 تُدفع مرة واحدة عن السنة",
     "Samples": "نماذج",
     "Tiles": "البلاط",
     "Tiles &amp; floors": "البلاط والأرضيات",
@@ -87,7 +99,7 @@ window.ARQR_LANG = {
     "Apply for your own web store": "اطلب متجرك الإلكتروني الخاص",
     "Sample AR web stores | ARQR360": "متاجر إلكترونية نموذجية بالواقع المعزز | ARQR360",
     /* ---------------- end part5 */
-            /* the /start guide and later home page strings */
+                /* the /start guide and later home page strings */
     "See it. Place it. Love it.": "شاهِده. ضَعه. أحبّه.",
     "Back to ARQR360": "العودة إلى ARQR360",
     "© 2026 ARQR360, Lahore, Pakistan.": "© 2026 ARQR360، لاهور، باكستان.",

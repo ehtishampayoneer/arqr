@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="exit-offer.css?v=7"><link rel="stylesheet" href="chat-bot.css?v=2">
-  <script src="i18n.js?v=101"></script>
+  <script src="i18n.js?v=102"></script>
 <style>
   :root{
     /* one warm palette for the whole site */
@@ -1037,6 +1037,12 @@
   .save-mo{background:#D8F3E3;color:#186B44}
   .save-set{background:#FBDFCC;color:#AF4C18}
 
+  /* paying for a year: a cheaper month and no one-time fee */
+  .plan-year{margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1.5px solid #BFE6CF;background:#F3FBF6}
+  .plan-year .band-row{margin:0 0 4px}
+  .plan-year .band-now b{font-size:clamp(24px,2.1vw,30px)}
+  .year-note{margin:0;font-size:12px;line-height:1.5;color:var(--ink-soft)}
+
   /* Showroom's per-product line */
   .pr-grid .plan-rate{display:flex;align-items:flex-start;gap:9px;
     margin:0 0 12px;padding:11px 13px;border-radius:13px;
@@ -1779,7 +1785,7 @@
     .pr-note{margin:14px 0}
     .pr-grid{gap:14px}
     .pr-grid .plan{padding:20px 18px}
-    .band-note,.pr-foot{display:none}
+    .band-note{display:none}
     .pr-grid .plan ul{margin-top:12px}
     .pr-grid .plan ul{gap:7px;margin-bottom:18px}
     .pr-grid .plan li{font-size:14px;line-height:1.45}
@@ -1883,13 +1889,37 @@
         "@type": "Offer",
         "name": "Starter",
         "description": "10 AR products, built for you",
-        "price": "249",
+        "price": "19",
         "priceCurrency": "USD",
         "priceSpecification": [
           {
             "@type": "UnitPriceSpecification",
             "name": "One-time setup",
-            "price": "249",
+            "price": "19",
+            "priceCurrency": "USD"
+          },
+          {
+            "@type": "UnitPriceSpecification",
+            "name": "Monthly platform fee",
+            "price": "19",
+            "priceCurrency": "USD",
+            "billingDuration": 1,
+            "billingIncrement": 1,
+            "unitCode": "MON"
+          }
+        ]
+      },
+      {
+        "@type": "Offer",
+        "name": "Studio",
+        "description": "25 AR products, built for you",
+        "price": "29",
+        "priceCurrency": "USD",
+        "priceSpecification": [
+          {
+            "@type": "UnitPriceSpecification",
+            "name": "One-time setup",
+            "price": "29",
             "priceCurrency": "USD"
           },
           {
@@ -1905,45 +1935,21 @@
       },
       {
         "@type": "Offer",
-        "name": "Studio",
-        "description": "25 AR products, built for you",
-        "price": "549",
-        "priceCurrency": "USD",
-        "priceSpecification": [
-          {
-            "@type": "UnitPriceSpecification",
-            "name": "One-time setup",
-            "price": "549",
-            "priceCurrency": "USD"
-          },
-          {
-            "@type": "UnitPriceSpecification",
-            "name": "Monthly platform fee",
-            "price": "59",
-            "priceCurrency": "USD",
-            "billingDuration": 1,
-            "billingIncrement": 1,
-            "unitCode": "MON"
-          }
-        ]
-      },
-      {
-        "@type": "Offer",
         "name": "Showroom",
         "description": "50 AR products, built for you",
-        "price": "999",
+        "price": "49",
         "priceCurrency": "USD",
         "priceSpecification": [
           {
             "@type": "UnitPriceSpecification",
             "name": "One-time setup",
-            "price": "999",
+            "price": "49",
             "priceCurrency": "USD"
           },
           {
             "@type": "UnitPriceSpecification",
             "name": "Monthly platform fee",
-            "price": "99",
+            "price": "49",
             "priceCurrency": "USD",
             "billingDuration": 1,
             "billingIncrement": 1,
@@ -1972,7 +1978,7 @@
         "name": "How much does an AR web store cost?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "You pay once to have the web store built, then a monthly fee keeps it live. At founder pricing that is $249 for 10 products and then $29 a month, $549 for 25 and then $59 a month, or $999 for 50 and then $99 a month. Extra products are $20 each, up to 100 products. Above 100 products, or for multiple stores and categories, we quote for the range."
+          "text": "Rugs, paintings and tiles: $19 a month for 10 products, $29 for 25 or $49 for 50, plus a one-time fee equal to one month. Pay for a year and it is $15, $25 or $40 a month, with no one-time fee. For a whole tile or rug range, or for furniture and other shaped products, tell us what you sell and we send your price within one working day."
         }
       },
       {
@@ -2343,7 +2349,7 @@
       <p class="pr-try rev"><a class="demo-btn" href="/catalogue"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.4" stroke="currentColor" stroke-width="1.9"/><path d="M10.6 18h2.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span class="pt-full">See a live example</span><span class="pt-brief">Sample web stores</span></a> <a class="demo-btn" href="/saleengine" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span class="pt-full">See the Sales Engine demo</span><span class="pt-brief">Sales Engine demo</span></a></p>
     </div>
 
-    <p class="pr-note rev">Launch pricing. One setup fee, one monthly fee, nothing hidden.</p>
+    <p class="pr-note rev">The one-time fee is the same as one month. Pay for a year and there is no one-time fee.</p>
 
     <div class="pr-grid">
 
@@ -2361,9 +2367,7 @@
         <div class="plan-band">
           <p class="band-label">Monthly plan<svg class="plan-i" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.1" fill="currentColor"/></svg></p>
           <p class="band-row">
-            <span class="band-now"><b>$29</b><i>/month</i></span>
-            <s class="band-was">$39/month</s>
-            <em class="save-mo">Save $10/month</em>
+            <span class="band-now"><b>$19</b><i>/month</i></span>
           </p>
           <p class="band-note">Keep your AR web store live, shareable, and updated.</p>
         </div>
@@ -2373,10 +2377,17 @@
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><ellipse cx="12" cy="6.4" rx="7.4" ry="2.9" stroke="currentColor" stroke-width="1.7"/><path d="M4.6 6.4v11.2c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9V6.4M4.6 12c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9" stroke="currentColor" stroke-width="1.7"/></svg>
             One-time web store setup<svg class="plan-i" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.1" fill="currentColor"/></svg></p>
           <p class="setup-row">
-            <b>$249</b>
-            <s>$349</s>
-            <em class="save-set">Save $100</em>
+            <b>$19</b>
           </p>
+        </div>
+
+        <div class="plan-year">
+          <p class="band-label">Pay for a year</p>
+          <p class="band-row">
+            <span class="band-now"><b>$15</b><i>/month</i></span>
+            <em class="save-mo">No one-time fee</em>
+          </p>
+          <p class="year-note">$180 paid once for the year</p>
         </div>
 
         <ul>
@@ -2390,8 +2401,8 @@
           <li><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Email support within one working day</li>
         </ul>
 
-        <p class="plan-extra">Extra products <b>$20</b> each</p>
-        <a class="plan-go" href="https://buy.polar.sh/polar_cl_sNV76WaPUPNcTeKGXXsIIM7YkIspIwL4kfv2N0cr8n6" data-plan="starter">Get Started<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="plan-extra">Need more products? Move to a bigger plan.</p>
+        <a class="plan-go" href="#contact" data-plan="Starter, 10 products">Get Started<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
 
       <div class="plan rev is-pick" data-tier="studio">
@@ -2409,9 +2420,7 @@
         <div class="plan-band">
           <p class="band-label">Monthly plan<svg class="plan-i" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.1" fill="currentColor"/></svg></p>
           <p class="band-row">
-            <span class="band-now"><b>$59</b><i>/month</i></span>
-            <s class="band-was">$79/month</s>
-            <em class="save-mo">Save $20/month</em>
+            <span class="band-now"><b>$29</b><i>/month</i></span>
           </p>
           <p class="band-note">Keep your AR web store live, shareable, and updated.</p>
         </div>
@@ -2421,10 +2430,17 @@
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><ellipse cx="12" cy="6.4" rx="7.4" ry="2.9" stroke="currentColor" stroke-width="1.7"/><path d="M4.6 6.4v11.2c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9V6.4M4.6 12c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9" stroke="currentColor" stroke-width="1.7"/></svg>
             One-time web store setup<svg class="plan-i" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.1" fill="currentColor"/></svg></p>
           <p class="setup-row">
-            <b>$549</b>
-            <s>$749</s>
-            <em class="save-set">Save $200</em>
+            <b>$29</b>
           </p>
+        </div>
+
+        <div class="plan-year">
+          <p class="band-label">Pay for a year</p>
+          <p class="band-row">
+            <span class="band-now"><b>$25</b><i>/month</i></span>
+            <em class="save-mo">No one-time fee</em>
+          </p>
+          <p class="year-note">$300 paid once for the year</p>
         </div>
 
         <ul>
@@ -2436,8 +2452,8 @@
           <li><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Priority support</li>
         </ul>
 
-        <p class="plan-extra">Extra products <b>$20</b> each</p>
-        <a class="plan-go" href="https://buy.polar.sh/polar_cl_1vgAHfxThq2Kaoilawz2kHEnrILbWzIGnwAma2sWd3e" data-plan="studio">Get Studio<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="plan-extra">Need more products? Move to a bigger plan.</p>
+        <a class="plan-go" href="#contact" data-plan="Studio, 25 products">Get Studio<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
 
       <div class="plan rev" data-tier="showroom">
@@ -2454,9 +2470,7 @@
         <div class="plan-band">
           <p class="band-label">Monthly plan<svg class="plan-i" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.1" fill="currentColor"/></svg></p>
           <p class="band-row">
-            <span class="band-now"><b>$99</b><i>/month</i></span>
-            <s class="band-was">$129/month</s>
-            <em class="save-mo">Save $30/month</em>
+            <span class="band-now"><b>$49</b><i>/month</i></span>
           </p>
           <p class="band-note">Keep your AR web store live, shareable, and updated.</p>
         </div>
@@ -2466,16 +2480,19 @@
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><ellipse cx="12" cy="6.4" rx="7.4" ry="2.9" stroke="currentColor" stroke-width="1.7"/><path d="M4.6 6.4v11.2c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9V6.4M4.6 12c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9" stroke="currentColor" stroke-width="1.7"/></svg>
             One-time web store setup<svg class="plan-i" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.9" r="1.1" fill="currentColor"/></svg></p>
           <p class="setup-row">
-            <b>$999</b>
-            <s>$1,399</s>
-            <em class="save-set">Save $400</em>
+            <b>$49</b>
           </p>
         </div>
 
-        <div class="plan-rate">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-          <span><b>Just $19.98 per product for the initial build</b>50 products, $999 one-time setup, then $99/month.</span>
+        <div class="plan-year">
+          <p class="band-label">Pay for a year</p>
+          <p class="band-row">
+            <span class="band-now"><b>$40</b><i>/month</i></span>
+            <em class="save-mo">No one-time fee</em>
+          </p>
+          <p class="year-note">$480 paid once for the year</p>
         </div>
+
         <ul>
           <li><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Everything in Studio</li>
           <li><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Unlimited QR scans, no per-scan fees</li>
@@ -2485,8 +2502,8 @@
           <li><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Best value for larger collections</li>
         </ul>
 
-        <p class="plan-extra">Extra products <b>$20</b> each</p>
-        <a class="plan-go" href="https://buy.polar.sh/polar_cl_CGLy0aZ6rDPEtTLBf78YeJqAjXuTMl9PFnt261wE5vQ">Get Showroom<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p class="plan-extra">Need more products? Move to a bigger plan.</p>
+        <a class="plan-go" href="#contact" data-plan="Showroom, 50 products">Get Showroom<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
 
       <div class="plan plan-custom rev" data-tier="custom">
@@ -2495,12 +2512,12 @@
             <span class="plan-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 21h18M5 21V9l7-5 7 5v12" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
             <div class="plan-id">
               <p class="plan-name">Custom</p>
-              <p class="plan-for">For bigger stores with more than 100 products.</p>
+              <p class="plan-for">For whole tile or rug ranges, and stores with more than 50 products.</p>
             </div>
-            <div class="plan-count">100+<small>AR products</small></div>
+            <div class="plan-count">50+<small>AR products</small></div>
           </div>
-          <p class="pc-say">Every product in AR, the full Sales Engine for your team, and a price built around your range. Tell us what you sell and we come back within one working day.</p>
-          <a class="plan-go" href="#contact" data-custom-plan>Talk to us about Custom<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <p class="pc-say">Tell us your range and get your price within one working day. Start with a free 15-day trial: no contract, no payment details.</p>
+          <a class="plan-go" href="#contact" data-custom-plan>Get your price<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h13m0 0-5.5-5.5M18 12l-5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
         <ul class="pc-list">
           <li><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Everything in Showroom, including the Free Sale Engine and a QR code for every product</li>
@@ -2540,7 +2557,7 @@
     </div>
 
 
-    <p class="pr-foot rev">Simple products are included at the listed price. Highly detailed, transparent, animated or configurable products may need a custom quote before production.</p>
+    <p class="pr-foot rev">These prices are for rugs, paintings and tiles. Furniture and other shaped products get their own quote before we start.</p>
 
   </div>
 </section>
@@ -2717,7 +2734,7 @@
         </details>
         <details class="qa rev">
           <summary><span>How much does an AR web store cost?</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-          <p>You pay once to have the web store built, then a monthly fee keeps it live. At founder pricing that is $249 for 10 products and then $29 a month, $549 for 25 and then $59 a month, or $999 for 50 and then $99 a month. Extra products are $20 each, up to 100 products. Above 100 products, or for multiple stores and categories, we quote for the range.</p>
+          <p>Rugs, paintings and tiles: $19 a month for 10 products, $29 for 25 or $49 for 50, plus a one-time fee equal to one month. Pay for a year and it is $15, $25 or $40 a month, with no one-time fee. For a whole tile or rug range, or for furniture and other shaped products, tell us what you sell and we send your price within one working day.</p>
         </details>
         <details class="qa rev">
           <summary><span>Do my customers need to install an app?</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5 12 15.5 18 9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
@@ -3563,16 +3580,27 @@
     if (m && !m.value) { m.value = 'I saw the Sales Engine demo and want it for my store. We sell ___ and have about ___ products.'; m.dispatchEvent(new Event('input', { bubbles: true })); }
   });
 })();
-/* "Talk to us about Custom" lands on the contact form with the message started */
+/* A plan button lands on the contact form with that plan written in. The Polar
+   checkouts still charge the old prices, so no plan links to one until new
+   products exist there. */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-plan]'); if (!a) return;
+  var m = document.getElementById('f-msg');
+  if (m && (!m.value || /^(\w+ plan, \d+ products|Custom plan)/.test(m.value))) {
+    m.value = a.getAttribute('data-plan').replace(',', ' plan,') + '. I want to pay monthly / yearly. My store: ';
+    m.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
+/* "Get your price" lands on the contact form with the message started */
 document.addEventListener('click', function (e) {
   var a = e.target.closest('[data-custom-plan]'); if (!a) return;
   var m = document.getElementById('f-msg');
-  if (m && !m.value) { m.value = 'Custom plan: we have about ___ products. '; m.dispatchEvent(new Event('input', { bubbles: true })); }
+  if (m && (!m.value || /^\w+ plan, \d+ products/.test(m.value))) { m.value = 'Custom plan: we have about ___ products. '; m.dispatchEvent(new Event('input', { bubbles: true })); }
   setTimeout(function () { if (m) { m.focus({ preventScroll: true }); try { m.setSelectionRange(29, 32); } catch (x) {} } }, 650);
 });
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script src="exit-offer.js?v=6" defer></script><script src="chat-bot.js?v=3" defer></script>
+<script src="exit-offer.js?v=6" defer></script><script src="chat-bot.js?v=4" defer></script>
 <script>(function(){var end=new Date("2026-10-31T23:59:59+05:00").getTime();var now=Date.now();if(now>end){var t=document.getElementById("arqTicker");if(t)t.style.display="none";return;}document.documentElement.style.setProperty("--ticker-h","40px");var days=Math.max(1,Math.ceil((end-now)/86400000));var dl=document.getElementById("arqDaysLeft");if(dl)dl.textContent=days+(days===1?" day":" days");var msg='<span><b>THE BIG AR CELEBRATION</b> &nbsp; First month of true-to-size AR <b>FREE</b> for stores that join before Oct 31'+'<span class="arq-ticker-pill">'+days+(days===1?" day":" days")+' left</span>'+'<a class="arq-ticker-cta" href="/?offer=preview">Book your free web store now</a></span>';document.getElementById("arqTickerTrack").innerHTML=msg+msg;})();</script><script src="/xmas.js?v=2" defer></script>
 </body>
 
