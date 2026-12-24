@@ -3,6 +3,9 @@
    Order:  zh  ja  ru  uz  tr  es  fr  de  it  pt  ur   (11)
    Arabic is in lang/ar.js (added by lang-source/add-ar.js from part5-ar.json). */
 module.exports = { t: {
+"Monthly": ["按月", "月払い", "Помесячно", "Oylik", "Aylık", "Mensual", "Mensuel", "Monatlich", "Mensile", "Mensal", "ماہانہ"],
+"Yearly": ["按年", "年払い", "За год", "Yillik", "Yıllık", "Anual", "Annuel", "Jährlich", "Annuale", "Anual", "سالانہ"],
+"Save up to 21%": ["最多省 21%", "最大 21% お得", "Выгода до 21%", "21% gacha tejang", "%21’e varan tasarruf", "Ahorra hasta un 21 %", "Jusqu’à −21 %", "Bis zu −21 %", "Risparmi fino al 21%", "Poupe até 21%", "21% تک بچت"],
 
 /* ---------------- prices, 24 Dec 2026 ---------------- */
 "The one-time fee is the same as one month. Pay for a year and there is no one-time fee.": ["一次性费用等于一个月的月费。按年付费则免一次性费用。", "初回費用は 1 か月分と同額です。年払いなら初回費用はかかりません。", "Разовый платёж равен одному месяцу. При оплате за год разового платежа нет.", "Bir martalik to‘lov bir oylik to‘lovga teng. Bir yil uchun to‘lasangiz, bir martalik to‘lov yo‘q.", "Tek seferlik ücret bir aylık ücrete eşittir. Yıllık öderseniz tek seferlik ücret yoktur.", "La cuota única equivale a un mes. Si pagas un año, no hay cuota única.", "Les frais uniques équivalent à un mois. Si vous payez à l’année, il n’y a pas de frais uniques.", "Die einmalige Gebühr entspricht einem Monat. Bei Zahlung für ein Jahr entfällt sie.", "Il costo una tantum equivale a un mese. Se paghi per un anno, non c’è costo una tantum.", "A taxa única equivale a um mês. Se pagar um ano, não há taxa única.", "ایک بار کی فیس ایک ماہ کے برابر ہے۔ پورے سال کی ادائیگی پر ایک بار کی فیس نہیں۔"],

@@ -1,5 +1,8 @@
 /* Arabic for part5 (lang/ar.js is hand-written; node lang-source/add-ar.js merges this in). */
 module.exports = {
+"Monthly": "شهري",
+"Yearly": "سنوي",
+"Save up to 21%": "وفّر حتى 21%",
 "The one-time fee is the same as one month. Pay for a year and there is no one-time fee.": "الرسوم لمرة واحدة تساوي شهراً واحداً. ادفع لسنة كاملة ولن تكون هناك رسوم لمرة واحدة.",
 "Pay for a year": "الدفع لسنة",
 "No one-time fee": "بدون رسوم لمرة واحدة",

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="exit-offer.css?v=7"><link rel="stylesheet" href="chat-bot.css?v=2">
-  <script src="i18n.js?v=102"></script>
+  <script src="i18n.js?v=103"></script>
 <style>
   :root{
     /* one warm palette for the whole site */
@@ -1037,11 +1037,21 @@
   .save-mo{background:#D8F3E3;color:#186B44}
   .save-set{background:#FBDFCC;color:#AF4C18}
 
-  /* paying for a year: a cheaper month and no one-time fee */
-  .plan-year{margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1.5px solid #BFE6CF;background:#F3FBF6}
-  .plan-year .band-row{margin:0 0 4px}
-  .plan-year .band-now b{font-size:clamp(24px,2.1vw,30px)}
-  .year-note{margin:0;font-size:12px;line-height:1.5;color:var(--ink-soft)}
+  /* Monthly / Yearly: one switch, and every card shows one price at a time */
+  .bill{display:flex;width:max-content;max-width:100%;margin:0 auto 34px;padding:5px;gap:4px;
+    border-radius:100px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 24px -18px rgba(0,0,0,.35)}
+  .bill button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 24px;border:0;
+    border-radius:100px;background:transparent;color:var(--ink-soft);font:inherit;font-size:15px;font-weight:700;
+    cursor:pointer}
+  .bill button[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .bill button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .bill em{font-style:normal;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:100px;
+    background:#D8F3E3;color:#186B44;white-space:nowrap}
+  @media(max-width:620px){.bill{width:100%;margin-bottom:26px}.bill button{flex:1 1 auto;padding:0 10px;gap:7px}}
+  .pr-grid[data-bill="month"] .plan-year,
+  .pr-grid[data-bill="year"] .plan-band,.pr-grid[data-bill="year"] .plan-setup{display:none}
+  .plan-year{margin:0 0 14px;padding:14px;border-radius:14px;border:1.5px solid #BFE6CF;background:#F3FBF6}
+  .year-note{margin:0;font-size:13px;line-height:1.5;color:var(--ink-soft)}
 
   /* Showroom's per-product line */
   .pr-grid .plan-rate{display:flex;align-items:flex-start;gap:9px;
@@ -2351,7 +2361,12 @@
 
     <p class="pr-note rev">The one-time fee is the same as one month. Pay for a year and there is no one-time fee.</p>
 
-    <div class="pr-grid">
+    <div class="bill rev" role="group" aria-label="Billing">
+      <button type="button" data-bill-to="month" aria-pressed="true"><span>Monthly</span></button>
+      <button type="button" data-bill-to="year" aria-pressed="false"><span>Yearly</span><em>Save up to 21%</em></button>
+    </div>
+
+    <div class="pr-grid" data-bill="month">
 
       <div class="plan rev" data-tier="starter">
 
@@ -3580,6 +3595,12 @@
     if (m && !m.value) { m.value = 'I saw the Sales Engine demo and want it for my store. We sell ___ and have about ___ products.'; m.dispatchEvent(new Event('input', { bubbles: true })); }
   });
 })();
+/* the Monthly / Yearly switch above the plans */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-bill-to]'); if (!b) return;
+  document.querySelector('.pr-grid').setAttribute('data-bill', b.getAttribute('data-bill-to'));
+  document.querySelectorAll('[data-bill-to]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+});
 /* A plan button lands on the contact form with that plan written in. The Polar
    checkouts still charge the old prices, so no plan links to one until new
    products exist there. */
@@ -3587,7 +3608,7 @@ document.addEventListener('click', function (e) {
   var a = e.target.closest('[data-plan]'); if (!a) return;
   var m = document.getElementById('f-msg');
   if (m && (!m.value || /^(\w+ plan, \d+ products|Custom plan)/.test(m.value))) {
-    m.value = a.getAttribute('data-plan').replace(',', ' plan,') + '. I want to pay monthly / yearly. My store: ';
+    m.value = a.getAttribute('data-plan').replace(',', ' plan,') + (document.querySelector('.pr-grid').getAttribute('data-bill') === 'year' ? '. I want to pay for a year. My store: ' : '. I want to pay monthly. My store: ');
     m.dispatchEvent(new Event('input', { bubbles: true }));
   }
 });

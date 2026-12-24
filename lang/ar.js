@@ -5,6 +5,9 @@ window.ARQR_LANG = {
   title: 'ARQR | معرضك داخل غرفتهم',
   t: {
     /* ---------------- part5: web store wording, Sales Engine, Custom plan ---------------- */
+    "Monthly": "شهري",
+    "Yearly": "سنوي",
+    "Save up to 21%": "وفّر حتى 21%",
     "The one-time fee is the same as one month. Pay for a year and there is no one-time fee.": "الرسوم لمرة واحدة تساوي شهراً واحداً. ادفع لسنة كاملة ولن تكون هناك رسوم لمرة واحدة.",
     "Pay for a year": "الدفع لسنة",
     "No one-time fee": "بدون رسوم لمرة واحدة",
@@ -99,7 +102,7 @@ window.ARQR_LANG = {
     "Apply for your own web store": "اطلب متجرك الإلكتروني الخاص",
     "Sample AR web stores | ARQR360": "متاجر إلكترونية نموذجية بالواقع المعزز | ARQR360",
     /* ---------------- end part5 */
-                /* the /start guide and later home page strings */
+                    /* the /start guide and later home page strings */
     "See it. Place it. Love it.": "شاهِده. ضَعه. أحبّه.",
     "Back to ARQR360": "العودة إلى ARQR360",
     "© 2026 ARQR360, Lahore, Pakistan.": "© 2026 ARQR360، لاهور، باكستان.",
