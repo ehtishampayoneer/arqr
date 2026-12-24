@@ -1,5 +1,8 @@
 /* Arabic for part5 (lang/ar.js is hand-written; node lang-source/add-ar.js merges this in). */
 module.exports = {
+"$38 today, then $19/month": "$38 اليوم، ثم $19 شهرياً",
+"$58 today, then $29/month": "$58 اليوم، ثم $29 شهرياً",
+"$98 today, then $49/month": "$98 اليوم، ثم $49 شهرياً",
 "Monthly": "شهري",
 "Yearly": "سنوي",
 "Save up to 21%": "وفّر حتى 21%",

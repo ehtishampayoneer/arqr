@@ -3,6 +3,9 @@
    Order:  zh  ja  ru  uz  tr  es  fr  de  it  pt  ur   (11)
    Arabic is in lang/ar.js (added by lang-source/add-ar.js from part5-ar.json). */
 module.exports = { t: {
+"$38 today, then $19/month": ["今天支付 $38，之后每月 $19", "本日 $38、以降は月 $19", "$38 сегодня, затем $19/мес", "Bugun $38, keyin oyiga $19", "Bugün $38, sonra ayda $19", "$38 hoy, luego $19/mes", "$38 aujourd’hui, puis $19/mois", "Heute $38, danach $19/Monat", "$38 oggi, poi $19/mese", "$38 hoje, depois $19/mês", "آج $38، پھر $19 ماہانہ"],
+"$58 today, then $29/month": ["今天支付 $58，之后每月 $29", "本日 $58、以降は月 $29", "$58 сегодня, затем $29/мес", "Bugun $58, keyin oyiga $29", "Bugün $58, sonra ayda $29", "$58 hoy, luego $29/mes", "$58 aujourd’hui, puis $29/mois", "Heute $58, danach $29/Monat", "$58 oggi, poi $29/mese", "$58 hoje, depois $29/mês", "آج $58، پھر $29 ماہانہ"],
+"$98 today, then $49/month": ["今天支付 $98，之后每月 $49", "本日 $98、以降は月 $49", "$98 сегодня, затем $49/мес", "Bugun $98, keyin oyiga $49", "Bugün $98, sonra ayda $49", "$98 hoy, luego $49/mes", "$98 aujourd’hui, puis $49/mois", "Heute $98, danach $49/Monat", "$98 oggi, poi $49/mese", "$98 hoje, depois $49/mês", "آج $98، پھر $49 ماہانہ"],
 "Monthly": ["按月", "月払い", "Помесячно", "Oylik", "Aylık", "Mensual", "Mensuel", "Monatlich", "Mensile", "Mensal", "ماہانہ"],
 "Yearly": ["按年", "年払い", "За год", "Yillik", "Yıllık", "Anual", "Annuel", "Jährlich", "Annuale", "Anual", "سالانہ"],
 "Save up to 21%": ["最多省 21%", "最大 21% お得", "Выгода до 21%", "21% gacha tejang", "%21’e varan tasarruf", "Ahorra hasta un 21 %", "Jusqu’à −21 %", "Bis zu −21 %", "Risparmi fino al 21%", "Poupe até 21%", "21% تک بچت"],

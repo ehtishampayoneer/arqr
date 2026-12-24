@@ -5,6 +5,9 @@ window.ARQR_LANG = {
   title: 'ARQR | معرضك داخل غرفتهم',
   t: {
     /* ---------------- part5: web store wording, Sales Engine, Custom plan ---------------- */
+    "$38 today, then $19/month": "$38 اليوم، ثم $19 شهرياً",
+    "$58 today, then $29/month": "$58 اليوم، ثم $29 شهرياً",
+    "$98 today, then $49/month": "$98 اليوم، ثم $49 شهرياً",
     "Monthly": "شهري",
     "Yearly": "سنوي",
     "Save up to 21%": "وفّر حتى 21%",
@@ -102,7 +105,7 @@ window.ARQR_LANG = {
     "Apply for your own web store": "اطلب متجرك الإلكتروني الخاص",
     "Sample AR web stores | ARQR360": "متاجر إلكترونية نموذجية بالواقع المعزز | ARQR360",
     /* ---------------- end part5 */
-                    /* the /start guide and later home page strings */
+                        /* the /start guide and later home page strings */
     "See it. Place it. Love it.": "شاهِده. ضَعه. أحبّه.",
     "Back to ARQR360": "العودة إلى ARQR360",
     "© 2026 ARQR360, Lahore, Pakistan.": "© 2026 ARQR360، لاهور، باكستان.",
