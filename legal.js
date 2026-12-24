@@ -43,7 +43,7 @@ const BIZ = {
   city: 'Lahore',
   country: 'Pakistan',
   email: 'info@arqr360.com',
-  updated: '11 September 2026'
+  updated: '24 December 2026'
 };
 
 /* ---------------------------------------------------------------- content */
@@ -198,6 +198,10 @@ const DOCS = [
       ['The monthly fee', [
         P('Cancel whenever you like. Your catalogue stays live to the end of the period you have already paid for, and then comes down.'),
         P('We do not refund part of a month. We also do not bill you again after you cancel, and we do not require notice.')
+      ]],
+      ['Paying for a year', [
+        P('If you pay for a full year at once, you get a full refund if you change your mind before we start building. Once building has begun, the yearly payment is not refundable.'),
+        P('If you cancel during the year, your catalogue stays live until the end of the year you paid for. If we cannot deliver, you get a full refund, as above.')
       ]],
       ['If the catalogue is not what we agreed', [
         P('Tell us. If a model is wrong, the wrong size, or not what you asked for, we fix it at no cost. That is not a refund question, it is us finishing the job properly, and there is no time limit on a mistake that is ours.')
