@@ -37,7 +37,7 @@
       reply: 'Your free model is usually ready in a day or two. We email you the moment it is live, with a link you can open on any phone.',
       chips: ['Yes, free model please'] },
     { keys: ['photo', 'picture', 'image', 'what do you need', 'requirements', 'send you'],
-      reply: 'Easiest is a link to one product on your site, we pull the photos ourselves. Or send 1 to 4 clear photos, front, back, and sides. Phone photos are fine. If you have the listed dimensions, send those too and we match them exactly.',
+      reply: 'Easiest is a link to one product on your site, we pull the photos ourselves. Or send one straight, clear photo of the rug, painting or tile. Phone photos are fine. Send the exact size too, so it shows at real size.',
       chips: ['Yes, free model please'] },
     { keys: ['accurate', 'true to size', 'true-to-size', 'size', 'dimensions', 'measurement', 'scale'],
       reply: 'That is the whole point. We build every model to your exact listed dimensions, so what your shopper sees in their room is the real size, not a guess.',

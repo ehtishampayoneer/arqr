@@ -27,6 +27,8 @@ const ICON = {
   ruler:   I('<path d="M3.5 15.8 15.8 3.5l4.7 4.7L8.2 20.5z" ' + S + '/><path d="m7.4 12 1.8 1.8M10 9.4l2.6 2.6M12.6 6.8l1.8 1.8" ' + S + '/>'),
   sofa:    I('<path d="M5 11V8.2A2.2 2.2 0 0 1 7.2 6h9.6A2.2 2.2 0 0 1 19 8.2V11" ' + S + '/><path d="M3.2 12.6a1.8 1.8 0 0 1 3.6 0V14h10.4v-1.4a1.8 1.8 0 0 1 3.6 0V17a1.5 1.5 0 0 1-1.5 1.5H4.7A1.5 1.5 0 0 1 3.2 17z" ' + S + '/><path d="M6 18.5V20M18 18.5V20" ' + S + '/>'),
   rug:     I('<rect x="4.5" y="4" width="15" height="16" rx="1.4" ' + S + '/><rect x="8" y="7.5" width="8" height="9" rx=".8" ' + S + '/><path d="M6.5 2v2M10 2v2M14 2v2M17.5 2v2M6.5 20v2M10 20v2M14 20v2M17.5 20v2" ' + S + '/>'),
+  paint:   I('<rect x="3.5" y="4.5" width="17" height="15" rx="1.4" ' + S + '/><path d="m6.5 16 4-5 3 3.4 1.8-2 2.4 3.6" ' + S + '/>'),
+  tile:    I('<rect x="4" y="4" width="16" height="16" rx="1" ' + S + '/><path d="M12 4v16M4 12h16" ' + S + '/>'),
   shoe:    I('<path d="M3 16.2V8.6h3.6l1.8 2.6 3.2-.8 4.3 2.4 3.9 1a2 2 0 0 1 1.5 1.9v.5H3z" ' + S + '/><path d="M3 18.8h18.2" ' + S + '/>'),
   lamp:    I('<path d="M8.2 3.5h7.6l2.7 7.5h-13z" ' + S + '/><path d="M12 11v8M8.2 20.5h7.6" ' + S + '/>'),
   file:    I('<path d="M13.4 3.4H7.2A1.8 1.8 0 0 0 5.4 5.2v13.6a1.8 1.8 0 0 0 1.8 1.8h9.6a1.8 1.8 0 0 0 1.8-1.8V8.4z" ' + S + '/><path d="M13.4 3.4v5h5" ' + S + '/>'),
@@ -81,18 +83,25 @@ function angle(kind) {
   return '<svg class="ang-art" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + under + product + over + '</svg>';
 }
 
-/* a box with its three measurements on it, for the measurements section */
+/* one straight photo per flat product: the whole thing, square in the frame */
+function flat(kind) {
+  const art = {
+    rug: '<rect x="38" y="22" width="56" height="52" rx="2" fill="#F4DCCB" stroke="#191919" stroke-width="1.8"/><rect x="46" y="30" width="40" height="36" fill="none" stroke="#191919" stroke-width="1.2" opacity=".45"/><path d="m66 36 12 12-12 12-12-12z" fill="#E0682A" opacity=".75"/><path d="M38 26h-4M38 34h-4M38 42h-4M38 50h-4M38 58h-4M38 66h-4M94 26h4M94 34h4M94 42h4M94 50h4M94 58h4M94 66h4" stroke="#191919" stroke-width="1.4"/>',
+    paint: '<rect x="34" y="20" width="64" height="56" rx="2" fill="#FFFFFF" stroke="#191919" stroke-width="1.8"/><rect x="41" y="27" width="50" height="42" fill="#EAF1EC"/><path d="m41 69 15-20 11 12 8-9 16 17z" fill="#23633F" opacity=".55"/><circle cx="79" cy="38" r="5" fill="#E0682A" opacity=".85"/>',
+    tile: '<rect x="40" y="22" width="52" height="52" rx="1" fill="#F4EFE5" stroke="#191919" stroke-width="1.8"/><path d="M42 38c14-8 20 6 48-6M42 58c18-10 26 6 48-4" stroke="#191919" stroke-width="1.3" fill="none" opacity=".4"/>'
+  }[kind];
+  return '<svg class="ang-art" viewBox="0 0 132 96" aria-hidden="true">' + art +
+    '<path d="M22 24V10h14M96 10h14v14M110 72v14H96M36 86H22V72" fill="none" stroke="#E0682A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+/* a rug from above with its two measurements, for the measurements section */
 const DIMS = '<svg class="dims-art" viewBox="0 0 220 170" aria-hidden="true">' +
-  '<path d="M60 70 130 42l62 26-70 30z" fill="#FDFBF7" stroke="#191919" stroke-width="1.8" stroke-linejoin="round"/>' +
-  '<path d="M60 70v62l62 30V98z" fill="#F4EFE5" stroke="#191919" stroke-width="1.8" stroke-linejoin="round"/>' +
-  '<path d="M122 98v64l70-32V68z" fill="#FFFFFF" stroke="#191919" stroke-width="1.8" stroke-linejoin="round"/>' +
-  '<path d="M52 142 114 172" stroke="#E0682A" stroke-width="2" stroke-linecap="round"/><path d="M49 136v12M117 166v12" stroke="#E0682A" stroke-width="2" stroke-linecap="round"/>' +
-  '<text x="18" y="160" font-size="12" font-weight="700" fill="#E0682A" font-family="Inter,Arial,sans-serif">Width</text>' +
-  '<path d="M128 168 198 136" stroke="#E0682A" stroke-width="2" stroke-linecap="round"/>' +
-  '<text x="170" y="164" font-size="12" font-weight="700" fill="#E0682A" font-family="Inter,Arial,sans-serif">Depth</text>' +
-  '<path d="M204 64v66" stroke="#E0682A" stroke-width="2" stroke-linecap="round"/><path d="M198 64h12M198 130h12" stroke="#E0682A" stroke-width="2" stroke-linecap="round"/>' +
-  '<text x="162" y="30" font-size="12" font-weight="700" fill="#E0682A" font-family="Inter,Arial,sans-serif">Height</text>' +
-  '<path d="M190 34 204 58" stroke="#E0682A" stroke-width="1.4" stroke-dasharray="3 3"/>' +
+  '<rect x="56" y="18" width="136" height="100" rx="3" fill="#F4DCCB" stroke="#191919" stroke-width="1.8"/>' +
+  '<rect x="70" y="32" width="108" height="72" fill="none" stroke="#191919" stroke-width="1.2" opacity=".45"/>' +
+  '<path d="m124 44 24 24-24 24-24-24z" fill="#E0682A" opacity=".75"/>' +
+  '<path d="M56 134h136M56 128v12M192 128v12M38 18v100M32 18h12M32 118h12" stroke="#E0682A" stroke-width="2" stroke-linecap="round"/>' +
+  '<text x="124" y="157" text-anchor="middle" font-size="13" font-weight="700" fill="#E0682A" font-family="Inter,Arial,sans-serif">300 cm</text>' +
+  '<text x="22" y="68" text-anchor="middle" transform="rotate(-90 22 68)" font-size="13" font-weight="700" fill="#E0682A" font-family="Inter,Arial,sans-serif">200 cm</text>' +
   '</svg>';
 
 /* ------------------------------------------------------------------ copy
@@ -105,13 +114,20 @@ function body(BIZ) {
 
   const STEPS = [
     ['you', ICON.cart, 'You order', 'A confirmation email arrives straight away with a link to this page.'],
-    ['you', ICON.camera, 'You send photos and sizes', '10 products for Starter, 25 for Studio. Everything on this page.'],
+    ['you', ICON.camera, 'You send photos and sizes', '10 products for Starter, 25 for Studio, 50 for Showroom.'],
     ['us', ICON.check, 'We check them', 'Within 1 working day. If a photo will not work, we tell you before any modelling starts.'],
     ['us', ICON.cube, 'We build', 'About 7 working days, counted from the day we have usable photos.'],
     ['you', ICON.eye, 'You review', 'Your catalogue, QR code and link. Anything wrong, we fix at no cost.'],
     ['us', ICON.live, 'It goes live', 'Customers start placing your products in their rooms.']
   ];
 
+  const FLAT = [
+    ['rug', 'Rugs and carpets', 'Lay it flat and take the photo from straight above, with all the edges showing.'],
+    ['paint', 'Paintings', 'Stand straight in front of it. Show the whole painting, with no glare.'],
+    ['tile', 'Tiles', 'One tile, straight on. If the pattern changes from tile to tile, send a few of them.']
+  ];
+
+  /* only for shaped products, which are quoted first */
   const ANGLES = [
     ['front', 'Front'], ['back', 'Back'], ['left', 'Left side'], ['right', 'Right side'],
     ['fl', 'Front-left corner'], ['fr', 'Front-right corner'], ['above', 'From above'], ['close', 'Material close-up']
@@ -127,18 +143,18 @@ function body(BIZ) {
   ];
   const DONT = [
     ['Part of the product cut off', 'We cannot invent what the camera did not see.'],
-    ['Two products in one shot', 'We cannot tell where one ends.'],
+    ['Taken from the side', 'A straight edge comes out slanted.'],
     ['Strong sun or one side light', 'Hard shadows hide the shape.'],
     ['Busy or patterned backgrounds', 'A patterned rug on a patterned floor.'],
     ['Filters or edited colour', 'Customers are matching it to their room.'],
-    ['Screenshots or supplier images', 'Too small, and often not yours to use.']
+    ['Screenshots and tiny images', 'They look blurry at real size. Send the original file.']
   ];
 
   const MEASURE = [
-    [ICON.sofa, 'Furniture', ['Width', 'Depth', 'Height', 'Seat height (for seating)']],
-    [ICON.rug, 'Rugs and carpets', ['Length', 'Width', 'Shape: rectangle, round or runner'], 'Photograph it flat, from directly above.'],
-    [ICON.shoe, 'Footwear', ['The size you sell it as', 'Sole length in cm'], 'Photos: outer side, inner side, top, sole, front, back.'],
-    [ICON.lamp, 'Lamps and decor', ['Height', 'Widest point', 'Drop, if it hangs']]
+    [ICON.rug, 'Rugs and carpets', ['Length', 'Width', 'Shape: rectangle, round or runner']],
+    [ICON.paint, 'Paintings', ['Width', 'Height', 'With or without the frame']],
+    [ICON.tile, 'Tiles', ['Length', 'Width', 'Matt or glossy']],
+    [ICON.sofa, 'Furniture, shoes and decor', ['Width', 'Depth', 'Height'], 'We quote these separately first.']
   ];
 
   const GET = [
@@ -195,7 +211,7 @@ function body(BIZ) {
     <aside class="g-short" aria-label="In short">
       <p class="g-short-t">In short, for each product</p>
       <ul>
-        <li><span class="g-num">8</span><span class="g-t"><b>Photos</b><small>from every side, taken on a phone</small></span></li>
+        <li><span class="g-num">1</span><span class="g-t"><b>Photo</b><small>straight and clear, showing the whole product</small></span></li>
         <li><span class="g-num">cm</span><span class="g-t"><b>Real measurements</b><small>measured, not from a supplier sheet</small></span></li>
         <li><span class="g-num">1</span><span class="g-t"><b>Email</b><small>with everything, named clearly</small></span></li>
       </ul>
@@ -221,13 +237,20 @@ function body(BIZ) {
   <section class="g-sec" id="photographs">
     <div class="g-head">
       <p class="g-kicker">Photos</p>
-      <h2>8 photos of each product</h2>
-      <p class="g-sub">We rebuild the product in 3D, so we need to see every side. A phone camera is perfect, no studio needed.</p>
+      <h2>One photo of each product</h2>
+      <p class="g-sub">One straight, clear photo is enough for a rug, painting or tile. The photos on your website are fine if they are large and sharp.</p>
     </div>
-    <ul class="angles">
-      ${ANGLES.map(([k, t], i) => `<li class="ang"><span class="ang-n">${i + 1}</span>${angle(k)}<b>${t}</b></li>`).join('\n      ')}
+    <ul class="angles flats">
+      ${FLAT.map(([k, t, d]) => `<li class="ang">${flat(k)}<b>${t}</b><p>${d}</p></li>`).join('\n      ')}
     </ul>
-    <p class="legend"><span class="dot"></span><span>Where you stand with the phone, looking down at the product from above.</span></p>
+    <details class="shaped">
+      <summary><span>Furniture, shoes or decor? Open this</span></summary>
+      <p class="shaped-p">These have a shape, so we need 8 photos of each one. We quote them separately before you send anything.</p>
+      <ul class="angles">
+        ${ANGLES.map(([k, t], i) => `<li class="ang"><span class="ang-n">${i + 1}</span>${angle(k)}<b>${t}</b></li>`).join('\n      ')}
+      </ul>
+      <p class="legend"><span class="dot"></span><span>Where you stand with the phone, looking down at the product from above.</span></p>
+    </details>
   </section>
 
   <section class="g-sec" id="what-makes-a-photograph-unusable">
@@ -294,15 +317,15 @@ function body(BIZ) {
     </ul>
     <div class="naming">
       <div class="name-card">
-        <p class="rule-t">${ICON.file}Name each file: product, then angle</p>
+        <p class="rule-t">${ICON.file}Name each file after the product</p>
         <div class="name-row name-bad"><span class="rule-ico">${ICON.cross}</span><code>IMG_4471.jpg</code></div>
-        <div class="name-row name-good"><span class="rule-ico">${ICON.tick}</span><code>oak-dining-chair-front.jpg</code></div>
+        <div class="name-row name-good"><span class="rule-ico">${ICON.tick}</span><code>red-persian-rug-200x300.jpg</code></div>
       </div>
       <div class="name-card">
         <p class="rule-t">${ICON.ruler}Put the sizes in the email itself</p>
         <div class="email-eg">
-          <span class="eg-name">Oak dining chair</span>
-          <span>W 46 x D 52 x H 88 cm, seat 45 cm</span>
+          <span class="eg-name">Red Persian rug</span>
+          <span>200 x 300 cm</span>
           <span class="eg-name">Round jute rug</span>
           <span>Diameter 160 cm</span>
         </div>
@@ -433,6 +456,14 @@ const CSS = `
     background:var(--page-alt);font-size:12px;font-weight:700;color:var(--ink-soft)}
   .ang-art{width:100%;max-width:170px;height:auto;margin:6px auto 10px}
   .ang b{display:block;font-size:14.5px;font-weight:600}
+  .flats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .flats .ang{padding:20px 20px 22px}
+  .flats .ang b{font-size:17px;margin-bottom:6px}
+  .flats .ang p{font-size:14.5px;line-height:1.55;color:var(--ink-soft)}
+  .shaped{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--page-hi);padding:0 18px}
+  .shaped summary{cursor:pointer;min-height:52px;padding:15px 0;font-weight:600;font-size:15px;line-height:1.45}
+  .shaped-p{margin-bottom:16px!important;font-size:15px;line-height:1.55;color:var(--ink-soft)}
+  .shaped .legend{padding-bottom:18px}
   .legend{display:flex;align-items:center;gap:10px;margin-top:14px!important;font-size:14px;color:var(--ink-soft)}
   .legend .dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:inset 0 0 0 4px var(--accent),inset 0 0 0 7px #fff}
 
@@ -575,6 +606,7 @@ const CSS = `
     .welcome{flex-wrap:wrap;align-items:flex-start}
     .w-demo{width:100%}
     .demo-btn{width:100%;white-space:normal}
+    .flats{grid-template-columns:1fr}
     .steps,.rules,.send,.naming,.g-pair{grid-template-columns:1fr}
     .measure-grid{grid-template-columns:1fr}
   }
