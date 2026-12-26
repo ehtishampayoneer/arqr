@@ -830,7 +830,22 @@
   }
   function loadTex(p) {
     if (texCache[p.id]) return Promise.resolve(texCache[p.id]);
-    return loadImg(texUrl(p)).then(function (im) { texCache[p.id] = engine.texFrom(im, true, null, p.kind === 'laid'); return texCache[p.id]; });
+    return loadImg(texUrl(p)).then(function (im) { texCache[p.id] = engine.texFrom(im, true, null, p.kind === 'laid'); jointFor(p, im); return texCache[p.id]; });
+  }
+
+  /* 27 Dec 2026: cream joints vanish between cream or white tiles, and then every size looks like one plain floor.
+     Where the tile is that pale and the shopper has not picked a joint colour, the joints go a shade darker. */
+  function jointFor(p, im) {
+    if (p.kind === 'laid' || !p.grout || p.grout.color !== '#E6E1D8' || p.jointSeen) return;
+    p.jointSeen = 1;
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 8; var g = c.getContext('2d'); g.drawImage(im, 0, 0, 8, 8);
+      var d = g.getImageData(0, 0, 8, 8).data, t = [0, 0, 0]; for (var i = 0; i < 256; i += 4) { t[0] += d[i] / 64; t[1] += d[i + 1] / 64; t[2] += d[i + 2] / 64; }
+      if (Math.abs(0.3 * t[0] + 0.59 * t[1] + 0.11 * t[2] - 225) > 38) return;
+      p.grout.color = '#A9A49B';
+      Object.keys(S.looks).forEach(function (k) { var l = S.looks[k]; if (l && l.id === p.id && l.groutColor === '#E6E1D8' && !l.ownJoint) l.groutColor = '#A9A49B'; });
+      layoutPane();
+    } catch (e) {}
   }
 
   /* ================================================================ render */
@@ -955,11 +970,23 @@
   function card(p, on) {
     var fav = S.favs.indexOf(p.id) >= 0;
     return '<div class="prod' + (on ? ' on' : '') + '" data-p="' + p.id + '" role="button" tabindex="0">' +
-      '<img src="' + thumbUrl(p) + '" alt="" loading="lazy">' +
+      thumb(p) +
       '<button class="heart' + (fav ? ' on' : '') + '" type="button" data-fav="' + p.id + '" aria-label="Save to favourites"><svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" stroke="#191919" stroke-width="1.8" stroke-linejoin="round"/></svg></button>' +
       '<div class="meta"><b>' + esc(p.name) + '</b><small>' + (p.collection ? esc(p.collection) + ' · ' : '') + sizeTxt(p) + '</small>' + (p.price > 0 ? '<div class="price">' + money(perU(p.price)) + ' / ' + UL() + '</div>' : shownPrice(p) ? '<div class="price">' + shownPrice(p) + '</div>' : '') + '</div></div>';
   }
-  function sizeTxt(p) { if (p.category === 'paint') return '2.5 L tin'; return p.kind === 'laid' ? (p.category === 'carpet' ? '4 m roll' : CAT[p.category] ? (p.category === 'tile' ? 'laid tile' : 'plank') : '') : num(p.size[0]) + ' × ' + num(p.size[1]) + ' cm'; }
+  /* 27 Dec 2026: every tile was a square in the list, a 2 x 6 too: a long tile now shows as rows of its own shape, joined */
+  function thumb(p) {
+    var img = '<img src="' + thumbUrl(p) + '" alt="" loading="lazy"', r = Math.max(p.size[0], p.size[1]) / Math.max(0.1, Math.min(p.size[0], p.size[1]));
+    if (p.kind === 'laid' || p.category === 'paint' || r < 1.1 || (p.layouts || [])[0] === 'hex') return img + '>';
+    var n = Math.min(12, Math.ceil(r)), out = ''; for (var i = 0; i < n; i++) out += img + ' style="aspect-ratio:' + r.toFixed(3) + '">';
+    return '<span class="rows">' + out + '</span>';
+  }
+  function dims(z, name) {        // a shop that sells by the square foot reads its tiles in inches
+    var q = z.map(function (v) { return Math.round(v / 2.54 * 4) / 4; });
+    if (S.shop && S.shop.unit === 'sqft' && !/\d\s?(cm|mm)\b/i.test(name || '') && q.every(function (v, i) { return v > 0 && Math.abs(v * 2.54 - z[i]) < 0.12; })) return num(q[0]) + ' × ' + num(q[1]) + ' in';
+    return num(z[0]) + ' × ' + num(z[1]) + ' cm';
+  }
+  function sizeTxt(p) { if (p.category === 'paint') return '2.5 L tin'; return p.kind === 'laid' ? (p.category === 'carpet' ? '4 m roll' : CAT[p.category] ? (p.category === 'tile' ? (p.one ? dims(p.one, p.name) : 'laid tile') : 'plank') : '') : dims(p.size, p.name); }
   function num(v) { return S.shop && /^(nl|de|fr)$/.test(S.shop.lang) ? String(v).replace('.', ',') : String(v); }   // 59,3 in Dutch
   document.addEventListener('click', function (e) {
     var h = e.target.closest('[data-fav]'); if (h) { e.stopPropagation(); fav(h.dataset.fav); return; }
@@ -1061,7 +1088,7 @@
   $('#layouts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; var l = S.looks[S.sel]; if (l && l.mix === 'chequer' && !/^(straight|diagonal)$/.test(b.dataset.l)) { l.mix = 'random'; l.mixK = l.mixK || 0.5; toast('A chequerboard needs a straight or diagonal grid, so this is now a random mix.'); } setLook('layout', b.dataset.l); layoutPane(); details(); });
   $('#rot').addEventListener('input', function (e) { $('#rotOut').textContent = e.target.value + '°'; setLook('rotation', +e.target.value); });
   $$('.quick button').forEach(function (b) { b.addEventListener('click', function () { setLook('rotation', +b.dataset.r); layoutPane(); }); });
-  $('#grouts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; setLook('groutColor', b.dataset.g); layoutPane(); });
+  $('#grouts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; setLook('ownJoint', 1); setLook('groutColor', b.dataset.g); layoutPane(); });
   $('#grouts').addEventListener('input', function (e) { if (e.target.id === 'gcustom') setLook('groutColor', e.target.value); });
   $('#gw').addEventListener('input', function (e) { $('#gwOut').textContent = e.target.value + ' mm'; setLook('groutWidth', +e.target.value); });
 
@@ -1075,7 +1102,7 @@
     el.innerHTML =
       '<div class="dhead"><img src="' + thumbUrl(p) + '" alt="" data-zoom="' + p.id + '" title="See it close up"><div><small>' + esc(p.collection) + ' · ' + esc(CAT[p.category] || p.category) + '</small><h2>' + esc(p.name) + '</h2>' +
       (p.price > 0 ? '<div class="dprice">' + money(perU(p.price)) + ' <span>per ' + UL() + '</span></div>' : shownPrice(p) ? '<div class="dprice">' + shownPrice(p) + '</div>' : '') + '</div></div>' +
-      '<dl class="specs"><dt>Size</dt><dd>' + (p.kind === 'laid' ? (p.category === 'carpet' ? '4 m wide roll' : 'As laid') : p.size[0] + ' × ' + p.size[1] + ' cm') + '</dd><dt>Finish</dt><dd>' + esc(cap(p.finish)) + '</dd><dt>Colour</dt><dd>' + esc(p.colour) + '</dd>' +
+      '<dl class="specs"><dt>Size</dt><dd>' + (p.kind === 'laid' ? (p.category === 'carpet' ? '4 m wide roll' : p.one ? dims(p.one, p.name) : 'As laid') : dims(p.size, p.name)) + '</dd><dt>Finish</dt><dd>' + esc(cap(p.finish)) + '</dd><dt>Colour</dt><dd>' + esc(p.colour) + '</dd>' +
       '<dt>Suits</dt><dd>' + p.surfaces.map(function (x) { return SURF_NAMES[x] || x; }).join(', ') + '</dd><dt>' + (p.category === 'paint' ? 'Tin covers' : 'Box covers') + '</dt><dd>' + areaTxt(p.box) + ' ' + UL() + (p.category === 'paint' ? ' (two coats)' : '') + '</dd>' + (l.layout ? '<dt>Pattern</dt><dd>' + LAYOUT_NAMES[l.layout] + (l.rotation ? ', ' + l.rotation + '°' : '') + (mixOf(l) ? ', ' + (l.mix === 'chequer' ? 'chequerboard' : 'random mix') + ' with ' + esc(mixOf(l).name) : '') + '</dd>' : '') + '</dl>' +
       '<div class="calc"><h3>How much do I need?</h3>' +
       '<div class="row">Area <input id="cArea" type="number" min="0.5" step="' + (sqft() ? 1 : 0.1) + '" value="' + areaTxt(area) + '"> ' + UL() + '</div>' +

@@ -283,7 +283,9 @@
         gl.uniformMatrix3fv(u.uHi, false, [Hi[0][0], Hi[1][0], Hi[2][0], Hi[0][1], Hi[1][1], Hi[2][1], Hi[0][2], Hi[1][2], Hi[2][2]]);
         var pr = P.product, look = P.look;
         var tw = pr.size[0] / 100, th = pr.size[1] / 100;
-        var swap = /^(herringbone|chevron|basket)$/.test(look.layout) && tw < th;
+        // 27 Dec 2026: a long tile lies long side across, whichever way the shop wrote its size: pointing away from
+        // the viewer a 30 x 60 looked square, and brick shifted it along its short side
+        var swap = pr.kind !== 'laid' && look.layout !== 'hex' && tw < th * 0.98;
         if (swap) { var tt = tw; tw = th; th = tt; }
         gl.uniform1f(u.uSwap, swap ? 1 : 0);
         gl.uniform2f(u.uTile, tw, th);
