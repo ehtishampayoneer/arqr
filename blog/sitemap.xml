@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://arqr360.com/blog</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -1588,6 +1588,11 @@
   <url>
     <loc>https://arqr360.com/blog/how-european-rug-stores-help-shoppers-size-round-rug-ar</loc>
     <lastmod>2026-12-25</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://arqr360.com/blog/how-uk-decor-stores-help-shoppers-size-gallery-wall-set-ar</loc>
+    <lastmod>2026-12-26</lastmod>
     <priority>0.6</priority>
   </url>
 </urlset>
