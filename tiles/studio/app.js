@@ -1042,7 +1042,7 @@
   /* ---- two tiles in one pattern: a chequerboard, or a random mix. The second tile takes the
      first one's size and grout, so it has to be the same size. */
   function mixOf(l) { var b = l && l.mix && S.byId[l.mixId]; return b && mixFits(S.byId[l.id], b) ? b : null; }
-  function mixFits(a, b) { return !!(a && b && a.id !== b.id && a.kind === 'tile' && b.kind === 'tile' && a.size[0] === b.size[0] && a.size[1] === b.size[1]); }
+  function mixFits(a, b) { return !!(a && b && a.id !== b.id && a.kind === 'tile' && b.kind === 'tile' && Math.max(a.size[0], a.size[1]) === Math.max(b.size[0], b.size[1]) && Math.min(a.size[0], a.size[1]) === Math.min(b.size[0], b.size[1])); }
   function mixChoices(p) {
     var kind = curSurf().kind === 'floor' ? 'floor' : 'wall';
     return S.products.filter(function (q) { return mixFits(p, q) && q.surfaces.indexOf(kind) >= 0; })
