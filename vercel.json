@@ -136,6 +136,16 @@
       "destination": "/",
       "permanent": false
     },
+    {  
+      "source": "/try/jonesmoore-studio-art-0912c8",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/try/jonesmoore-studio-art-0912c8/:file*",
+      "destination": "/",
+      "permanent": false
+    },
     {
       "source": "/catalog",
       "destination": "/catalogue",
@@ -155,5 +165,5 @@
     "api/factory.js": {
       "maxDuration": 30
     }
-  }
+  }  
 }
