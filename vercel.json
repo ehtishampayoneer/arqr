@@ -127,6 +127,16 @@
       "permanent": false
     },
     {
+      "source": "/try/art-by-sue-1248f1",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/try/art-by-sue-1248f1/:file*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/catalog",
       "destination": "/catalogue",
       "permanent": true
