@@ -41,6 +41,9 @@
     { id: 'keshan-rohdan', name: 'Keshan Rohdan', w: 2.10, l: 3.08, src: 'rugs/keshan-rohdan.webp', sizes: [[210, 308]], store: 'bouznah', cut: true, fr: 1.0455 },
     { id: 'sahara-luxe', name: 'Sahara Luxe', w: 1.60, l: 2.30, src: 'rugs/sahara-luxe.webp', sizes: [[160, 230], [200, 290], [240, 330], [280, 380], [300, 400]], store: 'rugnroll' },
     { id: 'spatial-drift-rug', name: 'Spatial Drift', w: 1.40, l: 1.98, src: 'rugs/spatial-drift-rug.webp', sizes: [[140, 198]], store: 'spatial' },
+    { id: 'aub-02-aqua-sand', name: 'Aubrey AUB-02 Aqua / Sand', w: 2.29, l: 2.90, src: 'rugs/aub-02-aqua-sand.webp', sizes: [[152, 213], [229, 290], [251, 343], [305, 427]], store: 'rugresources' },
+    { id: 'aub-02-aqua-sand-runner', name: 'Aubrey AUB-02 runner', w: 0.76, l: 2.29, src: 'rugs/aub-02-aqua-sand-runner.webp', sizes: [[76, 229]], store: 'rugresources' },
+    { id: 'aub-02-aqua-sand-round', name: 'Aubrey AUB-02 round', w: 2.29, l: 2.29, src: 'rugs/aub-02-aqua-sand-round.webp', sizes: [[152, 152], [229, 229]], store: 'rugresources', cut: true },
     { id: 'vintage-persa-661856', name: 'Vintage Persian runner', w: 0.81, l: 2.57, src: 'rugs/vintage-persa-661856.webp', sizes: [[81, 257]], store: 'piso', cut: true, fr: 1.0311 }
   ];
   var own = SAMPLES.filter(function (r) { return r.id === new URLSearchParams(location.search).get('rug'); })[0];
