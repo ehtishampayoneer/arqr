@@ -340,7 +340,7 @@
       S.room.mpp = mpp; S.room.P = P;
       var wb = Hi[2][0] * W / 2 + Hi[2][1] * (H - 1) + Hi[2][2], f0 = toFloor(W / 2, H - 1);   // which side is 'in front of the camera'
       S.room.sF = wb < 0 ? -1 : 1; if (f0) S.room.sI = (Hm[2][0] * f0[0] + Hm[2][1] * f0[1] + Hm[2][2]) < 0 ? -1 : 1;
-      startSpot(); S.seen0 = seen(S.x, S.y);
+      startSpot(); S.seen0 = seen(S.x, S.y); S.auto = [S.x, S.y, S.a].join();
       if (keep) { var kf = toFloor(keep.p[0], keep.p[1]); S.a = keep.a; if (kf && seen(kf[0], kf[1]) >= bar(0.6)) { S.x = kf[0]; S.y = kf[1]; } }   // the exact size came late: same spot
       view.width = W; view.height = H;
       backdrop(photo);
@@ -456,6 +456,8 @@
     if (best && bs > here + 0.05) { S.x = best[0]; S.y = best[1]; S.a = best[2]; }
   }
   // our own built rooms have open floor in front: the rug starts there, near the viewer and wholly in view, square to the walls
+  // 1 Jan 2027: a corner past the photo's edge costs a little, so a runner starts wholly in view, not with a corner cut off
+  function cut() { var R = S.room; return corners().filter(function (p) { return p[0] < R.W * 0.02 || p[0] > R.W * 0.98 || p[1] < 0 || p[1] > R.H * 0.97; }).length; }
   function openSpot() {
     var R = S.room, best = null, bs = -1; if (!S.rug) return false;
     for (var t = 0; t < 2; t++) {
@@ -463,6 +465,7 @@
       for (var v = 0.55; v <= 0.95; v += 0.02) for (var u = 0.2; u <= 0.8; u += 0.03) {
         var f = toFloor(u * R.W, v * R.H); if (!f) continue;
         var sc = seen(f[0], f[1]) - 0.35 * Math.abs(u - 0.5) + 0.6 * Math.min(v, 0.86);
+        S.x = f[0]; S.y = f[1]; sc -= 0.06 * cut();
         if (sc > bs) { bs = sc; best = [f[0], f[1], S.a]; }
       }
     }
@@ -686,7 +689,13 @@
     var f = e.target.files[0]; if (!f) return; e.target.value = '';
     var url = URL.createObjectURL(f); loadImg(url).then(function (img) { asked = null; markRoom(null); return openPhoto(img, f); });
   });
-  function setRug(r) { return loadRug(r).then(function () { S.rug = r; sizes(r); if (S.cmp) others(); if (S.room && seen(S.x, S.y) < 0.12) inView(); draw(); }); }   // keeps its spot: moves only if the new rug would be almost fully hidden
+  // 1 Jan 2027: a runner picked after a big rug stayed at the big rug's middle, far back, and looked small. Until the
+  // shopper moves or turns a rug, each rug and size starts at its own best spot; once moved, the spot is theirs.
+  function restart() {
+    if (!S.room || !S.room.P.Hm || S.auto !== [S.x, S.y, S.a].join()) return;
+    startSpot(); S.seen0 = seen(S.x, S.y); S.auto = [S.x, S.y, S.a].join();
+  }
+  function setRug(r) { return loadRug(r).then(function () { S.rug = r; sizes(r); restart(); if (S.cmp) others(); if (S.room && seen(S.x, S.y) < 0.12) inView(); draw(); }); }   // keeps its spot: moves only if the new rug would be almost fully hidden
   var asked = null;
   function openRoom(id) {
     if (ROOMS.indexOf(id) >= 0) { early[id] = saved(id); early[id].catch(function () {}); }   // alongside the photo, used by parse()
@@ -701,7 +710,7 @@
     sel.disabled = r.sizes.length < 2;
     var ar = $('#ar'); ar.hidden = !r.ar; if (r.ar) ar.href = r.ar;
   }
-  $('#sz').addEventListener('change', function () { var z = S.rug.sizes[+this.value]; S.rug.w = z[0] / 100; S.rug.l = z[1] / 100; busyOn(); draw(); busyOff(); });
+  $('#sz').addEventListener('change', function () { var z = S.rug.sizes[+this.value]; S.rug.w = z[0] / 100; S.rug.l = z[1] / 100; restart(); busyOn(); draw(); busyOff(); });
   function others() {
     var sel = $('#cmpWith'), cur = sel.value;
     sel.innerHTML = '<option value="">Before</option>' + RUGS.filter(function (r) { return r !== S.rug; }).map(function (r) { return '<option value="' + r.id + '">' + r.name + '</option>'; }).join('');
