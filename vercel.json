@@ -147,6 +147,16 @@
       "permanent": false
     },
     {
+      "source": "/sample/tabriz-alvin-runner",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/sample/tabriz-alvin-runner/:file*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
       "source": "/catalog",
       "destination": "/catalogue",
       "permanent": true
